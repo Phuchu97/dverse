@@ -1,0 +1,1 @@
+ALTER TABLE chapters ADD COLUMN IF NOT EXISTS reading_direction VARCHAR(10) NOT NULL DEFAULT 'vertical';

@@ -1,0 +1,1 @@
+ALTER TABLE series ADD COLUMN IF NOT EXISTS license_owner VARCHAR(255);

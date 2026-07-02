@@ -1,0 +1,223 @@
+// DVERSE Phase 1 — PostgreSQL schema (sync with backend/migrations/000001_schema.up.sql)
+
+Table roles {
+  id uuid [pk]
+  name varchar(100)
+  is_custom boolean
+  created_at timestamptz
+}
+
+Table permissions {
+  id uuid [pk]
+  code varchar(100) [unique]
+  module varchar(50)
+  description varchar(255)
+}
+
+Table role_permissions {
+  role_id uuid [ref: > roles.id]
+  permission_id uuid [ref: > permissions.id]
+  indexes {
+    (role_id, permission_id) [pk]
+  }
+}
+
+Table cms_users {
+  id uuid [pk]
+  role_id uuid [ref: > roles.id]
+  name varchar(255)
+  email varchar(255) [unique]
+  password_hash varchar(255)
+  avatar_url varchar(500)
+  phone varchar(50)
+  two_fa_enabled boolean
+  status varchar(20)
+  created_at timestamptz
+}
+
+Table content_providers {
+  id uuid [pk]
+  name varchar(255)
+  logo_url varchar(500)
+  contact_email varchar(255)
+  contact_phone varchar(50)
+  bank_account_info jsonb
+  revenue_share_percent decimal
+  contract_file_url varchar(500)
+  contract_expire_at date
+  status varchar(20)
+  specialty_tags text[]
+  created_at timestamptz
+}
+
+Table cms_user_cp {
+  cms_user_id uuid [ref: > cms_users.id]
+  content_provider_id uuid [ref: > content_providers.id]
+  indexes {
+    (cms_user_id, content_provider_id) [pk]
+  }
+}
+
+Table users {
+  id uuid [pk]
+  phone varchar(50) [unique]
+  email varchar(255) [unique]
+  google_id varchar(255) [unique]
+  apple_id varchar(255) [unique]
+  nickname varchar(255)
+  avatar_url varchar(500)
+  bio text
+  birthday date
+  gender varchar(20)
+  password_hash varchar(255)
+  source varchar(20)
+  status varchar(20)
+  country varchar(100)
+  language varchar(10)
+  is_guest boolean
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table user_bans {
+  id uuid [pk]
+  user_id uuid [ref: > users.id]
+  banned_by uuid [ref: > cms_users.id]
+  reason varchar(500)
+  ban_type varchar(20)
+  banned_until timestamptz
+  created_at timestamptz
+}
+
+Table genres {
+  id uuid [pk]
+  name varchar(100) [unique]
+}
+
+Table tropes {
+  id uuid [pk]
+  name varchar(100) [unique]
+}
+
+Table moods {
+  id uuid [pk]
+  name varchar(100) [unique]
+}
+
+Table series {
+  id uuid [pk]
+  content_provider_id uuid [ref: > content_providers.id]
+  title_vn varchar(500)
+  title_en varchar(500)
+  slug varchar(500) [unique]
+  author varchar(255)
+  artist varchar(255)
+  publisher varchar(255)
+  synopsis_vn text
+  synopsis_en text
+  thumbnail_url varchar(500)
+  banner_url varchar(500)
+  status varchar(20)
+  age_rating varchar(20)
+  content_warning text[]
+  system_rating decimal
+  admin_rating decimal
+  first_chapter_published_at timestamptz
+  license_start_at date
+  license_end_at date
+  is_archived boolean
+  is_deleted boolean
+  comment_enabled boolean
+  seo_slug varchar(500)
+  seo_meta_description text
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table series_genres {
+  series_id uuid [ref: > series.id]
+  genre_id uuid [ref: > genres.id]
+  indexes {
+    (series_id, genre_id) [pk]
+  }
+}
+
+Table series_tropes {
+  series_id uuid [ref: > series.id]
+  trope_id uuid [ref: > tropes.id]
+  indexes {
+    (series_id, trope_id) [pk]
+  }
+}
+
+Table series_moods {
+  series_id uuid [ref: > series.id]
+  mood_id uuid [ref: > moods.id]
+  indexes {
+    (series_id, mood_id) [pk]
+  }
+}
+
+Table chapters {
+  id uuid [pk]
+  series_id uuid [ref: > series.id]
+  title_vn varchar(500)
+  title_en varchar(500)
+  chapter_number int
+  volume_number int
+  format varchar(20)
+  status varchar(30)
+  unlock_type varchar(20)
+  coin_price int
+  wff_days int
+  preview_pages_count int
+  preview_percent decimal
+  published_at timestamptz
+  scheduled_at timestamptz
+  is_deleted boolean
+  created_by uuid [ref: > cms_users.id]
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table chapter_pages {
+  id uuid [pk]
+  chapter_id uuid [ref: > chapters.id]
+  page_number int
+  image_url varchar(500)
+  width int
+  height int
+}
+
+Table chapter_text_content {
+  id uuid [pk]
+  chapter_id uuid [ref: > chapters.id]
+  content text
+  language varchar(10)
+}
+
+Table chapter_files {
+  id uuid [pk]
+  chapter_id uuid [ref: > chapters.id]
+  file_type varchar(20)
+  object_key varchar(500)
+  file_size bigint
+}
+
+Table chapter_versions {
+  id uuid [pk]
+  chapter_id uuid [ref: > chapters.id]
+  version_number int
+  snapshot jsonb
+  created_by uuid [ref: > cms_users.id]
+  created_at timestamptz
+}
+
+Table chapter_approval_logs {
+  id uuid [pk]
+  chapter_id uuid [ref: > chapters.id]
+  action varchar(30)
+  actor_id uuid [ref: > cms_users.id]
+  reason text
+  created_at timestamptz
+}

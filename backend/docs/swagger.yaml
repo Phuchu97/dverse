@@ -1,0 +1,3494 @@
+basePath: /
+definitions:
+  apidto.AppUserListRequest:
+    properties:
+      page:
+        example: 1
+        type: integer
+      perPage:
+        example: 20
+        type: integer
+      search:
+        type: string
+      status:
+        enum:
+        - active
+        - banned
+        - suspended
+        example: active
+        type: string
+    type: object
+  apidto.AppUserListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_dverse_backend_internal_models.AppUser'
+        type: array
+      total:
+        type: integer
+    type: object
+  apidto.AuthUser:
+    properties:
+      cpIds:
+        items:
+          type: string
+        type: array
+      email:
+        example: admin@dverse.local
+        type: string
+      exp:
+        example: 1719859200000
+        type: integer
+      id:
+        example: 00000000-0000-0000-0000-000000000001
+        type: string
+      name:
+        example: Super Admin
+        type: string
+      permissions:
+        example:
+        - series.view
+        - chapter.publish
+        items:
+          type: string
+        type: array
+      role:
+        example: Super Admin
+        type: string
+    type: object
+  apidto.BanUserRequest:
+    properties:
+      banType:
+        enum:
+        - permanent
+        - temporary
+        example: permanent
+        type: string
+      bannedUntil:
+        example: "2024-12-31T23:59:59Z"
+        type: string
+      reason:
+        example: Spam comments
+        type: string
+    type: object
+  apidto.CPAssignRequest:
+    properties:
+      cpIds:
+        example:
+        - 00000000-0000-0000-0000-000000000001
+        items:
+          type: string
+        type: array
+    type: object
+  apidto.CPAssignmentsResponse:
+    properties:
+      cpIds:
+        items:
+          type: string
+        type: array
+    type: object
+  apidto.CPStats:
+    properties:
+      chapterCount:
+        type: integer
+      pendingCount:
+        type: integer
+      publishedCount:
+        type: integer
+      seriesCount:
+        type: integer
+      storageBytesEst:
+        type: integer
+    type: object
+  apidto.CPStatusRequest:
+    properties:
+      status:
+        enum:
+        - active
+        - inactive
+        - suspended
+        example: active
+        type: string
+    required:
+    - status
+    type: object
+  apidto.CPStorageStats:
+    properties:
+      pageCount:
+        example: 1250
+        type: integer
+      storageKb:
+        example: 512000
+        type: integer
+    type: object
+  apidto.ChapterListRequest:
+    properties:
+      cpId:
+        type: string
+      dateFrom:
+        type: string
+      dateTo:
+        type: string
+      format:
+        enum:
+        - webtoon
+        - novel
+        - pdf
+        example: webtoon
+        type: string
+      page:
+        example: 1
+        type: integer
+      perPage:
+        example: 20
+        type: integer
+      search:
+        type: string
+      seriesId:
+        type: string
+      statuses:
+        example:
+        - draft
+        - pending_review
+        items:
+          type: string
+        type: array
+    type: object
+  apidto.ChapterListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        type: array
+      total:
+        type: integer
+    type: object
+  apidto.ChapterPatchRequest:
+    properties:
+      coinPrice:
+        type: integer
+      format:
+        type: string
+      previewPagesCount:
+        type: integer
+      previewPercent:
+        type: number
+      specialTag:
+        type: string
+      titleEn:
+        type: string
+      titleVn:
+        type: string
+      unlockType:
+        type: string
+      wffDays:
+        type: integer
+    type: object
+  apidto.ChapterRequest:
+    properties:
+      chapterNumber:
+        example: 1
+        type: integer
+      coinPrice:
+        example: 0
+        type: integer
+      format:
+        enum:
+        - webtoon
+        - novel
+        - pdf
+        example: webtoon
+        type: string
+      previewPagesCount:
+        type: integer
+      previewPercent:
+        type: number
+      titleEn:
+        type: string
+      titleVn:
+        example: Chương 1
+        type: string
+      unlockType:
+        enum:
+        - free
+        - coin
+        - wff
+        example: free
+        type: string
+      volumeNumber:
+        type: integer
+      wffDays:
+        type: integer
+    type: object
+  apidto.CmsUserRequest:
+    properties:
+      email:
+        example: editor@dverse.local
+        type: string
+      name:
+        example: Editor User
+        type: string
+      password:
+        example: password123
+        type: string
+      roleId:
+        example: 00000000-0000-0000-0000-000000000004
+        type: string
+      status:
+        enum:
+        - active
+        - inactive
+        example: active
+        type: string
+    type: object
+  apidto.ContentProviderRequest:
+    properties:
+      contactEmail:
+        example: contact@publisher.com
+        type: string
+      contactPhone:
+        type: string
+      contractFileUrl:
+        type: string
+      logoUrl:
+        type: string
+      name:
+        example: Demo Publisher
+        type: string
+      revenueSharePercent:
+        example: 70
+        type: number
+      specialtyTags:
+        items:
+          type: string
+        type: array
+      status:
+        enum:
+        - active
+        - inactive
+        - suspended
+        example: active
+        type: string
+    type: object
+  apidto.DashboardStats:
+    properties:
+      appUserCount:
+        type: integer
+      chapterCount:
+        type: integer
+      cpCount:
+        type: integer
+      pendingCount:
+        type: integer
+      publishedCount:
+        type: integer
+      seriesCount:
+        type: integer
+    type: object
+  apidto.ErrorResponse:
+    properties:
+      message:
+        example: invalid request
+        type: string
+    type: object
+  apidto.HealthResponse:
+    properties:
+      service:
+        example: dverse-api
+        type: string
+      status:
+        example: ok
+        type: string
+    type: object
+  apidto.LoginRequest:
+    properties:
+      email:
+        example: admin@dverse.local
+        type: string
+      password:
+        example: admin123
+        minLength: 6
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  apidto.LoginResponse:
+    properties:
+      accessToken:
+        example: eyJhbGciOiJIUzI1NiIs...
+        type: string
+      user:
+        $ref: '#/definitions/apidto.AuthUser'
+    type: object
+  apidto.MeResponse:
+    properties:
+      avatarUrl:
+        type: string
+      cpIds:
+        items:
+          type: string
+        type: array
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      permissions:
+        items:
+          type: string
+        type: array
+      role:
+        type: string
+    type: object
+  apidto.MessageResponse:
+    properties:
+      message:
+        example: updated
+        type: string
+    type: object
+  apidto.NameRequest:
+    properties:
+      name:
+        example: Romance
+        type: string
+    required:
+    - name
+    type: object
+  apidto.RejectChapterRequest:
+    properties:
+      reason:
+        example: Pages out of order
+        type: string
+    type: object
+  apidto.ReorderPagesRequest:
+    properties:
+      pageIds:
+        example:
+        - uuid1
+        - uuid2
+        - uuid3
+        items:
+          type: string
+        type: array
+    type: object
+  apidto.ResetPasswordRequest:
+    properties:
+      password:
+        example: newpassword123
+        type: string
+    type: object
+  apidto.RolePermsRequest:
+    properties:
+      permissionIds:
+        items:
+          type: string
+        type: array
+    type: object
+  apidto.RoleRequest:
+    properties:
+      name:
+        example: Custom Editor
+        type: string
+    type: object
+  apidto.ScheduleChapterRequest:
+    properties:
+      scheduledAt:
+        example: "2024-07-01T10:00:00Z"
+        type: string
+    type: object
+  apidto.SeriesListRequest:
+    properties:
+      cpId:
+        type: string
+      dateFrom:
+        example: "2024-01-01T00:00:00Z"
+        type: string
+      dateTo:
+        example: "2024-12-31T23:59:59Z"
+        type: string
+      format:
+        example: webtoon
+        type: string
+      genreId:
+        type: string
+      genreIds:
+        items:
+          type: string
+        type: array
+      isArchived:
+        type: boolean
+      moodIds:
+        items:
+          type: string
+        type: array
+      page:
+        example: 1
+        type: integer
+      perPage:
+        example: 20
+        type: integer
+      search:
+        type: string
+      sort:
+        example: created_at_desc
+        type: string
+      status:
+        enum:
+        - ongoing
+        - completed
+        - hiatus
+        example: ongoing
+        type: string
+      tropeIds:
+        items:
+          type: string
+        type: array
+    type: object
+  apidto.SeriesListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_dverse_backend_internal_models.Series'
+        type: array
+      total:
+        example: 42
+        type: integer
+    type: object
+  apidto.SeriesPatchRequest:
+    properties:
+      ageRating:
+        type: string
+      artist:
+        type: string
+      author:
+        type: string
+      bannerUrl:
+        type: string
+      commentEnabled:
+        type: boolean
+      genreIds:
+        items:
+          type: string
+        type: array
+      moodIds:
+        items:
+          type: string
+        type: array
+      seoMetaDescription:
+        type: string
+      seoSlug:
+        type: string
+      slug:
+        type: string
+      status:
+        type: string
+      synopsisEn:
+        type: string
+      synopsisVn:
+        type: string
+      thumbnailUrl:
+        type: string
+      titleEn:
+        type: string
+      titleVn:
+        type: string
+      tropeIds:
+        items:
+          type: string
+        type: array
+    type: object
+  apidto.SeriesRequest:
+    properties:
+      ageRating:
+        example: 13+
+        type: string
+      artist:
+        type: string
+      author:
+        type: string
+      bannerUrl:
+        type: string
+      contentProviderId:
+        example: 00000000-0000-0000-0000-000000000001
+        type: string
+      contentWarning:
+        items:
+          type: string
+        type: array
+      genreIds:
+        items:
+          type: string
+        type: array
+      moodIds:
+        items:
+          type: string
+        type: array
+      seoMetaDescription:
+        type: string
+      seoSlug:
+        type: string
+      slug:
+        example: ten-truyen
+        type: string
+      status:
+        enum:
+        - ongoing
+        - completed
+        - hiatus
+        example: ongoing
+        type: string
+      synopsisEn:
+        type: string
+      synopsisVn:
+        type: string
+      thumbnailUrl:
+        type: string
+      titleEn:
+        type: string
+      titleVn:
+        example: Tên truyện
+        type: string
+      tropeIds:
+        items:
+          type: string
+        type: array
+    type: object
+  apidto.StatusRequest:
+    properties:
+      status:
+        enum:
+        - active
+        - banned
+        - suspended
+        example: active
+        type: string
+    required:
+    - status
+    type: object
+  apidto.TextContentRequest:
+    properties:
+      content:
+        example: Nội dung chương novel...
+        type: string
+    type: object
+  apidto.UploadPagesResponse:
+    properties:
+      pages:
+        items:
+          $ref: '#/definitions/github_com_dverse_backend_internal_models.ChapterPage'
+        type: array
+      warnings:
+        items:
+          type: string
+        type: array
+    type: object
+  apidto.UploadResponse:
+    properties:
+      fileName:
+        example: cover.jpg
+        type: string
+      objectKey:
+        example: uploads/uuid_filename.jpg
+        type: string
+      size:
+        example: 102400
+        type: integer
+      url:
+        example: /api/v1/files/uploads/uuid_filename.jpg
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.AppUser:
+    properties:
+      appleId:
+        type: string
+      avatarUrl:
+        type: string
+      bio:
+        type: string
+      birthday:
+        type: string
+      country:
+        type: string
+      createdAt:
+        type: string
+      email:
+        type: string
+      gender:
+        type: string
+      googleId:
+        type: string
+      id:
+        type: string
+      isGuest:
+        type: boolean
+      language:
+        type: string
+      nickname:
+        type: string
+      phone:
+        type: string
+      source:
+        type: string
+      status:
+        type: string
+      updatedAt:
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.AuditLog:
+    properties:
+      action:
+        type: string
+      actorId:
+        type: string
+      createdAt:
+        type: string
+      entityId:
+        type: string
+      entityType:
+        type: string
+      id:
+        type: string
+      payload:
+        items:
+          type: integer
+        type: array
+    type: object
+  github_com_dverse_backend_internal_models.Chapter:
+    properties:
+      chapterNumber:
+        type: integer
+      coinPrice:
+        type: integer
+      createdAt:
+        type: string
+      createdBy:
+        type: string
+      format:
+        type: string
+      id:
+        type: string
+      isDeleted:
+        type: boolean
+      pages:
+        items:
+          $ref: '#/definitions/github_com_dverse_backend_internal_models.ChapterPage'
+        type: array
+      previewPagesCount:
+        type: integer
+      previewPercent:
+        type: number
+      publishedAt:
+        type: string
+      scheduledAt:
+        type: string
+      seriesId:
+        type: string
+      specialTag:
+        type: string
+      status:
+        type: string
+      titleEn:
+        type: string
+      titleVn:
+        type: string
+      unlockType:
+        type: string
+      updatedAt:
+        type: string
+      volumeNumber:
+        type: integer
+      wffDays:
+        type: integer
+    type: object
+  github_com_dverse_backend_internal_models.ChapterApprovalLog:
+    properties:
+      action:
+        type: string
+      actorId:
+        type: string
+      chapterId:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      reason:
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.ChapterFile:
+    properties:
+      chapterId:
+        type: string
+      fileSizeKb:
+        type: integer
+      fileType:
+        type: string
+      fileUrl:
+        type: string
+      id:
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.ChapterPage:
+    properties:
+      chapterId:
+        type: string
+      fileSizeKb:
+        type: integer
+      height:
+        type: integer
+      id:
+        type: string
+      imageUrl:
+        type: string
+      pageNumber:
+        type: integer
+      width:
+        type: integer
+    type: object
+  github_com_dverse_backend_internal_models.ChapterTextContent:
+    properties:
+      chapterId:
+        type: string
+      content:
+        type: string
+      contentUrl:
+        type: string
+      id:
+        type: string
+      wordCount:
+        type: integer
+    type: object
+  github_com_dverse_backend_internal_models.CmsUser:
+    properties:
+      avatarUrl:
+        type: string
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+      role:
+        $ref: '#/definitions/github_com_dverse_backend_internal_models.Role'
+      roleId:
+        type: string
+      status:
+        type: string
+      twoFaEnabled:
+        type: boolean
+    type: object
+  github_com_dverse_backend_internal_models.ContentProvider:
+    properties:
+      bankAccountInfo:
+        items:
+          type: integer
+        type: array
+      contactEmail:
+        type: string
+      contactPhone:
+        type: string
+      contractExpireAt:
+        type: string
+      contractFileUrl:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      logoUrl:
+        type: string
+      name:
+        type: string
+      revenueSharePercent:
+        type: number
+      specialtyTags:
+        items:
+          type: string
+        type: array
+      status:
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.Genre:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.Mood:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.Permission:
+    properties:
+      code:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      module:
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.Role:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      isCustom:
+        type: boolean
+      name:
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.Series:
+    properties:
+      adminRating:
+        type: number
+      ageRating:
+        type: string
+      artist:
+        type: string
+      author:
+        type: string
+      bannerUrl:
+        type: string
+      commentEnabled:
+        type: boolean
+      contentProvider:
+        $ref: '#/definitions/github_com_dverse_backend_internal_models.ContentProvider'
+      contentProviderId:
+        type: string
+      contentWarning:
+        items:
+          type: string
+        type: array
+      createdAt:
+        type: string
+      firstChapterPublishedAt:
+        type: string
+      genreIds:
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      isArchived:
+        type: boolean
+      isDeleted:
+        type: boolean
+      licenseEndAt:
+        type: string
+      licenseStartAt:
+        type: string
+      moodIds:
+        items:
+          type: string
+        type: array
+      publisher:
+        type: string
+      seoMetaDescription:
+        type: string
+      seoSlug:
+        type: string
+      slug:
+        type: string
+      status:
+        type: string
+      synopsisEn:
+        type: string
+      synopsisVn:
+        type: string
+      systemRating:
+        type: number
+      thumbnailUrl:
+        type: string
+      titleEn:
+        type: string
+      titleVn:
+        type: string
+      tropeIds:
+        items:
+          type: string
+        type: array
+      updatedAt:
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.Trope:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  github_com_dverse_backend_internal_models.UserBan:
+    properties:
+      banType:
+        type: string
+      bannedBy:
+        type: string
+      bannedUntil:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      reason:
+        type: string
+      userId:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: admin@dverse.local
+    name: DVERSE Team
+  description: |-
+    REST API for DVERSE Content Management System (Phase 1).
+    Authenticate via POST /api/v1/cms/auth/login, then pass the JWT as `Authorization: Bearer <token>`.
+    RBAC permissions are embedded in the token. CP Editor/Manager roles are scoped to assigned Content Providers.
+  license:
+    name: Proprietary
+  title: DVERSE CMS API
+  version: "1.0"
+paths:
+  /api/v1/cms/app-users/{id}:
+    get:
+      description: Get end-user profile by ID. Requires `user.view`.
+      parameters:
+      - description: App User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.AppUser'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get app user
+      tags:
+      - App Users
+  /api/v1/cms/app-users/{id}/ban:
+    post:
+      consumes:
+      - application/json
+      description: Create a ban record and set user status to banned. Requires `user.ban`.
+      parameters:
+      - description: App User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Ban details
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.BanUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.UserBan'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Ban app user
+      tags:
+      - App Users
+  /api/v1/cms/app-users/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Change end-user account status. Requires `user.ban`.
+      parameters:
+      - description: App User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New status
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.StatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update app user status
+      tags:
+      - App Users
+  /api/v1/cms/app-users/list:
+    post:
+      consumes:
+      - application/json
+      description: Search and filter end-user accounts. Requires `user.view`.
+      parameters:
+      - description: Filter and pagination
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/apidto.AppUserListRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.AppUserListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List app users (paginated)
+      tags:
+      - App Users
+  /api/v1/cms/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticate a CMS user with email and password. Returns JWT access
+        token with embedded permissions and CP scope. Account is locked for 15 minutes
+        after 5 failed attempts.
+      parameters:
+      - description: Login credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.LoginResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      summary: CMS login
+      tags:
+      - Auth
+  /api/v1/cms/auth/logout:
+    post:
+      description: Revoke the current session (invalidates the JWT token ID in Redis).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: CMS logout
+      tags:
+      - Auth
+  /api/v1/cms/auth/logout-all:
+    post:
+      description: Invalidate all active sessions for the current CMS user across
+        all devices.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Revoke all sessions
+      tags:
+      - Auth
+  /api/v1/cms/auth/me:
+    get:
+      description: Returns the authenticated CMS user's profile, role, permissions,
+        and assigned Content Provider IDs.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MeResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Current user profile
+      tags:
+      - Auth
+  /api/v1/cms/chapters/{id}:
+    get:
+      description: Get chapter detail including pages. Requires `chapter.view`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get chapter
+      tags:
+      - Chapters
+    patch:
+      consumes:
+      - application/json
+      description: Patch individual chapter fields (title, unlock settings, preview,
+        etc.). Requires `chapter.edit`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.ChapterPatchRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Partial update chapter
+      tags:
+      - Chapters
+    put:
+      consumes:
+      - application/json
+      description: Update chapter metadata. Requires `chapter.edit`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Chapter data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.ChapterRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update chapter
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/approval-logs:
+    get:
+      description: List approval workflow history (submit, approve, reject, publish,
+        schedule). Requires `chapter.view`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.ChapterApprovalLog'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Chapter approval logs
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/approve:
+    post:
+      description: Transition chapter from `pending_review` to `approved`. Requires
+        `chapter.approve`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Approve chapter
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/files:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Upload a file attachment for a chapter (e.g. PDF). Requires `chapter.upload`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: File to upload
+        in: formData
+        name: file
+        required: true
+        type: file
+      - default: pdf
+        description: File type
+        enum:
+        - pdf
+        - epub
+        in: formData
+        name: fileType
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.ChapterFile'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload chapter file
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/pages:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Upload one or more page images for a webtoon/comic chapter via
+        multipart form. Images are stored in MinIO. Requires `chapter.upload`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Page image files (multiple allowed)
+        in: formData
+        name: files
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/apidto.UploadPagesResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload chapter pages
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/pages/{pageId}:
+    delete:
+      description: Delete a single page from a chapter and remove its image from MinIO.
+        Requires `chapter.edit`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Page ID
+        in: path
+        name: pageId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete chapter page
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/pages/reorder:
+    put:
+      consumes:
+      - application/json
+      description: Reorder pages by providing an ordered list of page IDs. Requires
+        `chapter.edit`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Ordered page IDs
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.ReorderPagesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reorder chapter pages
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/preview:
+    get:
+      description: Get chapter with pages for preview (same as GET detail). Requires
+        `chapter.view`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Preview chapter
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/publish:
+    post:
+      description: Publish an approved chapter immediately (sets published_at). Creates
+        version snapshot. Requires `chapter.publish`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Publish chapter
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/reject:
+    post:
+      consumes:
+      - application/json
+      description: Reject a pending chapter and return it to `draft` status. Requires
+        `chapter.approve`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Rejection reason
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/apidto.RejectChapterRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reject chapter
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/schedule:
+    post:
+      consumes:
+      - application/json
+      description: Schedule an approved chapter for future publish (RFC3339 datetime).
+        Background worker auto-publishes at scheduled time. Requires `chapter.schedule`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Scheduled publish time
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.ScheduleChapterRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Schedule chapter publish
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/submit:
+    post:
+      description: Transition chapter from `draft` to `pending_review`. Requires `chapter.edit`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Submit chapter for review
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/text-content:
+    get:
+      description: Retrieve text content for a novel-format chapter. Requires `chapter.view`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.ChapterTextContent'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get novel text content
+      tags:
+      - Chapters
+    put:
+      consumes:
+      - application/json
+      description: Upsert text content for a novel-format chapter. Requires `chapter.edit`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Chapter text
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.TextContentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Save novel text content
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/{id}/unpublish:
+    post:
+      description: Hide a published chapter (transition to `hidden`). Requires `chapter.publish`.
+      parameters:
+      - description: Chapter ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Unpublish chapter
+      tags:
+      - Chapters
+  /api/v1/cms/chapters/list:
+    post:
+      consumes:
+      - application/json
+      description: Search and filter chapters across series with pagination. Requires
+        `chapter.view`.
+      parameters:
+      - description: Filter and pagination
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/apidto.ChapterListRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.ChapterListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List chapters (paginated)
+      tags:
+      - Chapters
+  /api/v1/cms/content-providers:
+    get:
+      description: List Content Providers. CP-scoped roles only see assigned providers.
+        Requires `cp_management.view`.
+      parameters:
+      - description: Filter by status
+        enum:
+        - active
+        - inactive
+        - suspended
+        in: query
+        name: status
+        type: string
+      - description: Search by name or contact email
+        in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.ContentProvider'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List content providers
+      tags:
+      - Content Providers
+    post:
+      consumes:
+      - application/json
+      description: Create a new Content Provider. Requires `cp_management.create`.
+      parameters:
+      - description: Content Provider data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.ContentProviderRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.ContentProvider'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create content provider
+      tags:
+      - Content Providers
+  /api/v1/cms/content-providers/{id}:
+    get:
+      description: Get a Content Provider by ID. Requires `cp_management.view` and
+        CP access.
+      parameters:
+      - description: Content Provider ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.ContentProvider'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get content provider
+      tags:
+      - Content Providers
+    put:
+      consumes:
+      - application/json
+      description: Full update of a Content Provider. Requires `cp_management.edit`.
+      parameters:
+      - description: Content Provider ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Content Provider data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.ContentProviderRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.ContentProvider'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update content provider
+      tags:
+      - Content Providers
+  /api/v1/cms/content-providers/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Change Content Provider status (active/inactive/suspended). Requires
+        `cp_management.edit`.
+      parameters:
+      - description: Content Provider ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New status
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.CPStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update content provider status
+      tags:
+      - Content Providers
+  /api/v1/cms/content-providers/{id}/storage-stats:
+    get:
+      description: Total page count and storage size (KB) for a Content Provider's
+        uploaded chapter pages.
+      parameters:
+      - description: Content Provider ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.CPStorageStats'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Content provider storage stats
+      tags:
+      - Content Providers
+  /api/v1/cms/content-providers/{id}/summary:
+    get:
+      description: Series/chapter counts and pending review count for a Content Provider.
+      parameters:
+      - description: Content Provider ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.CPStats'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Content provider summary
+      tags:
+      - Content Providers
+  /api/v1/cms/content-providers/export:
+    get:
+      description: Download Content Providers as CSV. Requires `cp_management.view`.
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Export content providers CSV
+      tags:
+      - Content Providers
+  /api/v1/cms/dashboard/cp/{id}/stats:
+    get:
+      description: Series/chapter counts and storage estimate for a specific Content
+        Provider.
+      parameters:
+      - description: Content Provider ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.CPStats'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Content Provider dashboard stats
+      tags:
+      - Dashboard
+  /api/v1/cms/dashboard/pending-chapters:
+    get:
+      description: List up to 20 chapters awaiting approval (status=pending_review),
+        filtered by CP scope.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Pending review chapters
+      tags:
+      - Dashboard
+  /api/v1/cms/dashboard/stats:
+    get:
+      description: Aggregate counts for series, chapters, published/pending chapters,
+        CPs, and app users. CP-scoped roles see only their assigned providers' data.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.DashboardStats'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Dashboard statistics
+      tags:
+      - Dashboard
+  /api/v1/cms/genres:
+    get:
+      description: List all genre taxonomy entries.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.Genre'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List genres
+      tags:
+      - Taxonomy
+    post:
+      consumes:
+      - application/json
+      description: Add a new genre to the taxonomy.
+      parameters:
+      - description: Genre name
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.NameRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Genre'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create genre
+      tags:
+      - Taxonomy
+  /api/v1/cms/moods:
+    get:
+      description: List all mood taxonomy entries.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.Mood'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List moods
+      tags:
+      - Taxonomy
+  /api/v1/cms/permissions:
+    get:
+      description: List all available RBAC permission codes grouped by module. Requires
+        `cms_user.view`.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.Permission'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List permissions
+      tags:
+      - Roles
+  /api/v1/cms/roles:
+    get:
+      description: List all CMS roles (system and custom). Requires `cms_user.view`.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.Role'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List roles
+      tags:
+      - Roles
+    post:
+      consumes:
+      - application/json
+      description: Create a new custom role. Super Admin only.
+      parameters:
+      - description: Role name
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.RoleRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Role'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create custom role
+      tags:
+      - Roles
+  /api/v1/cms/roles/{id}:
+    delete:
+      description: Delete a custom role. Super Admin only. System roles cannot be
+        deleted.
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete custom role
+      tags:
+      - Roles
+    put:
+      consumes:
+      - application/json
+      description: Rename a custom role. Super Admin only. System roles cannot be
+        renamed via this endpoint.
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New role name
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.RoleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Role'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update role
+      tags:
+      - Roles
+  /api/v1/cms/roles/{id}/permissions:
+    put:
+      consumes:
+      - application/json
+      description: Replace all permissions assigned to a role. Requires `cms_user.edit`.
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Permission IDs
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.RolePermsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Set role permissions
+      tags:
+      - Roles
+  /api/v1/cms/roles/permissions-matrix:
+    get:
+      description: Returns a map of role ID to permission codes for the full RBAC
+        matrix. Requires `cms_user.view`.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              items:
+                type: string
+              type: array
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Role permissions matrix
+      tags:
+      - Roles
+  /api/v1/cms/series:
+    post:
+      consumes:
+      - application/json
+      description: Create a new series under a Content Provider. Slug is auto-generated
+        if omitted. Requires `series.create`.
+      parameters:
+      - description: Series data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.SeriesRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Series'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create series
+      tags:
+      - Series
+  /api/v1/cms/series/{id}:
+    delete:
+      description: Soft-delete a series (sets is_deleted=true). Requires `series.delete`.
+      parameters:
+      - description: Series ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete series (soft)
+      tags:
+      - Series
+    get:
+      description: Get series detail including genre/trope/mood IDs. Requires `series.view`.
+      parameters:
+      - description: Series ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Series'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get series
+      tags:
+      - Series
+    patch:
+      consumes:
+      - application/json
+      description: Patch individual series fields without full replacement. Creates
+        audit log entry. Requires `series.edit`.
+      parameters:
+      - description: Series ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.SeriesPatchRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Series'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Partial update series
+      tags:
+      - Series
+    put:
+      consumes:
+      - application/json
+      description: Full update of series metadata and taxonomy links. Requires `series.edit`.
+      parameters:
+      - description: Series ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Series data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.SeriesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Series'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update series
+      tags:
+      - Series
+  /api/v1/cms/series/{id}/archive:
+    patch:
+      description: Mark series as archived. Requires `series.edit`.
+      parameters:
+      - description: Series ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Series'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Archive series
+      tags:
+      - Series
+  /api/v1/cms/series/{id}/audit-logs:
+    get:
+      description: List audit log entries for a series (up to 100). Requires `series.view`.
+      parameters:
+      - description: Series ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.AuditLog'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Series audit logs
+      tags:
+      - Series
+  /api/v1/cms/series/{id}/chapters:
+    get:
+      description: List all chapters belonging to a series. Requires `chapter.view`.
+      parameters:
+      - description: Series ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List chapters by series
+      tags:
+      - Chapters
+    post:
+      consumes:
+      - application/json
+      description: Create a new chapter in draft status for a series. Requires `chapter.upload`.
+      parameters:
+      - description: Series ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Chapter metadata
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.ChapterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Chapter'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create chapter
+      tags:
+      - Chapters
+  /api/v1/cms/series/{id}/duplicate:
+    post:
+      description: Clone a series with a new slug and "(Copy)" title suffix. Requires
+        `series.create`.
+      parameters:
+      - description: Source Series ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Series'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Duplicate series
+      tags:
+      - Series
+  /api/v1/cms/series/{id}/unarchive:
+    patch:
+      description: Restore an archived series. Requires `series.edit`.
+      parameters:
+      - description: Series ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.Series'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Unarchive series
+      tags:
+      - Series
+  /api/v1/cms/series/export:
+    get:
+      description: Download series list as CSV. Requires `series.view`.
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Export series CSV
+      tags:
+      - Series
+  /api/v1/cms/series/list:
+    post:
+      consumes:
+      - application/json
+      description: Search and filter series with pagination. Requires `series.view`.
+        CP-scoped roles see only their providers' series.
+      parameters:
+      - description: Filter and pagination
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/apidto.SeriesListRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.SeriesListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List series (paginated)
+      tags:
+      - Series
+  /api/v1/cms/tropes:
+    get:
+      description: List all trope taxonomy entries.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.Trope'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List tropes
+      tags:
+      - Taxonomy
+  /api/v1/cms/uploads:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Upload an image or document to MinIO (covers, banners, contracts).
+        Returns public URL path.
+      parameters:
+      - description: File to upload
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/apidto.UploadResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload generic file
+      tags:
+      - Uploads
+  /api/v1/cms/users:
+    get:
+      description: List all CMS admin accounts. Requires `cms_user.view`.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_dverse_backend_internal_models.CmsUser'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List CMS users
+      tags:
+      - CMS Users
+    post:
+      consumes:
+      - application/json
+      description: Create a new CMS admin account with role assignment. Requires `cms_user.create`.
+      parameters:
+      - description: User data (password required)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.CmsUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.CmsUser'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create CMS user
+      tags:
+      - CMS Users
+  /api/v1/cms/users/{id}:
+    put:
+      consumes:
+      - application/json
+      description: Update CMS user name, email, role, or status. Requires `cms_user.edit`.
+      parameters:
+      - description: CMS User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.CmsUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_dverse_backend_internal_models.CmsUser'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update CMS user
+      tags:
+      - CMS Users
+  /api/v1/cms/users/{id}/cp-assignments:
+    get:
+      description: List Content Provider IDs assigned to a CMS user. Requires `cms_user.view`.
+      parameters:
+      - description: CMS User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.CPAssignmentsResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get CMS user CP assignments
+      tags:
+      - CMS Users
+    put:
+      consumes:
+      - application/json
+      description: Replace Content Provider assignments for a CMS user (CP Editor/Manager
+        scope). Requires `cms_user.edit`.
+      parameters:
+      - description: CMS User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Content Provider IDs
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.CPAssignRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Set CMS user CP assignments
+      tags:
+      - CMS Users
+  /api/v1/cms/users/{id}/reset-password:
+    post:
+      consumes:
+      - application/json
+      description: Set a new password for a CMS user. Requires `cms_user.edit`.
+      parameters:
+      - description: CMS User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.ResetPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Reset CMS user password
+      tags:
+      - CMS Users
+  /api/v1/cms/users/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Activate or deactivate a CMS user account. Requires `cms_user.edit`.
+      parameters:
+      - description: CMS User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: New status
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/apidto.StatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update CMS user status
+      tags:
+      - CMS Users
+  /api/v1/files/{objectName}:
+    get:
+      description: Stream a file from MinIO by object path. No authentication required
+        (public file access).
+      parameters:
+      - description: Object path (e.g. uploads/uuid_file.jpg)
+        in: path
+        name: objectName
+        required: true
+        type: string
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apidto.ErrorResponse'
+      summary: Download file from storage
+      tags:
+      - Uploads
+  /api/v1/health:
+    get:
+      description: Returns service health status. No authentication required.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.HealthResponse'
+      summary: Health check
+      tags:
+      - System
+  /health:
+    get:
+      description: Returns service health status. No authentication required.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/apidto.HealthResponse'
+      summary: Health check
+      tags:
+      - System
+securityDefinitions:
+  BearerAuth:
+    description: 'JWT access token. Format: Bearer {token}'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
