@@ -1,11 +1,9 @@
-import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { SeriesEdit } from '@/features/series/series-edit'
 import { seriesApi } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 
 function SeriesEditRouteError({ error, reset }: { error: Error; reset: () => void }) {
-  const router = useRouter()
-
   return (
     <div className='mx-auto flex min-h-[50vh] max-w-lg flex-col items-center justify-center gap-4 px-6 text-center'>
       <p className='text-lg font-medium'>Could not open this series</p>
@@ -16,13 +14,7 @@ function SeriesEditRouteError({ error, reset }: { error: Error; reset: () => voi
         <Button variant='outline' className='rounded-full' asChild>
           <Link to='/series'>Back to catalog</Link>
         </Button>
-        <Button
-          className='rounded-full'
-          onClick={() => {
-            reset()
-            void router.invalidate()
-          }}
-        >
+        <Button className='rounded-full' onClick={() => reset()}>
           Try again
         </Button>
       </div>

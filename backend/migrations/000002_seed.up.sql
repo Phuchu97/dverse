@@ -33,7 +33,7 @@ INSERT INTO roles (id, name, is_custom) VALUES
   ('00000000-0000-0000-0000-000000000004', 'CP Editor', false),
   ('00000000-0000-0000-0000-000000000005', 'Moderator', false),
   ('00000000-0000-0000-0000-000000000006', 'Finance Viewer', false),
-  ('00000000-0000-0000-0000-000000000007', 'Read-only', false);
+  ('00000000-0000-0000-0000-000000000007', 'Viewer', false);
 
 -- Super Admin gets all permissions
 INSERT INTO role_permissions (role_id, permission_id)
@@ -62,7 +62,7 @@ WHERE code IN (
   'analytics.view_own_cp'
 );
 
--- Read-only
+-- Viewer
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT '00000000-0000-0000-0000-000000000007', id FROM permissions
 WHERE code LIKE '%.view%';

@@ -1,4 +1,5 @@
 import { cmsApi } from './client'
+import type { PaginatedListResponse } from './list-response'
 
 export type CmsUser = {
   id: string
@@ -11,7 +12,8 @@ export type CmsUser = {
 }
 
 export const cmsUsersApi = {
-  list: () => cmsApi.get<CmsUser[]>('/users'),
+  list: (params?: { search?: string; page?: number; perPage?: number }) =>
+    cmsApi.get<PaginatedListResponse<CmsUser>>('/users', { params }),
   create: (data: {
     name: string
     email: string

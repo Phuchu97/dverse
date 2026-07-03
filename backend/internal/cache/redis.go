@@ -10,11 +10,13 @@ import (
 )
 
 const (
-	sessionPrefix    = "session:"
-	userSessionsPref = "user_sessions:"
-	loginAttemptsPref = "login_attempts:"
-	loginLockedPref   = "login_locked:"
-	cachePrefix      = "cache:"
+	sessionPrefix       = "session:"
+	userSessionsPref    = "user_sessions:"
+	appSessionPrefix    = "app_session:"
+	appUserSessionsPref = "app_user_sessions:"
+	loginAttemptsPref   = "login_attempts:"
+	loginLockedPref     = "login_locked:"
+	cachePrefix         = "cache:"
 )
 
 type RedisCache struct {
@@ -56,6 +58,41 @@ func (c *RedisCache) DeleteAllUserSessions(ctx context.Context, userID string) e
 	}
 	for _, tid := range tokenIDs {
 		_ = c.client.Del(ctx, sessionPrefix+tid).Err()
+	}
+	return c.client.Del(ctx, userKey).Err()
+}
+
+func (c *RedisCache) SetAppSession(ctx context.Context, tokenID string, userID string, ttl time.Duration) error {
+	key := appSessionPrefix + tokenID
+	if err := c.client.Set(ctx, key, userID, ttl).Err(); err != nil {
+		return err
+	}
+	userKey := appUserSessionsPref + userID
+	_ = c.client.SAdd(ctx, userKey, tokenID).Err()
+	_ = c.client.Expire(ctx, userKey, ttl).Err()
+	return nil
+}
+
+func (c *RedisCache) GetAppSession(ctx context.Context, tokenID string) (string, error) {
+	return c.client.Get(ctx, appSessionPrefix+tokenID).Result()
+}
+
+func (c *RedisCache) DeleteAppSession(ctx context.Context, tokenID string) error {
+	userID, _ := c.client.Get(ctx, appSessionPrefix+tokenID).Result()
+	if userID != "" {
+		_ = c.client.SRem(ctx, appUserSessionsPref+userID, tokenID).Err()
+	}
+	return c.client.Del(ctx, appSessionPrefix+tokenID).Err()
+}
+
+func (c *RedisCache) DeleteAllAppUserSessions(ctx context.Context, userID string) error {
+	userKey := appUserSessionsPref + userID
+	tokenIDs, err := c.client.SMembers(ctx, userKey).Result()
+	if err != nil {
+		return err
+	}
+	for _, tid := range tokenIDs {
+		_ = c.client.Del(ctx, appSessionPrefix+tid).Err()
 	}
 	return c.client.Del(ctx, userKey).Err()
 }

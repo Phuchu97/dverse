@@ -1,4 +1,5 @@
 import { cmsApi } from './client'
+import type { PaginatedListResponse } from './list-response'
 
 export type ChapterPage = {
   id: string
@@ -25,7 +26,7 @@ export type Chapter = {
   previewPagesCount?: number
   previewPercent?: number
   specialTag?: string
-  readingDirection?: string
+  thumbnailUrl?: string
   pages?: ChapterPage[]
   publishedAt?: string
   scheduledAt?: string
@@ -71,10 +72,20 @@ export const chaptersApi = {
     page?: number
     perPage?: number
   }) => cmsApi.post<ChapterListResponse>('/chapters/list', filter),
-  listBySeries: (seriesId: string) =>
-    cmsApi.get<Chapter[]>(`/series/${seriesId}/chapters`),
+  listBySeries: (seriesId: string, params?: { page?: number; perPage?: number }) =>
+    cmsApi.get<PaginatedListResponse<Chapter>>(`/series/${seriesId}/chapters`, {
+      params,
+    }),
   reorderInSeries: (seriesId: string, chapterIds: string[]) =>
     cmsApi.put(`/series/${seriesId}/chapters/reorder`, { chapterIds }),
+  bulkPublish: (
+    seriesId: string,
+    payload: { chapterIds?: string[]; all?: boolean }
+  ) =>
+    cmsApi.post<{ published: number; skipped: number; failed: number }>(
+      `/series/${seriesId}/chapters/bulk-publish`,
+      payload
+    ),
   get: (id: string) => cmsApi.get<Chapter>(`/chapters/${id}`),
   create: (seriesId: string, data: Partial<Chapter>) =>
     cmsApi.post<Chapter>(`/series/${seriesId}/chapters`, data),
@@ -88,8 +99,7 @@ export const chaptersApi = {
     files.forEach((f) => formData.append('files', f))
     return cmsApi.post<{ pages: ChapterPage[]; warnings?: string[] }>(
       `/chapters/${id}/pages`,
-      formData,
-      { headers: { 'Content-Type': 'multipart/form-data' } }
+      formData
     )
   },
   deletePage: (chapterId: string, pageId: string) =>
@@ -120,8 +130,6 @@ export const chaptersApi = {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('fileType', fileType)
-    return cmsApi.post(`/chapters/${id}/files`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    return cmsApi.post(`/chapters/${id}/files`, formData)
   },
 }

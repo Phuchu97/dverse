@@ -44,10 +44,12 @@ func (r *Repository) ListAuditLogs(ctx context.Context, entityType, entityID str
 type CPFilter struct {
 	Status string
 	Search string
+	Limit  int
+	Offset int
 }
 
-func (r *Repository) ListContentProvidersFiltered(ctx context.Context, cpFilter []string, f CPFilter) ([]models.ContentProvider, error) {
-	q := r.db.WithContext(ctx).Order("created_at desc")
+func (r *Repository) ListContentProvidersFiltered(ctx context.Context, cpFilter []string, f CPFilter) ([]models.ContentProvider, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.ContentProvider{})
 	if len(cpFilter) > 0 {
 		q = q.Where("id IN ?", cpFilter)
 	}
@@ -58,8 +60,16 @@ func (r *Repository) ListContentProvidersFiltered(ctx context.Context, cpFilter 
 		like := "%" + strings.ToLower(f.Search) + "%"
 		q = q.Where("LOWER(name) LIKE ? OR LOWER(contact_email) LIKE ?", like, like)
 	}
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if f.Limit <= 0 {
+		f.Limit = 20
+	}
 	var items []models.ContentProvider
-	return items, q.Find(&items).Error
+	err := q.Order("created_at desc").Limit(f.Limit).Offset(f.Offset).Find(&items).Error
+	return items, total, err
 }
 
 type CPSummary struct {
@@ -147,6 +157,24 @@ func (r *Repository) DuplicateSeries(ctx context.Context, sourceID string) (*mod
 	if err := r.CreateSeries(ctx, &dup); err != nil {
 		return nil, err
 	}
+	if dup.Type == "oneshot" {
+		titleVN := dup.TitleVN
+		chapters, _, _ := r.ListChaptersBySeries(ctx, sourceID, 1, 0)
+		if len(chapters) > 0 && chapters[0].TitleVN != "" {
+			titleVN = chapters[0].TitleVN
+		}
+		ch := &models.Chapter{
+			SeriesID:      dup.ID,
+			TitleVN:       titleVN,
+			ChapterNumber: 1,
+			Format:        dup.Format,
+			Status:        "draft",
+			UnlockType:    "free",
+		}
+		if err := r.CreateChapter(ctx, ch); err != nil {
+			return nil, err
+		}
+	}
 	_ = r.CopySeriesRelated(ctx, sourceID, dup.ID)
 	return &dup, nil
 }
@@ -188,7 +216,8 @@ func (r *Repository) ListSeriesForExport(ctx context.Context, cpFilter []string)
 }
 
 func (r *Repository) ListContentProvidersForExport(ctx context.Context, cpFilter []string) ([]models.ContentProvider, error) {
-	return r.ListContentProvidersFiltered(ctx, cpFilter, CPFilter{})
+	items, _, err := r.ListContentProvidersFiltered(ctx, cpFilter, CPFilter{Limit: 10000})
+	return items, err
 }
 
 func (r *Repository) GetCPStorageStats(ctx context.Context, cpID string) (int64, int64, error) {
@@ -270,7 +299,11 @@ func (r *Repository) ListChapters(ctx context.Context, f ChapterListFilter) ([]m
 		f.Limit = 20
 	}
 	var items []models.Chapter
-	err := q.Order("chapters.created_at desc").Limit(f.Limit).Offset(f.Offset).Find(&items).Error
+	order := "chapters.created_at desc"
+	if f.SeriesID != "" {
+		order = "chapters.chapter_number asc"
+	}
+	err := q.Order(order).Limit(f.Limit).Offset(f.Offset).Find(&items).Error
 	return items, total, err
 }
 
@@ -420,6 +453,14 @@ func (r *Repository) SoftDeleteChapter(ctx context.Context, id string) error {
 
 func (r *Repository) ReorderChaptersInSeries(ctx context.Context, seriesID string, chapterIDs []string) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Two-phase update avoids UNIQUE (series_id, chapter_number, volume_number) conflicts when swapping.
+		offset := len(chapterIDs) + 1000
+		for i, cid := range chapterIDs {
+			if err := tx.Model(&models.Chapter{}).Where("id = ? AND series_id = ?", cid, seriesID).
+				Update("chapter_number", i+1+offset).Error; err != nil {
+				return err
+			}
+		}
 		for i, cid := range chapterIDs {
 			if err := tx.Model(&models.Chapter{}).Where("id = ? AND series_id = ?", cid, seriesID).
 				Update("chapter_number", i+1).Error; err != nil {

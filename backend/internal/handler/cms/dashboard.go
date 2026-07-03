@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/dverse/backend/internal/middleware"
+	"github.com/dverse/backend/internal/models"
 	"github.com/dverse/backend/internal/repository"
 	"github.com/gin-gonic/gin"
 )
@@ -34,6 +35,9 @@ func (h *DashboardHandler) PendingChapters(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
+	}
+	if items == nil {
+		items = []models.Chapter{}
 	}
 	c.JSON(http.StatusOK, items)
 }

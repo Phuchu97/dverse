@@ -4,6 +4,7 @@ import { Download, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfigDrawer } from '@/components/config-drawer'
+import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -30,16 +31,29 @@ export function ContentProviders() {
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const queryClient = useQueryClient()
   const canCreate = usePermission('cp_management.create')
+  const canEdit = usePermission('cp_management.edit')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<ContentProvider | null>(null)
+  const [page, setPage] = useState(1)
+  const pageSize = 20
 
-  const { data: items = [], isLoading } = useQuery({
-    queryKey: ['content-providers', search, statusFilter],
+  const { data, isLoading } = useQuery({
+    queryKey: ['content-providers', search, statusFilter, page, pageSize],
     queryFn: async () =>
-      (await contentProvidersApi.list({ search, status: statusFilter || undefined })).data,
+      (
+        await contentProvidersApi.list({
+          search,
+          status: statusFilter || undefined,
+          page,
+          perPage: pageSize,
+        })
+      ).data,
   })
+
+  const items = data?.items ?? []
+  const total = data?.total ?? 0
 
   const exportMutation = useMutation({
     mutationFn: async () => {
@@ -80,12 +94,13 @@ export function ContentProviders() {
           </div>
         </div>
         <div className='flex gap-2'>
-          <Input placeholder='Search...' value={search} onChange={(e) => setSearch(e.target.value)} className='max-w-xs' />
-          <Input placeholder='Status filter' value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className='max-w-[140px]' />
+          <Input placeholder='Search...' value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} className='max-w-xs' />
+          <Input placeholder='Status filter' value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }} className='max-w-[140px]' />
         </div>
         {isLoading ? (
           <Skeleton className='h-[400px] w-full' />
         ) : (
+          <div className='space-y-4'>
           <div className='rounded-md border' data-stagger-rows>
             <Table>
               <TableHeader>
@@ -113,14 +128,24 @@ export function ContentProviders() {
                     </TableCell>
                     <TableCell>{new Date(cp.createdAt).toLocaleDateString()}</TableCell>
                     <TableCell className='text-end'>
-                      <Button variant='ghost' size='sm' onClick={() => { setEditing(cp); setDialogOpen(true) }}>
-                        Edit
-                      </Button>
+                      {canEdit && (
+                        <Button variant='ghost' size='sm' onClick={() => { setEditing(cp); setDialogOpen(true) }}>
+                          Edit
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </div>
+          <CmsTablePagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            label='providers'
+            onPageChange={setPage}
+          />
           </div>
         )}
       </Main>

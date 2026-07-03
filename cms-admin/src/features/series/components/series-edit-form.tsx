@@ -18,7 +18,9 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { seriesApi, type Series } from '@/lib/api'
 import { taxonomyApi } from '@/lib/api/taxonomy'
-import { buildSeriesFormState } from '../lib/normalize-series-form'
+import { getContentFormatLabel } from '@/lib/content-format'
+import { getSeriesTypeLabel } from '@/lib/series-type'
+import { buildSeriesFormState, normalizeSeriesStatus } from '../lib/normalize-series-form'
 import { SeriesAuditPanel } from './series-audit-panel'
 import { SeriesImageUploadField } from './series-image-upload-field'
 
@@ -90,7 +92,7 @@ export function SeriesEditForm({ series, onSaved }: Props) {
     queryKey: ['moods'],
     queryFn: async () => (await taxonomyApi.listMoods()).data,
   })
-  const { data: related = [] } = useQuery({
+  const { data: related } = useQuery({
     queryKey: ['series-related', series.id],
     queryFn: async () => (await seriesApi.getRelated(series.id)).data,
     retry: false,
@@ -102,11 +104,7 @@ export function SeriesEditForm({ series, onSaved }: Props) {
   })
 
   useEffect(() => {
-    setForm(buildSeriesFormState(series))
-  }, [series.id])
-
-  useEffect(() => {
-    setRelatedIds(related.map((s) => s.id).filter(Boolean))
+    setRelatedIds((related ?? []).map((s) => s.id).filter(Boolean))
   }, [related])
 
   const saveMutation = useMutation({
@@ -210,10 +208,26 @@ export function SeriesEditForm({ series, onSaved }: Props) {
         </FormSection>
 
         <FormSection title='Publication'>
+          <FormField label='Title type'>
+            <p className='text-sm font-medium'>{getSeriesTypeLabel(series.type)}</p>
+            <p className='text-xs text-muted-foreground'>
+              Set when the series was created. Oneshot titles always have one chapter.
+            </p>
+          </FormField>
+          <FormField label='Format'>
+            <p className='text-sm font-medium'>
+              {getContentFormatLabel(series.format)}
+            </p>
+            <p className='text-xs text-muted-foreground'>
+              Set when the series was created. All chapters use this format.
+            </p>
+          </FormField>
           <FormField label='Status'>
             <Select
               value={form.status}
-              onValueChange={(v) => setForm({ ...form, status: v })}
+              onValueChange={(v) =>
+                setForm({ ...form, status: normalizeSeriesStatus(v) })
+              }
             >
               <SelectTrigger className='h-10 w-full'>
                 <SelectValue />

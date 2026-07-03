@@ -5,6 +5,7 @@ import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { AppSidebar } from '@/components/layout/app-sidebar'
+import { PageBackground } from '@/components/cms/page-background'
 import { SkipToMain } from '@/components/skip-to-main'
 import { PageTransition } from '@/lib/gsap/PageTransition'
 
@@ -22,6 +23,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
           <AppSidebar />
           <SidebarInset
             className={cn(
+              'relative isolate min-h-svh !bg-transparent',
               // Set content container, so we can use container queries
               '@container/content',
 
@@ -34,8 +36,9 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
               'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
             )}
           >
+            <PageBackground />
             {children ?? (
-              <PageTransition>
+              <PageTransition className='relative z-10 [&_[data-slot=card]]:border-border/50 [&_[data-slot=card]]:bg-card/78 [&_[data-slot=card]]:backdrop-blur-md'>
                 <Outlet />
               </PageTransition>
             )}

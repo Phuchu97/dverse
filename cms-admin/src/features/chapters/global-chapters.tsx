@@ -3,7 +3,9 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsEmptyState } from '@/components/cms/cms-empty-state'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
 import { StatusPill } from '@/components/cms/status-pill'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -31,16 +33,30 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { chaptersApi, contentProvidersApi, type Chapter } from '@/lib/api'
+import { CONTENT_FORMATS, getContentFormatLabel } from '@/lib/content-format'
 import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { usePermission } from '@/hooks/usePermission'
 import { ChapterRejectDialog } from './components/chapter-reject-dialog'
 import { ChapterScheduleDialog } from './components/chapter-schedule-dialog'
 import { ChapterUploadSheet } from './components/chapter-upload-sheet'
+import { ChapterWorkflowActions } from './components/chapter-workflow-actions'
+import type { ChapterWorkflowAction } from './lib/chapter-workflow'
+
+const QUEUE_TABS = [
+  { value: '', label: 'All' },
+  { value: 'pending_review', label: 'Pending review' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'scheduled', label: 'Scheduled' },
+  { value: 'published', label: 'Published' },
+  { value: 'hidden', label: 'Hidden' },
+  { value: 'draft', label: 'Draft' },
+] as const
 
 export function GlobalChapters() {
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('pending_review')
   const [formatFilter, setFormatFilter] = useState('')
   const [cpFilter, setCpFilter] = useState('')
   const [page, setPage] = useState(1)
@@ -48,10 +64,12 @@ export function GlobalChapters() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [rejectChapter, setRejectChapter] = useState<Chapter | null>(null)
   const [scheduleChapter, setScheduleChapter] = useState<Chapter | null>(null)
+  const [actionChapterId, setActionChapterId] = useState<string | null>(null)
+  const canUpload = usePermission('chapter.upload')
 
   const { data: cps = [] } = useQuery({
     queryKey: ['content-providers'],
-    queryFn: async () => (await contentProvidersApi.list()).data,
+    queryFn: async () => (await contentProvidersApi.list({ perPage: 100 })).data.items,
   })
 
   const { data, isLoading } = useQuery({
@@ -69,21 +87,50 @@ export function GlobalChapters() {
       ).data,
   })
 
-  const actionMutation = useMutation({
-    mutationFn: ({ id, action, payload }: { id: string; action: string; payload?: string }) => {
+  const workflowMutation = useMutation({
+    mutationFn: async ({
+      id,
+      action,
+      payload,
+    }: {
+      id: string
+      action: ChapterWorkflowAction
+      payload?: string
+    }) => {
       switch (action) {
-        case 'submit': return chaptersApi.submit(id)
-        case 'approve': return chaptersApi.approve(id)
-        case 'reject': return chaptersApi.reject(id, payload)
-        case 'publish': return chaptersApi.publish(id)
-        case 'unpublish': return chaptersApi.unpublish(id)
-        case 'schedule': return chaptersApi.schedule(id, payload!)
-        default: return Promise.reject(new Error('unknown'))
+        case 'submit':
+          return chaptersApi.submit(id)
+        case 'approve':
+          return chaptersApi.approve(id)
+        case 'reject':
+          return chaptersApi.reject(id, payload)
+        case 'publish':
+          return chaptersApi.publish(id)
+        case 'unpublish':
+          return chaptersApi.unpublish(id)
+        case 'schedule':
+          return chaptersApi.schedule(id, payload!)
+        case 'unschedule':
+          return chaptersApi.unschedule(id)
+        default:
+          return Promise.reject(new Error('unknown'))
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chapters-global'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-pending'] })
       toast.success('Updated')
+      setActionChapterId(null)
+      setRejectChapter(null)
+      setScheduleChapter(null)
+    },
+    onError: (error: unknown) => {
+      const message =
+        error && typeof error === 'object' && 'response' in error
+          ? (error as { response?: { data?: { message?: string } } }).response?.data
+              ?.message
+          : undefined
+      toast.error(message ?? 'Could not update chapter')
     },
   })
 
@@ -91,6 +138,11 @@ export function GlobalChapters() {
     const full = await chaptersApi.get(ch.id)
     setUploadChapter(full.data)
     setSheetOpen(true)
+  }
+
+  const handleRowAction = (action: ChapterWorkflowAction, chapter: Chapter) => {
+    setActionChapterId(chapter.id)
+    workflowMutation.mutate({ id: chapter.id, action })
   }
 
   const items = data?.items ?? []
@@ -104,53 +156,83 @@ export function GlobalChapters() {
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <Main ref={containerRef} className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'>
+      <Main
+        ref={containerRef}
+        className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
+      >
         <CmsPageHeader
           eyebrow='Operations'
-          title='All chapters'
-          description='Cross-series review queue with format and provider filters.'
+          title='Chapter review queue'
+          description='Moderate chapters across all series — submit, approve, schedule, and publish from one pipeline.'
         />
 
+        <div className='flex flex-wrap gap-2'>
+          {QUEUE_TABS.map((tab) => (
+            <Button
+              key={tab.value || 'all'}
+              size='sm'
+              variant={statusFilter === tab.value ? 'default' : 'outline'}
+              className='rounded-full'
+              onClick={() => {
+                setStatusFilter(tab.value)
+                setPage(1)
+              }}
+            >
+              {tab.label}
+            </Button>
+          ))}
+        </div>
+
         <BezelCard padding='sm' innerClassName='grid gap-4 md:grid-cols-2 lg:grid-cols-4'>
-          <div className='grid gap-1.5'>
-            <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>Search</Label>
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder='Title or number' />
+          <div className='grid gap-1.5 lg:col-span-2'>
+            <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
+              Search
+            </Label>
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder='Title or chapter number'
+              className='h-10'
+            />
           </div>
           <div className='grid gap-1.5'>
-            <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>Status</Label>
-            <Select value={statusFilter || 'all'} onValueChange={(v) => setStatusFilter(v === 'all' ? '' : v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+            <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
+              Format
+            </Label>
+            <Select
+              value={formatFilter || 'all'}
+              onValueChange={(v) => setFormatFilter(v === 'all' ? '' : v)}
+            >
+              <SelectTrigger className='h-10 w-full'>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>All</SelectItem>
-                <SelectItem value='draft'>Draft</SelectItem>
-                <SelectItem value='pending_review'>Pending</SelectItem>
-                <SelectItem value='approved'>Approved</SelectItem>
-                <SelectItem value='scheduled'>Scheduled</SelectItem>
-                <SelectItem value='published'>Published</SelectItem>
+                <SelectItem value='all'>All formats</SelectItem>
+                {CONTENT_FORMATS.map((fmt) => (
+                  <SelectItem key={fmt.value} value={fmt.value}>
+                    {fmt.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div className='grid gap-1.5'>
-            <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>Format</Label>
-            <Select value={formatFilter || 'all'} onValueChange={(v) => setFormatFilter(v === 'all' ? '' : v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+            <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
+              Provider
+            </Label>
+            <Select
+              value={cpFilter || 'all'}
+              onValueChange={(v) => setCpFilter(v === 'all' ? '' : v)}
+            >
+              <SelectTrigger className='h-10 w-full'>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>All</SelectItem>
-                <SelectItem value='webtoon'>Webtoon</SelectItem>
-                <SelectItem value='manga'>Manga</SelectItem>
-                <SelectItem value='light_novel'>Light novel</SelectItem>
-                <SelectItem value='ebook'>Ebook</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className='grid gap-1.5'>
-            <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>Provider</Label>
-            <Select value={cpFilter || 'all'} onValueChange={(v) => setCpFilter(v === 'all' ? '' : v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>All</SelectItem>
+                <SelectItem value='all'>All providers</SelectItem>
                 {cps.map((cp) => (
-                  <SelectItem key={cp.id} value={cp.id}>{cp.name}</SelectItem>
+                  <SelectItem key={cp.id} value={cp.id}>
+                    {cp.name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -159,12 +241,18 @@ export function GlobalChapters() {
 
         {isLoading ? (
           <Skeleton className='h-[400px] w-full rounded-[1.75rem]' />
+        ) : items.length === 0 ? (
+          <CmsEmptyState
+            illustration='emptyChapters'
+            title='No chapters in this queue'
+            description='Adjust filters or wait for editors to submit chapters for review.'
+          />
         ) : (
           <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
             <Table data-stagger-rows>
               <TableHeader>
-                <TableRow>
-                  <TableHead>#</TableHead>
+                <TableRow className='hover:bg-transparent'>
+                  <TableHead className='w-14'>#</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead>Format</TableHead>
                   <TableHead>Status</TableHead>
@@ -173,34 +261,58 @@ export function GlobalChapters() {
               </TableHeader>
               <TableBody>
                 {items.map((ch) => (
-                  <TableRow key={ch.id}>
-                    <TableCell className='font-mono tabular-nums'>{ch.chapterNumber}</TableCell>
+                  <TableRow key={ch.id} className='group'>
+                    <TableCell className='font-mono tabular-nums text-muted-foreground'>
+                      {ch.chapterNumber}
+                    </TableCell>
                     <TableCell>
-                      <Link to='/chapters/$chapterId' params={{ chapterId: ch.id }} className='hover:underline'>
+                      <Link
+                        to='/chapters/$chapterId'
+                        params={{ chapterId: ch.id }}
+                        className='font-medium hover:underline'
+                      >
                         {ch.titleVn || `Chapter ${ch.chapterNumber}`}
                       </Link>
                     </TableCell>
-                    <TableCell className='text-muted-foreground'>{ch.format}</TableCell>
-                    <TableCell><StatusPill status={ch.status} /></TableCell>
-                    <TableCell className='text-end space-x-1'>
-                      <Button variant='outline' size='sm' className='rounded-full' onClick={() => openUpload(ch)}>
-                        Upload
-                      </Button>
-                      {ch.status === 'pending_review' && (
-                        <>
-                          <Button size='sm' className='rounded-full' onClick={() => actionMutation.mutate({ id: ch.id, action: 'approve' })}>
-                            Approve
-                          </Button>
-                          <Button size='sm' variant='outline' className='rounded-full' onClick={() => setRejectChapter(ch)}>
-                            Reject
-                          </Button>
-                        </>
-                      )}
-                      {ch.status === 'approved' && (
-                        <Button size='sm' className='rounded-full' onClick={() => setScheduleChapter(ch)}>
-                          Schedule
+                    <TableCell className='text-sm text-muted-foreground'>
+                      {getContentFormatLabel(ch.format)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusPill status={ch.status} />
+                    </TableCell>
+                    <TableCell className='text-end'>
+                      <div className='flex flex-wrap items-center justify-end gap-1'>
+                        <Button
+                          variant='outline'
+                          size='sm'
+                          className='rounded-full'
+                          asChild
+                        >
+                          <Link to='/chapters/$chapterId' params={{ chapterId: ch.id }}>
+                            Open
+                          </Link>
                         </Button>
-                      )}
+                        {ch.status === 'draft' && canUpload && (
+                          <Button
+                            variant='ghost'
+                            size='sm'
+                            className='rounded-full'
+                            onClick={() => openUpload(ch)}
+                          >
+                            Upload
+                          </Button>
+                        )}
+                        <ChapterWorkflowActions
+                          chapter={ch}
+                          compact
+                          loading={
+                            workflowMutation.isPending && actionChapterId === ch.id
+                          }
+                          onAction={handleRowAction}
+                          onSchedule={setScheduleChapter}
+                          onReject={setRejectChapter}
+                        />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -209,17 +321,13 @@ export function GlobalChapters() {
           </BezelCard>
         )}
 
-        <div className='flex items-center justify-between text-sm text-muted-foreground'>
-          <span className='tabular-nums'>{total} chapters</span>
-          <div className='flex gap-2'>
-            <Button variant='outline' size='sm' className='rounded-full' disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              Previous
-            </Button>
-            <Button variant='outline' size='sm' className='rounded-full' disabled={items.length < 25} onClick={() => setPage(page + 1)}>
-              Next
-            </Button>
-          </div>
-        </div>
+        <CmsTablePagination
+          page={page}
+          pageSize={25}
+          total={total}
+          label='chapters'
+          onPageChange={setPage}
+        />
       </Main>
 
       <ChapterUploadSheet
@@ -231,19 +339,29 @@ export function GlobalChapters() {
       <ChapterRejectDialog
         open={!!rejectChapter}
         onOpenChange={() => setRejectChapter(null)}
-        loading={actionMutation.isPending}
+        loading={workflowMutation.isPending}
         onConfirm={(reason) => {
-          if (rejectChapter) actionMutation.mutate({ id: rejectChapter.id, action: 'reject', payload: reason })
-          setRejectChapter(null)
+          if (rejectChapter) {
+            workflowMutation.mutate({
+              id: rejectChapter.id,
+              action: 'reject',
+              payload: reason,
+            })
+          }
         }}
       />
       <ChapterScheduleDialog
         open={!!scheduleChapter}
         onOpenChange={() => setScheduleChapter(null)}
-        loading={actionMutation.isPending}
+        loading={workflowMutation.isPending}
         onConfirm={(at) => {
-          if (scheduleChapter) actionMutation.mutate({ id: scheduleChapter.id, action: 'schedule', payload: at })
-          setScheduleChapter(null)
+          if (scheduleChapter) {
+            workflowMutation.mutate({
+              id: scheduleChapter.id,
+              action: 'schedule',
+              payload: at,
+            })
+          }
         }}
       />
     </>

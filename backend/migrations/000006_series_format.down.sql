@@ -1,0 +1,2 @@
+ALTER TABLE series DROP COLUMN IF EXISTS format;
+ALTER TABLE chapters ALTER COLUMN format SET DEFAULT 'webtoon';

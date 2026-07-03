@@ -28,7 +28,7 @@ export function BezelCard({
     >
       <div
         className={cn(
-          'rounded-[calc(1.75rem-0.375rem)] bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]',
+          'rounded-[calc(1.75rem-0.375rem)] bg-card/78 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md',
           paddingMap[padding],
           innerClassName
         )}

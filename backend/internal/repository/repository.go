@@ -118,7 +118,7 @@ func (r *Repository) ListSeries(ctx context.Context, f SeriesFilter) ([]models.S
 		q = q.Where("EXISTS (SELECT 1 FROM series_moods sm WHERE sm.series_id = series.id AND sm.mood_id = ?)", mid)
 	}
 	if f.Format != "" {
-		q = q.Where("EXISTS (SELECT 1 FROM chapters ch WHERE ch.series_id = series.id AND ch.format = ? AND ch.is_deleted = false)", f.Format)
+		q = q.Where("series.format = ?", f.Format)
 	}
 	if f.DateFrom != nil {
 		q = q.Where("series.created_at >= ?", f.DateFrom)
@@ -216,11 +216,35 @@ func (r *Repository) SoftDeleteSeries(ctx context.Context, id string) error {
 	return r.db.WithContext(ctx).Model(&models.Series{}).Where("id = ?", id).Update("is_deleted", true).Error
 }
 
-func (r *Repository) ListChaptersBySeries(ctx context.Context, seriesID string) ([]models.Chapter, error) {
+func (r *Repository) ListChaptersBySeries(ctx context.Context, seriesID string, limit, offset int) ([]models.Chapter, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.Chapter{}).Where("series_id = ? AND is_deleted = false", seriesID)
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if limit <= 0 {
+		limit = 20
+	}
 	var items []models.Chapter
-	err := r.db.WithContext(ctx).Where("series_id = ? AND is_deleted = false", seriesID).
-		Order("chapter_number asc").Find(&items).Error
-	return items, err
+	err := q.Order("chapter_number asc").Limit(limit).Offset(offset).Find(&items).Error
+	return items, total, err
+}
+
+func (r *Repository) CountChaptersBySeries(ctx context.Context, seriesID string) (int64, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Model(&models.Chapter{}).
+		Where("series_id = ? AND is_deleted = false", seriesID).
+		Count(&count).Error
+	return count, err
+}
+
+func (r *Repository) ListChapterIDsBySeries(ctx context.Context, seriesID string) ([]string, error) {
+	var ids []string
+	err := r.db.WithContext(ctx).Model(&models.Chapter{}).
+		Where("series_id = ? AND is_deleted = false", seriesID).
+		Order("chapter_number asc").
+		Pluck("id", &ids).Error
+	return ids, err
 }
 
 func (r *Repository) GetChapter(ctx context.Context, id string) (*models.Chapter, error) {
@@ -255,6 +279,13 @@ func (r *Repository) AddChapterPage(ctx context.Context, page *models.ChapterPag
 
 func (r *Repository) ReorderChapterPages(ctx context.Context, chapterID string, pageIDs []string) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		offset := len(pageIDs) + 1000
+		for i, pid := range pageIDs {
+			if err := tx.Model(&models.ChapterPage{}).Where("id = ? AND chapter_id = ?", pid, chapterID).
+				Update("page_number", i+1+offset).Error; err != nil {
+				return err
+			}
+		}
 		for i, pid := range pageIDs {
 			if err := tx.Model(&models.ChapterPage{}).Where("id = ? AND chapter_id = ?", pid, chapterID).
 				Update("page_number", i+1).Error; err != nil {
@@ -279,6 +310,12 @@ func (r *Repository) LogChapterApproval(ctx context.Context, log *models.Chapter
 
 type AppUserFilter struct {
 	Status string
+	Search string
+	Limit  int
+	Offset int
+}
+
+type CmsUserFilter struct {
 	Search string
 	Limit  int
 	Offset int
@@ -323,10 +360,22 @@ func (r *Repository) CreateUserBan(ctx context.Context, ban *models.UserBan) err
 	return r.db.WithContext(ctx).Create(ban).Error
 }
 
-func (r *Repository) ListCmsUsers(ctx context.Context) ([]models.CmsUser, error) {
+func (r *Repository) ListCmsUsers(ctx context.Context, f CmsUserFilter) ([]models.CmsUser, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.CmsUser{})
+	if f.Search != "" {
+		like := "%" + strings.ToLower(f.Search) + "%"
+		q = q.Where("LOWER(name) LIKE ? OR LOWER(email) LIKE ?", like, like)
+	}
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if f.Limit <= 0 {
+		f.Limit = 20
+	}
 	var items []models.CmsUser
-	err := r.db.WithContext(ctx).Preload("Role").Order("created_at desc").Find(&items).Error
-	return items, err
+	err := q.Preload("Role").Order("created_at desc").Limit(f.Limit).Offset(f.Offset).Find(&items).Error
+	return items, total, err
 }
 
 func (r *Repository) CreateCmsUser(ctx context.Context, user *models.CmsUser) error {

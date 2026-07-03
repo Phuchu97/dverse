@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { getCookie, setCookie, removeCookie } from '@/lib/cookies'
+import { hasPermission } from '@/lib/permissions'
 import type { CmsAuthUser } from '@/lib/api/cms-auth'
 
 const ACCESS_TOKEN = 'dverse_cms_token'
@@ -53,7 +54,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         }),
       hasPermission: (code: string) => {
         const perms = get().auth.user?.permissions ?? []
-        return perms.includes(code)
+        return hasPermission(perms, code)
       },
     },
   }

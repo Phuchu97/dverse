@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { TaxonomyItem } from '@/lib/api/taxonomy'
+import { CONTENT_FORMATS } from '@/lib/content-format'
 
 export type SeriesFilters = {
   search: string
@@ -101,10 +102,11 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value='all'>Any format</SelectItem>
-              <SelectItem value='webtoon'>Webtoon</SelectItem>
-              <SelectItem value='manga'>Manga</SelectItem>
-              <SelectItem value='light_novel'>Light novel</SelectItem>
-              <SelectItem value='ebook'>Ebook</SelectItem>
+              {CONTENT_FORMATS.map((fmt) => (
+                <SelectItem key={fmt.value} value={fmt.value}>
+                  {fmt.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </FilterField>

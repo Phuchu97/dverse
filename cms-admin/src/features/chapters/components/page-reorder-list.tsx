@@ -18,6 +18,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { ChapterPage } from '@/lib/api'
+import { resolveMediaUrl } from '@/lib/media-url'
 
 type Props = {
   pages: ChapterPage[]
@@ -34,7 +35,7 @@ function SortablePage({ page, onDelete }: { page: ChapterPage; onDelete: (id: st
       <button type='button' className='cursor-grab touch-none' {...attributes} {...listeners}>
         <GripVertical className='h-4 w-4 text-muted-foreground' />
       </button>
-      <img src={page.imageUrl} alt='' className='h-16 w-12 object-cover rounded' />
+      <img src={resolveMediaUrl(page.imageUrl)} alt='' className='h-16 w-12 object-cover rounded' />
       <span className='text-sm text-muted-foreground'>#{page.pageNumber}</span>
       <Button variant='ghost' size='icon' className='ms-auto' onClick={() => onDelete(page.id)}>
         <Trash2 className='h-4 w-4' />

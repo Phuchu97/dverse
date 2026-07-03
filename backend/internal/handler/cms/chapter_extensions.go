@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dverse/backend/internal/auth"
 	"github.com/dverse/backend/internal/middleware"
 	"github.com/dverse/backend/internal/models"
 	"github.com/dverse/backend/internal/repository"
@@ -81,10 +82,10 @@ func (h *ChapterHandler) Patch(c *gin.Context) {
 	}
 	updates := map[string]any{}
 	fieldMap := map[string]string{
-		"titleVn": "title_vn", "titleEn": "title_en", "format": "format",
+		"titleVn": "title_vn", "titleEn": "title_en",
 		"unlockType": "unlock_type", "coinPrice": "coin_price", "wffDays": "wff_days",
 		"previewPagesCount": "preview_pages_count", "previewPercent": "preview_percent",
-		"specialTag": "special_tag", "readingDirection": "reading_direction",
+		"specialTag": "special_tag", "thumbnailUrl": "thumbnail_url",
 		"chapterNumber": "chapter_number", "volumeNumber": "volume_number",
 	}
 	for jsonKey, dbCol := range fieldMap {
@@ -232,15 +233,28 @@ func (h *ChapterHandler) doTransition(c *gin.Context, status, action string) {
 	if err := h.ensureChapterAccess(c, ch); err != nil {
 		return
 	}
-	if err := service.ValidateTransition(ch.Status, status); err != nil {
+	if err := h.applyChapterTransition(c, ch, status, action); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
+	c.JSON(http.StatusOK, ch)
+}
+
+func (h *ChapterHandler) applyChapterTransition(c *gin.Context, ch *models.Chapter, status, action string) error {
+	ctx := c.Request.Context()
+	if action == "submit" {
+		if err := service.ValidateBeforeSubmit(ctx, h.repo, ch); err != nil {
+			return err
+		}
+	}
+	if err := service.ValidateTransition(ch.Status, status); err != nil {
+		return err
+	}
+	claims := middleware.GetCmsClaims(c)
 	if action == "publish" || action == "unpublish" {
-		snap, _ := service.FullSnapshot(c.Request.Context(), h.repo, ch)
-		claims := middleware.GetCmsClaims(c)
-		versionNo, _ := service.NextVersionNo(c.Request.Context(), h.repo, ch.ID)
-		_ = h.repo.CreateChapterVersion(c.Request.Context(), &models.ChapterVersion{
+		snap, _ := service.FullSnapshot(ctx, h.repo, ch)
+		versionNo, _ := service.NextVersionNo(ctx, h.repo, ch.ID)
+		_ = h.repo.CreateChapterVersion(ctx, &models.ChapterVersion{
 			ChapterID: ch.ID, VersionNo: versionNo, Snapshot: snap, EditedBy: &claims.CmsUserID,
 		})
 	}
@@ -248,15 +262,136 @@ func (h *ChapterHandler) doTransition(c *gin.Context, status, action string) {
 	if status == "published" {
 		now := time.Now()
 		ch.PublishedAt = &now
-		_ = h.repo.SetFirstChapterPublishedAt(c.Request.Context(), ch.SeriesID, now)
+		_ = h.repo.SetFirstChapterPublishedAt(ctx, ch.SeriesID, now)
 	}
-	_ = h.repo.UpdateChapter(c.Request.Context(), ch)
-	claims := middleware.GetCmsClaims(c)
+	if err := h.repo.UpdateChapter(ctx, ch); err != nil {
+		return err
+	}
 	actorID := claims.CmsUserID
-	_ = h.repo.LogChapterApproval(c.Request.Context(), &models.ChapterApprovalLog{
+	_ = h.repo.LogChapterApproval(ctx, &models.ChapterApprovalLog{
 		ChapterID: ch.ID, Action: action, ActorID: &actorID,
 	})
-	c.JSON(http.StatusOK, ch)
+	return nil
+}
+
+func claimsHasPermission(claims *auth.CmsClaims, code string) bool {
+	if claims == nil {
+		return false
+	}
+	for _, p := range claims.Permissions {
+		if p == code {
+			return true
+		}
+	}
+	return false
+}
+
+type bulkPublishRequest struct {
+	ChapterIDs []string `json:"chapterIds"`
+	All        bool     `json:"all"`
+}
+
+type bulkPublishResult struct {
+	Published int `json:"published"`
+	Skipped   int `json:"skipped"`
+	Failed    int `json:"failed"`
+}
+
+func (h *ChapterHandler) BulkPublish(c *gin.Context) {
+	seriesID := c.Param("id")
+	s, err := h.repo.GetSeries(c.Request.Context(), seriesID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"message": "series not found"})
+		return
+	}
+	claims := middleware.GetCmsClaims(c)
+	if !canAccessCP(claims, s.ContentProviderID) {
+		c.JSON(http.StatusForbidden, gin.H{"message": "forbidden"})
+		return
+	}
+	var req bulkPublishRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+	canApprove := claimsHasPermission(claims, "chapter.approve")
+	canEdit := claimsHasPermission(claims, "chapter.edit")
+
+	var ids []string
+	if req.All {
+		ids, err = h.repo.ListChapterIDsBySeries(c.Request.Context(), seriesID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+			return
+		}
+	} else {
+		if len(req.ChapterIDs) == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "chapterIds required"})
+			return
+		}
+		ids = req.ChapterIDs
+	}
+
+	result := bulkPublishResult{}
+	for _, id := range ids {
+		ch, err := h.repo.GetChapter(c.Request.Context(), id)
+		if err != nil || ch.SeriesID != seriesID {
+			result.Failed++
+			continue
+		}
+		skipped, err := h.publishChapterToLive(c, ch, canEdit, canApprove)
+		if skipped {
+			result.Skipped++
+			continue
+		}
+		if err != nil {
+			result.Failed++
+			continue
+		}
+		result.Published++
+	}
+	c.JSON(http.StatusOK, result)
+}
+
+// publishChapterToLive runs draft → review → approved → published when needed.
+func (h *ChapterHandler) publishChapterToLive(
+	c *gin.Context,
+	ch *models.Chapter,
+	canEdit, canApprove bool,
+) (skipped bool, err error) {
+	switch ch.Status {
+	case "published":
+		return true, nil
+	case "hidden":
+		return true, nil
+	}
+
+	if ch.Status == "draft" {
+		if !canEdit {
+			return false, fmt.Errorf("chapter.edit required")
+		}
+		if err := h.applyChapterTransition(c, ch, "pending_review", "submit"); err != nil {
+			return false, err
+		}
+	}
+
+	if ch.Status == "pending_review" {
+		if !canApprove {
+			return false, fmt.Errorf("chapter.approve required")
+		}
+		if err := h.applyChapterTransition(c, ch, "approved", "approve"); err != nil {
+			return false, err
+		}
+	}
+
+	if ch.Status == "approved" || ch.Status == "scheduled" {
+		if err := h.applyChapterTransition(c, ch, "published", "publish"); err != nil {
+			return false, err
+		}
+		return false, nil
+	}
+
+	return true, nil
 }
 
 // enhance upload with ChapterUploadService
@@ -311,6 +446,15 @@ func (h *ChapterHandler) Delete(c *gin.Context) {
 	if err := h.ensureChapterAccess(c, ch); err != nil {
 		return
 	}
+	s, err := h.repo.GetSeries(c.Request.Context(), ch.SeriesID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"message": "series not found"})
+		return
+	}
+	if service.IsOneshotSeries(s) {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "cannot delete the only chapter of an oneshot; delete the series instead"})
+		return
+	}
 	if err := h.repo.SoftDeleteChapter(c.Request.Context(), ch.ID); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
@@ -335,6 +479,10 @@ func (h *ChapterHandler) ReorderChapters(c *gin.Context) {
 	claims := middleware.GetCmsClaims(c)
 	if !canAccessCP(claims, s.ContentProviderID) {
 		c.JSON(http.StatusForbidden, gin.H{"message": "forbidden"})
+		return
+	}
+	if service.IsOneshotSeries(s) {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "oneshot series cannot reorder chapters"})
 		return
 	}
 	var req chapterReorderRequest

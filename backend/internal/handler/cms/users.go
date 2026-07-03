@@ -2,6 +2,7 @@ package cms
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/dverse/backend/internal/middleware"
 	"github.com/dverse/backend/internal/models"
@@ -108,12 +109,28 @@ func NewCmsUserHandler(repo *repository.Repository) *CmsUserHandler {
 }
 
 func (h *CmsUserHandler) List(c *gin.Context) {
-	items, err := h.repo.ListCmsUsers(c.Request.Context())
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	perPage, _ := strconv.Atoi(c.DefaultQuery("perPage", "20"))
+	if perPage <= 0 {
+		perPage = 20
+	}
+	if perPage > 100 {
+		perPage = 100
+	}
+	offset := 0
+	if page > 1 {
+		offset = (page - 1) * perPage
+	}
+	items, total, err := h.repo.ListCmsUsers(c.Request.Context(), repository.CmsUserFilter{
+		Search: c.Query("search"),
+		Limit:  perPage,
+		Offset: offset,
+	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, items)
+	c.JSON(http.StatusOK, gin.H{"items": items, "total": total})
 }
 
 type cmsUserRequest struct {

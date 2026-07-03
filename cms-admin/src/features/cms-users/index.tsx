@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ConfigDrawer } from '@/components/config-drawer'
+import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -10,7 +11,7 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
+import { ContentProviderMultiSelect } from '@/components/cms/content-provider-multi-select'
 import {
   Dialog,
   DialogContent,
@@ -36,30 +37,33 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { cmsUsersApi, contentProvidersApi, rolesApi, type CmsUser } from '@/lib/api'
+import { cmsUsersApi, rolesApi, type CmsUser } from '@/lib/api'
 import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { usePermission } from '@/hooks/usePermission'
 
 export function CmsUsers() {
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const queryClient = useQueryClient()
+  const canCreate = usePermission('cms_user.create')
+  const canEdit = usePermission('cms_user.edit')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<CmsUser | null>(null)
   const [form, setForm] = useState({ name: '', email: '', password: '', roleId: '', status: 'active' })
   const [selectedCPs, setSelectedCPs] = useState<string[]>([])
+  const [page, setPage] = useState(1)
+  const pageSize = 20
 
-  const { data: users = [], isLoading } = useQuery({
-    queryKey: ['cms-users'],
-    queryFn: async () => (await cmsUsersApi.list()).data,
+  const { data, isLoading } = useQuery({
+    queryKey: ['cms-users', page, pageSize],
+    queryFn: async () => (await cmsUsersApi.list({ page, perPage: pageSize })).data,
   })
+
+  const users = data?.items ?? []
+  const total = data?.total ?? 0
 
   const { data: roles = [] } = useQuery({
     queryKey: ['roles'],
     queryFn: async () => (await rolesApi.list()).data,
-  })
-
-  const { data: cps = [] } = useQuery({
-    queryKey: ['content-providers'],
-    queryFn: async () => (await contentProvidersApi.list()).data,
   })
 
   const openEdit = async (user: CmsUser) => {
@@ -116,18 +120,21 @@ export function CmsUsers() {
             <h2 className='text-2xl font-bold tracking-tight'>CMS Users</h2>
             <p className='text-muted-foreground'>Internal admin accounts.</p>
           </div>
-          <Button onClick={() => {
-            setEditing(null)
-            setForm({ name: '', email: '', password: '', roleId: roles[0]?.id ?? '', status: 'active' })
-            setSelectedCPs([])
-            setDialogOpen(true)
-          }}>
-            <Plus className='me-2 h-4 w-4' /> Add User
-          </Button>
+          {canCreate && (
+            <Button onClick={() => {
+              setEditing(null)
+              setForm({ name: '', email: '', password: '', roleId: roles[0]?.id ?? '', status: 'active' })
+              setSelectedCPs([])
+              setDialogOpen(true)
+            }}>
+              <Plus className='me-2 h-4 w-4' /> Add User
+            </Button>
+          )}
         </div>
         {isLoading ? (
           <Skeleton className='h-[400px] w-full' />
         ) : (
+          <div className='space-y-4'>
           <div className='rounded-md border' data-stagger-rows>
             <Table>
               <TableHeader>
@@ -147,12 +154,22 @@ export function CmsUsers() {
                     <TableCell>{u.role?.name ?? u.roleId}</TableCell>
                     <TableCell><Badge>{u.status}</Badge></TableCell>
                     <TableCell className='text-end'>
-                      <Button variant='ghost' size='sm' onClick={() => openEdit(u)}>Edit</Button>
+                      {canEdit && (
+                        <Button variant='ghost' size='sm' onClick={() => openEdit(u)}>Edit</Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+          </div>
+          <CmsTablePagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            label='users'
+            onPageChange={setPage}
+          />
           </div>
         )}
       </Main>
@@ -178,21 +195,10 @@ export function CmsUsers() {
             </div>
             <div className='grid gap-1'>
               <Label>Assigned CPs</Label>
-              <div className='max-h-32 overflow-y-auto border rounded p-2 space-y-1'>
-                {cps.map((cp) => (
-                  <label key={cp.id} className='flex items-center gap-2 text-sm'>
-                    <Checkbox
-                      checked={selectedCPs.includes(cp.id)}
-                      onCheckedChange={(checked) => {
-                        setSelectedCPs((ids) =>
-                          checked ? [...ids, cp.id] : ids.filter((id) => id !== cp.id)
-                        )
-                      }}
-                    />
-                    {cp.name}
-                  </label>
-                ))}
-              </div>
+              <ContentProviderMultiSelect
+                value={selectedCPs}
+                onChange={setSelectedCPs}
+              />
             </div>
           </div>
           <DialogFooter>

@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -36,6 +37,9 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { seriesApi } from '@/lib/api'
 import { taxonomyApi } from '@/lib/api/taxonomy'
+import { CONTENT_FORMATS } from '@/lib/content-format'
+import { SERIES_TYPES } from '@/lib/series-type'
+import { cn } from '@/lib/utils'
 import { SeriesImageUploadField } from './series-image-upload-field'
 
 const createSeriesSchema = z.object({
@@ -48,6 +52,8 @@ const createSeriesSchema = z.object({
   synopsisVn: z
     .string()
     .min(20, 'Synopsis must be at least 20 characters'),
+  format: z.enum(['manga', 'light_novel']),
+  type: z.enum(['series', 'oneshot']),
   status: z.enum(['ongoing', 'completed', 'hiatus', 'upcoming']),
   ageRating: z.string().min(1, 'Age rating is required'),
   thumbnailUrl: z.string().min(1, 'Thumbnail image is required'),
@@ -82,6 +88,7 @@ function slugify(text: string) {
 }
 
 export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
+  const navigate = useNavigate()
   const form = useForm<CreateSeriesForm>({
     resolver: zodResolver(createSeriesSchema),
     defaultValues: {
@@ -92,6 +99,8 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
       artist: '',
       publisher: '',
       synopsisVn: '',
+      format: 'manga',
+      type: 'series',
       status: 'ongoing',
       ageRating: '',
       thumbnailUrl: '',
@@ -126,6 +135,8 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
         artist: values.artist?.trim() || undefined,
         publisher: values.publisher?.trim() || undefined,
         synopsisVn: values.synopsisVn.trim(),
+        format: values.format,
+        type: values.type,
         status: values.status,
         ageRating: values.ageRating,
         thumbnailUrl: values.thumbnailUrl,
@@ -135,11 +146,16 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
         seoSlug: values.seoSlug?.trim() || slug,
       })
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
+      const seriesId = res.data.id
       toast.success('Series created')
       onCreated()
       onOpenChange(false)
       form.reset()
+      navigate({
+        to: '/series/$seriesId/chapters/new',
+        params: { seriesId },
+      })
     },
     onError: () => toast.error('Could not create series'),
   })
@@ -320,6 +336,72 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                 <h3 className='text-sm font-medium'>Synopsis and classification</h3>
                 <FormField
                   control={form.control}
+                  name='type'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Title type
+                        <RequiredMark />
+                      </FormLabel>
+                      <div className='grid gap-3 sm:grid-cols-2'>
+                        {SERIES_TYPES.map((item) => (
+                          <button
+                            key={item.value}
+                            type='button'
+                            onClick={() => field.onChange(item.value)}
+                            className={cn(
+                              'rounded-xl border px-4 py-3 text-start transition-[background-color,border-color,transform] duration-200 active:scale-[0.99]',
+                              field.value === item.value
+                                ? 'border-primary bg-primary/5'
+                                : 'border-border hover:bg-muted/40'
+                            )}
+                          >
+                            <p className='text-sm font-medium'>{item.label}</p>
+                            <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
+                              {item.description}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name='format'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Content format
+                        <RequiredMark />
+                      </FormLabel>
+                      <div className='grid gap-3 sm:grid-cols-2'>
+                        {CONTENT_FORMATS.map((fmt) => (
+                          <button
+                            key={fmt.value}
+                            type='button'
+                            onClick={() => field.onChange(fmt.value)}
+                            className={cn(
+                              'rounded-xl border px-4 py-3 text-start transition-[background-color,border-color,transform] duration-200 active:scale-[0.99]',
+                              field.value === fmt.value
+                                ? 'border-primary bg-primary/5'
+                                : 'border-border hover:bg-muted/40'
+                            )}
+                          >
+                            <p className='text-sm font-medium'>{fmt.label}</p>
+                            <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
+                              {fmt.description}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
                   name='synopsisVn'
                   render={({ field }) => (
                     <FormItem>
@@ -470,7 +552,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
           </Form>
         </div>
 
-        <SheetFooter className='shrink-0 border-t px-6 py-4'>
+        <SheetFooter className='shrink-0 flex-row justify-end gap-2 border-t px-6 py-4'>
           <Button
             type='button'
             variant='outline'

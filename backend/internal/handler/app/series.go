@@ -1,0 +1,110 @@
+package app
+
+import (
+	"net/http"
+
+	"github.com/dverse/backend/internal/middleware"
+	"github.com/dverse/backend/internal/repository"
+	"github.com/gin-gonic/gin"
+)
+
+func (h *Handler) ListSeries(c *gin.Context) {
+	ctx := c.Request.Context()
+	limit, offset := parsePagination(c)
+
+	f := repository.PublishedSeriesFilter{
+		Search: c.Query("q"),
+		GenreID: c.Query("genreId"),
+		Format:  c.Query("format"),
+		Sort:    c.Query("sort"),
+		Limit:   limit,
+		Offset:  offset,
+	}
+
+	items, total, err := h.repo.ListPublishedSeries(ctx, f)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	userID := middleware.GetAppUserID(c)
+	if userID != "" && f.Search != "" {
+		_ = h.repo.AddSearchHistory(ctx, userID, f.Search)
+	}
+
+	seriesItems := make([]gin.H, 0, len(items))
+	for _, s := range items {
+		seriesItems = append(seriesItems, seriesCardFromModel(s))
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"items":  seriesItems,
+		"total":  total,
+		"limit":  limit,
+		"offset": offset,
+	})
+}
+
+func (h *Handler) GetSeries(c *gin.Context) {
+	ctx := c.Request.Context()
+	slug := c.Param("slug")
+
+	s, err := h.repo.GetPublishedSeriesBySlug(ctx, slug)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"message": "series not found"})
+		return
+	}
+
+	chapters, err := h.repo.ListPublishedChaptersBySeries(ctx, s.ID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	chapterItems := make([]gin.H, 0, len(chapters))
+	for _, ch := range chapters {
+		chapterItems = append(chapterItems, gin.H{
+			"id":            ch.ID,
+			"chapterNumber": ch.ChapterNumber,
+			"titleVn":       ch.TitleVN,
+			"titleEn":       ch.TitleEN,
+			"format":        ch.Format,
+			"unlockType":    ch.UnlockType,
+			"publishedAt":   ch.PublishedAt,
+		})
+	}
+
+	avgRating, ratingCount, _ := h.repo.GetSeriesAverageRating(ctx, s.ID)
+
+	resp := seriesCardFromModel(*s)
+	resp["synopsisVn"] = s.SynopsisVN
+	resp["synopsisEn"] = s.SynopsisEN
+	resp["bannerUrl"] = s.BannerURL
+	resp["ageRating"] = s.AgeRating
+	resp["commentEnabled"] = s.CommentEnabled
+	resp["chapters"] = chapterItems
+	resp["averageRating"] = avgRating
+	resp["ratingCount"] = ratingCount
+
+	userID := middleware.GetAppUserID(c)
+	if userID != "" {
+		if fav, err := h.repo.IsSeriesFavorited(ctx, userID, s.ID); err == nil {
+			resp["isFavorited"] = fav
+		}
+		if followed, err := h.repo.IsSeriesFollowed(ctx, userID, s.ID); err == nil {
+			resp["isFollowed"] = followed
+		}
+		if prog, err := h.repo.GetReadingProgressForSeries(ctx, userID, s.ID); err == nil {
+			resp["readingProgress"] = gin.H{
+				"chapterId":  prog.ChapterID,
+				"pageNumber": prog.PageNumber,
+				"percent":    prog.Percent,
+			}
+		}
+		if sr, err := h.repo.GetSeriesRating(ctx, userID, s.ID); err == nil {
+			resp["userRating"] = sr.Rating
+		}
+	}
+
+	c.JSON(http.StatusOK, resp)
+}

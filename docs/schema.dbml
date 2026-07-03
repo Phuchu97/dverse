@@ -1,4 +1,4 @@
-// DVERSE Phase 1 — PostgreSQL schema (sync with backend/migrations/000001_schema.up.sql)
+// DVERSE Phase 1 — PostgreSQL schema (sync with backend/migrations)
 
 Table roles {
   id uuid [pk]
@@ -118,6 +118,8 @@ Table series {
   thumbnail_url varchar(500)
   banner_url varchar(500)
   status varchar(20)
+  type varchar(20) [default: 'series']
+  format varchar(20) [default: 'manga']
   age_rating varchar(20)
   content_warning text[]
   system_rating decimal
@@ -172,6 +174,8 @@ Table chapters {
   wff_days int
   preview_pages_count int
   preview_percent decimal
+  special_tag varchar(50)
+  thumbnail_url varchar(500)
   published_at timestamptz
   scheduled_at timestamptz
   is_deleted boolean

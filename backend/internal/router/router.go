@@ -6,6 +6,7 @@ import (
 	"github.com/dverse/backend/internal/auth"
 	"github.com/dverse/backend/internal/cache"
 	"github.com/dverse/backend/internal/config"
+	apphandler "github.com/dverse/backend/internal/handler/app"
 	cmshandler "github.com/dverse/backend/internal/handler/cms"
 	"github.com/dverse/backend/internal/handlers"
 	"github.com/dverse/backend/internal/middleware"
@@ -42,6 +43,7 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 	taxonomyHandler := cmshandler.NewTaxonomyHandler(repo)
 	dashboardHandler := cmshandler.NewDashboardHandler(repo)
 	uploadHandler := cmshandler.NewUploadHandler(minioStorage)
+	appHandler := apphandler.NewHandler(repo, authSvc, redisCache, cfg)
 
 	// background schedule worker
 	worker := service.NewScheduleWorker(repo)
@@ -88,6 +90,7 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 			protected.GET("/series/:id/chapters", middleware.RequirePermission(authSvc, "chapter.view"), chapterHandler.ListBySeries)
 			protected.PUT("/series/:id/chapters/reorder", middleware.RequirePermission(authSvc, "chapter.edit"), chapterHandler.ReorderChapters)
 			protected.POST("/series/:id/chapters", middleware.RequirePermission(authSvc, "chapter.upload"), chapterHandler.Create)
+			protected.POST("/series/:id/chapters/bulk-publish", middleware.RequirePermission(authSvc, "chapter.publish"), chapterHandler.BulkPublish)
 			protected.PATCH("/series/:id", middleware.RequirePermission(authSvc, "series.edit"), seriesHandler.Patch)
 			protected.PATCH("/series/:id/archive", middleware.RequirePermission(authSvc, "series.edit"), seriesHandler.Archive)
 			protected.PATCH("/series/:id/unarchive", middleware.RequirePermission(authSvc, "series.edit"), seriesHandler.Unarchive)
@@ -149,6 +152,63 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 		}
 
 		v1.GET("/files/*objectName", uploadHandler.Download)
+	}
+
+	app := v1.Group("/app")
+	app.Use(middleware.AppAuth(authSvc, redisCache))
+	{
+		app.POST("/auth/guest", appHandler.Guest)
+		app.POST("/auth/login", appHandler.Login)
+		app.POST("/auth/register", appHandler.Register)
+		app.POST("/auth/refresh", appHandler.Refresh)
+		app.POST("/auth/oauth/google", appHandler.GoogleOAuth)
+		app.POST("/auth/oauth/facebook", appHandler.FacebookOAuth)
+
+		app.GET("/home", appHandler.Home)
+		app.GET("/rankings", appHandler.ListRankings)
+		app.GET("/series", appHandler.ListSeries)
+		app.GET("/series/:slug", appHandler.GetSeries)
+		app.GET("/chapters/:id", appHandler.GetChapter)
+		app.GET("/chapters/:id/read", appHandler.ReadChapter)
+		app.GET("/chapters/:id/preview", appHandler.PreviewChapter)
+
+		app.GET("/chapters/:id/comments", appHandler.ListComments)
+		app.GET("/ratings/series/:seriesId", appHandler.GetRating)
+
+		protected := app.Group("")
+		protected.Use(middleware.RequireAppAuth())
+		{
+			protected.GET("/auth/me", appHandler.Me)
+			protected.POST("/auth/logout", appHandler.Logout)
+
+			protected.GET("/account", appHandler.GetProfile)
+			protected.PATCH("/account", appHandler.UpdateProfile)
+			protected.PATCH("/account/password", appHandler.UpdatePassword)
+			protected.GET("/account/settings", appHandler.GetSettings)
+			protected.PATCH("/account/settings", appHandler.UpdateSettings)
+
+			protected.POST("/reading-progress", appHandler.UpsertProgress)
+			protected.GET("/library/reading", appHandler.ListReading)
+			protected.GET("/library/completed", appHandler.ListCompleted)
+			protected.DELETE("/library/reading/:seriesId", appHandler.DeleteProgress)
+
+			protected.GET("/library/favorites", appHandler.ListFavorites)
+			protected.POST("/library/favorites", appHandler.AddFavorite)
+			protected.DELETE("/library/favorites/:seriesId", appHandler.RemoveFavorite)
+
+			protected.GET("/following", appHandler.ListFollowing)
+			protected.POST("/following", appHandler.FollowSeries)
+			protected.DELETE("/following/:seriesId", appHandler.UnfollowSeries)
+
+			protected.POST("/chapters/:id/comments", appHandler.CreateComment)
+			protected.PATCH("/comments/:id", appHandler.UpdateComment)
+			protected.DELETE("/comments/:id", appHandler.DeleteComment)
+			protected.POST("/comments/:id/reactions", appHandler.AddReaction)
+			protected.DELETE("/comments/:id/reactions", appHandler.RemoveReaction)
+
+			protected.PUT("/ratings/series/:seriesId", appHandler.UpsertRating)
+			protected.POST("/reports", appHandler.CreateReport)
+		}
 	}
 
 	return r

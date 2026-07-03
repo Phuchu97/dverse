@@ -1,0 +1,959 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  arrayMove,
+  horizontalListSortingStrategy,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeftIcon, UploadIcon } from '@radix-ui/react-icons'
+import { useRef, useState, useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import { BezelCard } from '@/components/cms/bezel-card'
+import { SeriesImageUploadField } from '@/features/series/components/series-image-upload-field'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { Button } from '@/components/ui/button'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
+import { chaptersApi, seriesApi } from '@/lib/api'
+import {
+  getContentFormatLabel,
+  isImageContentFormat,
+  isTextContentFormat,
+} from '@/lib/content-format'
+import { isOneshotSeries } from '@/lib/series-type'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import {
+  ONESHOT_DOCUMENT_ACCEPT,
+  importOneshotDocument,
+} from '@/lib/import-oneshot-document'
+import { cn } from '@/lib/utils'
+import { CircleHelp, Columns2, GripVerticalIcon, Rows3, Trash2 } from 'lucide-react'
+
+const chapterFormSchema = z.object({
+  chapterNumber: z.number().int().min(1, 'Chapter order is required'),
+  titleVn: z.string().min(1, 'Vietnamese title is required'),
+  titleEn: z.string().optional(),
+  volumeNumber: z.number().int().optional().nullable(),
+  thumbnailUrl: z.string().optional(),
+  unlockType: z.enum(['free', 'coin', 'wff', 'ticket', 'locked', 'vip']),
+  coinPrice: z.number().min(0).optional(),
+  wffDays: z.number().int().optional().nullable(),
+  previewPagesCount: z.number().int().optional().nullable(),
+  previewPercent: z.number().optional().nullable(),
+  specialTag: z.string().optional(),
+  scheduledAt: z.string().optional(),
+})
+
+const SCHEDULE_PUBLISH_HINT =
+  'Scheduling is applied after the chapter is approved, from the chapter detail page.'
+
+type ChapterFormValues = z.infer<typeof chapterFormSchema>
+
+type Props = {
+  seriesId: string
+  existingChapterId?: string
+}
+
+type LocalImageFile = {
+  id: string
+  file: File
+  previewUrl: string
+}
+
+function RequiredMark() {
+  return (
+    <span className='ms-1 text-destructive' aria-hidden='true'>
+      *
+    </span>
+  )
+}
+
+function StepBadge({ step, label }: { step: number; label: string }) {
+  return (
+    <div className='mb-4 flex items-center gap-3'>
+      <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] font-mono text-xs font-semibold tabular-nums'>
+        {step}
+      </span>
+      <h3 className='text-sm font-semibold tracking-tight'>{label}</h3>
+    </div>
+  )
+}
+
+function SortableUploadItem({
+  item,
+  index,
+  layoutMode,
+  onRemove,
+}: {
+  item: LocalImageFile
+  index: number
+  layoutMode: 'vertical' | 'horizontal'
+  onRemove: (id: string) => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
+    id: item.id,
+  })
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn(
+        'rounded-xl bg-muted/40 p-3 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]',
+        layoutMode === 'vertical'
+          ? 'mx-auto w-[220px]'
+          : 'w-[220px] shrink-0'
+      )}
+    >
+      <div className='mb-2 flex items-center gap-2'>
+        <button
+          type='button'
+          className='cursor-grab touch-none text-muted-foreground'
+          {...attributes}
+          {...listeners}
+        >
+          <GripVerticalIcon className='h-4 w-4' />
+        </button>
+        <p className='font-mono text-xs tabular-nums text-muted-foreground'>#{index + 1}</p>
+        <div className='min-w-0 flex-1'>
+          <p className='truncate text-sm'>{item.file.name}</p>
+        </div>
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon'
+          className='h-8 w-8 rounded-full text-muted-foreground hover:text-destructive'
+          onClick={() => onRemove(item.id)}
+          aria-label='Remove image'
+        >
+          <Trash2 className='h-4 w-4' />
+        </Button>
+      </div>
+      <div
+        className={cn(
+          'mx-auto h-[220px] w-full overflow-hidden rounded-lg border border-foreground/10 bg-background/30 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]'
+        )}
+      >
+        <img
+          src={item.previewUrl}
+          alt={item.file.name}
+          className='block h-full w-full object-contain'
+        />
+      </div>
+    </li>
+  )
+}
+
+export function ChapterCreate({ seriesId, existingChapterId }: Props) {
+  const containerRef = useGsapEntrance<HTMLDivElement>()
+  const navigate = useNavigate()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [imageFiles, setImageFiles] = useState<LocalImageFile[]>([])
+  const [previewLayoutMode, setPreviewLayoutMode] = useState<'vertical' | 'horizontal'>(
+    'vertical'
+  )
+  const [textContent, setTextContent] = useState('')
+  const isCompleting = !!existingChapterId
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  )
+
+  const { data: series, isLoading: seriesLoading } = useQuery({
+    queryKey: ['series', seriesId],
+    queryFn: async () => (await seriesApi.get(seriesId)).data,
+  })
+
+  const { data: summary } = useQuery({
+    queryKey: ['series-summary', seriesId],
+    queryFn: async () => (await seriesApi.summary(seriesId)).data,
+    enabled: !existingChapterId,
+    retry: false,
+  })
+
+  const { data: existingChapter, isLoading: chapterLoading } = useQuery({
+    queryKey: ['chapter', existingChapterId],
+    queryFn: async () => (await chaptersApi.get(existingChapterId!)).data,
+    enabled: !!existingChapterId,
+  })
+
+  const { data: existingText } = useQuery({
+    queryKey: ['chapter-text', existingChapterId],
+    queryFn: async () => (await chaptersApi.getTextContent(existingChapterId!)).data,
+    enabled: !!existingChapterId && isTextContentFormat(series?.format),
+  })
+
+  const nextChapterNumber = Number(summary?.chapterCount ?? 0) + 1
+  const oneshot = isOneshotSeries(series?.type)
+  const format = series?.format ?? 'manga'
+  const isImageFormat = isImageContentFormat(format)
+  const isTextFormat = isTextContentFormat(format)
+
+  const form = useForm<ChapterFormValues>({
+    resolver: zodResolver(chapterFormSchema),
+    defaultValues: {
+      chapterNumber: nextChapterNumber,
+      titleVn: '',
+      titleEn: '',
+      volumeNumber: null,
+      thumbnailUrl: '',
+      unlockType: 'free',
+      coinPrice: 0,
+      wffDays: null,
+      previewPagesCount: null,
+      previewPercent: null,
+      specialTag: '',
+      scheduledAt: '',
+    },
+  })
+
+  useEffect(() => {
+    if (existingChapter) {
+      form.reset({
+        chapterNumber: existingChapter.chapterNumber,
+        titleVn: existingChapter.titleVn ?? '',
+        titleEn: existingChapter.titleEn ?? '',
+        volumeNumber: existingChapter.volumeNumber ?? null,
+        thumbnailUrl: existingChapter.thumbnailUrl ?? '',
+        unlockType:
+          (existingChapter.unlockType as ChapterFormValues['unlockType']) ?? 'free',
+        coinPrice: existingChapter.coinPrice ?? 0,
+        wffDays: existingChapter.wffDays ?? null,
+        previewPagesCount: existingChapter.previewPagesCount ?? null,
+        previewPercent: existingChapter.previewPercent ?? null,
+        specialTag: existingChapter.specialTag ?? '',
+        scheduledAt: '',
+      })
+    } else if (summary != null) {
+      form.setValue('chapterNumber', nextChapterNumber)
+    }
+  }, [existingChapter, summary, nextChapterNumber, form])
+
+  useEffect(() => {
+    if (existingText?.content) {
+      setTextContent(existingText.content)
+    }
+  }, [existingText])
+
+  const unlockType = form.watch('unlockType')
+
+  const hasContent = isImageFormat
+    ? imageFiles.length > 0 || (existingChapter?.pages?.length ?? 0) > 0
+    : textContent.trim().length > 0
+
+  const saveMutation = useMutation({
+    mutationFn: async ({
+      values,
+      submitForReview,
+    }: {
+      values: ChapterFormValues
+      submitForReview: boolean
+    }) => {
+      const payload = {
+        chapterNumber: values.chapterNumber,
+        titleVn: values.titleVn,
+        titleEn: values.titleEn || undefined,
+        volumeNumber: values.volumeNumber ?? undefined,
+        ...(oneshot ? {} : { thumbnailUrl: values.thumbnailUrl || undefined }),
+        format,
+        unlockType: values.unlockType,
+        coinPrice: values.coinPrice ?? 0,
+        wffDays: values.wffDays ?? undefined,
+        previewPagesCount: values.previewPagesCount ?? undefined,
+        previewPercent: values.previewPercent ?? undefined,
+      }
+
+      let chapterId = existingChapterId
+
+      if (isCompleting && chapterId) {
+        await chaptersApi.patch(chapterId, {
+          ...payload,
+          ...(oneshot ? {} : { thumbnailUrl: values.thumbnailUrl || null }),
+          specialTag: values.specialTag || null,
+        })
+      } else {
+        const created = await chaptersApi.create(seriesId, payload)
+        chapterId = created.data.id
+        if (values.specialTag) {
+          await chaptersApi.patch(chapterId, {
+            specialTag: values.specialTag || null,
+          })
+        }
+      }
+
+      if (isImageFormat && imageFiles.length > 0) {
+        const uploadRes = await chaptersApi.uploadPages(
+          chapterId,
+          imageFiles.map((item) => item.file)
+        )
+        const uploaded = uploadRes.data.pages?.length ?? 0
+        const warnings = uploadRes.data.warnings ?? []
+        if (uploaded < imageFiles.length) {
+          throw new Error(
+            warnings[0] ??
+              `Only ${uploaded} of ${imageFiles.length} pages were uploaded`
+          )
+        }
+        if (warnings.length > 0) {
+          console.warn('Page upload warnings:', warnings)
+        }
+      }
+      if (isTextFormat && textContent.trim()) {
+        await chaptersApi.putTextContent(chapterId, textContent)
+      }
+
+      if (submitForReview) {
+        await chaptersApi.submit(chapterId)
+      }
+
+      return chapterId
+    },
+    onSuccess: (chapterId, { submitForReview }) => {
+      toast.success(
+        submitForReview
+          ? 'Chapter saved and submitted for review'
+          : 'Chapter saved as draft'
+      )
+      navigate({ to: '/chapters/$chapterId', params: { chapterId } })
+    },
+    onError: (error: unknown) => {
+      const message =
+        error instanceof Error ? error.message : 'Could not save chapter'
+      toast.error(message)
+    },
+  })
+
+  const addImageFiles = (files: FileList | File[]) => {
+    const list = Array.from(files).filter((f) => f.type.startsWith('image/'))
+    if (!list.length) {
+      toast.error('Please select image files')
+      return
+    }
+    setImageFiles((prev) => [
+      ...prev,
+      ...list.map((file) => ({
+        id: `${file.name}-${file.size}-${crypto.randomUUID()}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+      })),
+    ])
+  }
+
+  const removeImageFile = (id: string) => {
+    setImageFiles((prev) => {
+      const target = prev.find((item) => item.id === id)
+      if (target) URL.revokeObjectURL(target.previewUrl)
+      return prev.filter((item) => item.id !== id)
+    })
+  }
+
+  const handleUploadDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    setImageFiles((prev) => {
+      const oldIndex = prev.findIndex((item) => item.id === active.id)
+      const newIndex = prev.findIndex((item) => item.id === over.id)
+      if (oldIndex < 0 || newIndex < 0) return prev
+      return arrayMove(prev, oldIndex, newIndex)
+    })
+  }
+
+  const importTextFile = async (file: File) => {
+    try {
+      const text = oneshot
+        ? await importOneshotDocument(file)
+        : await file.text()
+      setTextContent(text)
+      toast.success(`Imported ${file.name}`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Import failed')
+    }
+  }
+
+  const onSubmit = (values: ChapterFormValues, submitForReview: boolean) => {
+    if (submitForReview && !hasContent) {
+      toast.error(
+        isImageFormat
+          ? 'Upload at least one page before submitting'
+          : 'Enter text content before submitting'
+      )
+      return
+    }
+    if (!values.titleVn.trim()) {
+      form.setError('titleVn', { message: 'Vietnamese title is required' })
+      return
+    }
+    saveMutation.mutate({ values, submitForReview })
+  }
+
+  // Revoke local object URLs when leaving the page.
+  useEffect(() => {
+    return () => {
+      imageFiles.forEach((item) => URL.revokeObjectURL(item.previewUrl))
+    }
+  }, [imageFiles])
+
+  if (seriesLoading || chapterLoading) {
+    return <Skeleton className='m-8 h-96 w-full rounded-[1.75rem]' />
+  }
+
+  return (
+    <>
+      <Header fixed>
+        <Search className='me-auto' />
+        <ThemeSwitch />
+        <ConfigDrawer />
+        <ProfileDropdown />
+      </Header>
+      <Main
+        ref={containerRef}
+        className='mx-auto flex w-full max-w-[960px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
+      >
+        <Button variant='ghost' size='sm' className='w-fit rounded-full' asChild>
+          <Link to='/series/$seriesId/chapters' params={{ seriesId }}>
+            <ArrowLeftIcon className='me-1 h-4 w-4' />
+            Back to chapters
+          </Link>
+        </Button>
+
+        <CmsPageHeader
+          eyebrow={oneshot ? 'Oneshot' : 'New chapter'}
+          title={isCompleting ? 'Complete chapter content' : 'Create chapter'}
+          description={
+            series
+              ? `${series.titleVn} · ${getContentFormatLabel(format)} · Fill in chapter details, upload content, then save.`
+              : 'Enter chapter metadata and content before saving.'
+          }
+        />
+
+        <Form {...form}>
+          <form className='space-y-6'>
+            <BezelCard>
+              <StepBadge step={1} label='Chapter information' />
+              <div className='grid gap-4 sm:grid-cols-2'>
+                <FormField
+                  control={form.control}
+                  name='chapterNumber'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Chapter order
+                        <RequiredMark />
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type='number'
+                          min={1}
+                          disabled={oneshot}
+                          {...field}
+                          onChange={(e) => field.onChange(parseInt(e.target.value, 10))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name='volumeNumber'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Volume</FormLabel>
+                      <FormControl>
+                        <Input
+                          type='number'
+                          min={1}
+                          value={field.value ?? ''}
+                          onChange={(e) =>
+                            field.onChange(
+                              e.target.value ? parseInt(e.target.value, 10) : null
+                            )
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name='titleVn'
+                  render={({ field }) => (
+                    <FormItem className='sm:col-span-2'>
+                      <FormLabel>
+                        Title (VN)
+                        <RequiredMark />
+                      </FormLabel>
+                      <FormControl>
+                        <Input placeholder='e.g. Chương 12 — Lối thoát' {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name='titleEn'
+                  render={({ field }) => (
+                    <FormItem className='sm:col-span-2'>
+                      <FormLabel>Title (EN)</FormLabel>
+                      <FormControl>
+                        <Input placeholder='Optional English title' {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {!oneshot && (
+                  <FormField
+                    control={form.control}
+                    name='thumbnailUrl'
+                    render={({ field }) => (
+                      <FormItem className='sm:col-span-2'>
+                        <FormControl>
+                          <SeriesImageUploadField
+                            label='Thumbnail'
+                            description='Optional cover image for this chapter in the chapter list'
+                            value={field.value ?? ''}
+                            onChange={field.onChange}
+                            aspect='portrait'
+                            embedded
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+              </div>
+            </BezelCard>
+
+            <BezelCard>
+              <StepBadge
+                step={2}
+                label={isImageFormat ? 'Upload pages' : 'Chapter text'}
+              />
+              {isImageFormat ? (
+                <div className='space-y-4'>
+                  <p className='text-xs text-muted-foreground'>
+                    <span className='text-destructive'>*</span> Content is required before
+                    submitting for review.
+                  </p>
+                  <div
+                    role='button'
+                    tabIndex={0}
+                    className={cn(
+                      'cursor-pointer rounded-2xl border border-dashed border-foreground/15 p-10 text-center',
+                      'transition-[background-color,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
+                      'hover:bg-foreground/[0.03] active:scale-[0.99]'
+                    )}
+                    onClick={() => fileRef.current?.click()}
+                    onKeyDown={(e) => e.key === 'Enter' && fileRef.current?.click()}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      if (e.dataTransfer.files.length) addImageFiles(e.dataTransfer.files)
+                    }}
+                  >
+                    <UploadIcon className='mx-auto mb-2 h-8 w-8 text-muted-foreground' />
+                    <p className='text-sm font-medium'>Drag & drop images or click to browse</p>
+                    <p className='mt-1 text-xs text-muted-foreground'>
+                      Pages upload when you save the chapter
+                    </p>
+                  </div>
+                  <input
+                    ref={fileRef}
+                    type='file'
+                    accept='image/*'
+                    multiple
+                    className='hidden'
+                    onChange={(e) =>
+                      e.target.files?.length && addImageFiles(e.target.files)
+                    }
+                  />
+                  {imageFiles.length > 0 && (
+                    <DndContext
+                      sensors={sensors}
+                      collisionDetection={closestCenter}
+                      onDragEnd={handleUploadDragEnd}
+                    >
+                      <SortableContext
+                        items={imageFiles.map((item) => item.id)}
+                        strategy={
+                          previewLayoutMode === 'vertical'
+                            ? verticalListSortingStrategy
+                            : horizontalListSortingStrategy
+                        }
+                      >
+                        <div className='space-y-3'>
+                          <div className='flex items-center justify-between gap-3'>
+                            <p className='text-xs text-muted-foreground'>
+                              Reader preview mode
+                            </p>
+                            <div className='inline-flex rounded-full bg-muted/40 p-1'>
+                              <Button
+                                type='button'
+                                variant={previewLayoutMode === 'vertical' ? 'default' : 'ghost'}
+                                size='icon'
+                                className='h-8 w-8 rounded-full'
+                                onClick={() => setPreviewLayoutMode('vertical')}
+                                aria-label='Vertical preview'
+                              >
+                                <Rows3 className='h-4 w-4' />
+                              </Button>
+                              <Button
+                                type='button'
+                                variant={previewLayoutMode === 'horizontal' ? 'default' : 'ghost'}
+                                size='icon'
+                                className='h-8 w-8 rounded-full'
+                                onClick={() => setPreviewLayoutMode('horizontal')}
+                                aria-label='Horizontal preview'
+                              >
+                                <Columns2 className='h-4 w-4' />
+                              </Button>
+                            </div>
+                          </div>
+                          <div
+                            className={cn(
+                              'rounded-2xl border border-foreground/10 bg-background/30 p-3 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]',
+                              previewLayoutMode === 'vertical'
+                                ? 'max-h-[980px] overflow-y-auto'
+                                : 'overflow-x-auto overflow-y-hidden scroll-smooth'
+                            )}
+                          >
+                            <ul
+                              className={cn(
+                                'gap-3 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]',
+                                previewLayoutMode === 'vertical'
+                                  ? 'mx-auto grid max-w-2xl grid-cols-1'
+                                  : 'flex w-max min-w-full pb-1'
+                              )}
+                            >
+                              {imageFiles.map((item, index) => (
+                                <SortableUploadItem
+                                  key={item.id}
+                                  item={item}
+                                  index={index}
+                                  layoutMode={previewLayoutMode}
+                                  onRemove={removeImageFile}
+                                />
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      </SortableContext>
+                    </DndContext>
+                  )}
+                  {isCompleting && (existingChapter?.pages?.length ?? 0) > 0 && (
+                    <p className='text-xs text-muted-foreground'>
+                      {existingChapter?.pages?.length} existing page(s) will be kept. New
+                      uploads are appended.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className='space-y-3'>
+                  <div className='flex items-center justify-between'>
+                    <p className='text-xs text-muted-foreground'>
+                      {oneshot
+                        ? 'Paste or import document (.txt, .docx)'
+                        : 'Paste chapter text, or import a .txt file'}
+                    </p>
+                    <label className='cursor-pointer text-xs text-primary hover:underline'>
+                      Import file
+                      <input
+                        type='file'
+                        accept={oneshot ? ONESHOT_DOCUMENT_ACCEPT : '.txt,text/plain'}
+                        className='hidden'
+                        onChange={(e) =>
+                          e.target.files?.[0] && importTextFile(e.target.files[0])
+                        }
+                      />
+                    </label>
+                  </div>
+                  <Textarea
+                    className='min-h-[280px] font-mono text-sm leading-relaxed'
+                    value={textContent}
+                    onChange={(e) => setTextContent(e.target.value)}
+                    placeholder='# Chapter title&#10;&#10;Paragraph text...'
+                  />
+                </div>
+              )}
+            </BezelCard>
+
+            <BezelCard>
+              <StepBadge step={3} label='Access & publish settings' />
+              <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+                <FormField
+                  control={form.control}
+                  name='unlockType'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Access type
+                        <RequiredMark />
+                      </FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger className='w-full'>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value='free'>Free</SelectItem>
+                          <SelectItem value='coin'>Coin (paid)</SelectItem>
+                          <SelectItem value='wff'>Wait-for-free</SelectItem>
+                          <SelectItem value='ticket'>Ticket</SelectItem>
+                          <SelectItem value='locked'>Locked</SelectItem>
+                          <SelectItem value='vip'>VIP</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {unlockType === 'coin' && (
+                  <FormField
+                    control={form.control}
+                    name='coinPrice'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Coin price</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            min={0}
+                            className='w-full'
+                            value={field.value ?? 0}
+                            onChange={(e) =>
+                              field.onChange(parseInt(e.target.value, 10) || 0)
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                {unlockType === 'wff' && (
+                  <FormField
+                    control={form.control}
+                    name='wffDays'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Wait-for-free days</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            min={1}
+                            className='w-full'
+                            value={field.value ?? ''}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value ? parseInt(e.target.value, 10) : null
+                              )
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                {isImageFormat && (
+                  <FormField
+                    control={form.control}
+                    name='previewPagesCount'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Preview pages</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            min={0}
+                            className='w-full'
+                            value={field.value ?? ''}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value ? parseInt(e.target.value, 10) : null
+                              )
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                {isTextFormat && (
+                  <FormField
+                    control={form.control}
+                    name='previewPercent'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Preview %</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            min={0}
+                            max={100}
+                            step={1}
+                            className='w-full'
+                            value={field.value ?? ''}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value ? parseFloat(e.target.value) : null
+                              )
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                <FormField
+                  control={form.control}
+                  name='specialTag'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Special tag</FormLabel>
+                      <Select
+                        value={field.value || 'none'}
+                        onValueChange={(v) => field.onChange(v === 'none' ? '' : v)}
+                      >
+                        <FormControl>
+                          <SelectTrigger className='w-full'>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value='none'>None</SelectItem>
+                          <SelectItem value='vip'>VIP</SelectItem>
+                          <SelectItem value='bonus'>Bonus</SelectItem>
+                          <SelectItem value='event'>Event</SelectItem>
+                          <SelectItem value='finale'>Finale</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name='scheduledAt'
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className='flex items-center gap-1.5'>
+                        <FormLabel className='mb-0'>Schedule publish (optional)</FormLabel>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type='button'
+                              className='inline-flex shrink-0 rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+                              aria-label='Schedule publish help'
+                            >
+                              <CircleHelp className='h-3.5 w-3.5' />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side='top' className='max-w-[240px] text-pretty'>
+                            {SCHEDULE_PUBLISH_HINT}
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
+                      <FormControl>
+                        <Input type='datetime-local' className='w-full' {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </BezelCard>
+
+            <BezelCard innerClassName='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+              <div>
+                <StepBadge step={4} label='Save chapter' />
+                <p className='text-sm text-muted-foreground'>
+                  Save as draft to continue editing later, or submit for review when
+                  content is ready.
+                </p>
+              </div>
+              <div className='flex flex-wrap gap-2'>
+                <Button
+                  type='button'
+                  variant='outline'
+                  className='rounded-full'
+                  disabled={saveMutation.isPending}
+                  onClick={() => navigate({ to: '/series/$seriesId/chapters', params: { seriesId } })}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type='button'
+                  variant='secondary'
+                  className='rounded-full transition-[transform,opacity] duration-300 active:scale-[0.98]'
+                  disabled={saveMutation.isPending}
+                  onClick={form.handleSubmit((values) => onSubmit(values, false))}
+                >
+                  Save draft
+                </Button>
+                <Button
+                  type='button'
+                  className='rounded-full transition-[transform,opacity] duration-300 active:scale-[0.98]'
+                  disabled={saveMutation.isPending}
+                  onClick={form.handleSubmit((values) => onSubmit(values, true))}
+                >
+                  Save & submit for review
+                </Button>
+              </div>
+            </BezelCard>
+          </form>
+        </Form>
+      </Main>
+    </>
+  )
+}

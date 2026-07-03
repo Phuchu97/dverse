@@ -4,10 +4,17 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { chaptersApi } from '@/lib/api'
+import {
+  ONESHOT_DOCUMENT_ACCEPT,
+  importOneshotDocument,
+} from '@/lib/import-oneshot-document'
 
-type Props = { chapterId: string }
+type Props = { chapterId: string; allowDocumentImport?: boolean }
 
-export function ChapterTextEditor({ chapterId }: Props) {
+export function ChapterTextEditor({
+  chapterId,
+  allowDocumentImport = false,
+}: Props) {
   const [content, setContent] = useState('')
   const [loaded, setLoaded] = useState(false)
 
@@ -29,9 +36,16 @@ export function ChapterTextEditor({ chapterId }: Props) {
     onError: () => toast.error('Save failed'),
   })
 
-  const importTxt = async (file: File) => {
-    const text = await file.text()
-    setContent(text)
+  const importFile = async (file: File) => {
+    try {
+      const text = allowDocumentImport
+        ? await importOneshotDocument(file)
+        : await file.text()
+      setContent(text)
+      toast.success(`Imported ${file.name}`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Import failed')
+    }
   }
 
   return (
@@ -39,8 +53,13 @@ export function ChapterTextEditor({ chapterId }: Props) {
       <div className='flex items-center justify-between'>
         <h4 className='text-sm font-medium'>Light novel text</h4>
         <label className='cursor-pointer text-xs text-muted-foreground hover:text-foreground'>
-          Import .txt
-          <input type='file' accept='.txt,text/plain' className='hidden' onChange={(e) => e.target.files?.[0] && importTxt(e.target.files[0])} />
+          {allowDocumentImport ? 'Import .txt / .docx' : 'Import .txt'}
+          <input
+            type='file'
+            accept={allowDocumentImport ? ONESHOT_DOCUMENT_ACCEPT : '.txt,text/plain'}
+            className='hidden'
+            onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])}
+          />
         </label>
       </div>
       {isLoading ? (

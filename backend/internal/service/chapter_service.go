@@ -29,11 +29,6 @@ func ValidateBeforeSubmit(ctx context.Context, repo *repository.Repository, ch *
 		if err != nil || strings.TrimSpace(t.Content) == "" {
 			return fmt.Errorf("text content required before submit")
 		}
-	case "ebook", "pdf", "epub":
-		_, err := repo.GetChapterFile(ctx, ch.ID)
-		if err != nil {
-			return fmt.Errorf("ebook file required before submit")
-		}
 	default:
 		if len(ch.Pages) == 0 {
 			return fmt.Errorf("at least one page required before submit")

@@ -2,6 +2,7 @@ package cms
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/dverse/backend/internal/auth"
 	"github.com/dverse/backend/internal/middleware"
@@ -37,15 +38,29 @@ func canAccessCP(claims *auth.CmsClaims, cpID string) bool {
 func (h *ContentProviderHandler) List(c *gin.Context) {
 	claims := middleware.GetCmsClaims(c)
 	filter := repository.CPFilterFromClaims(claims.RoleName, claims.CPIDs)
-	items, err := h.repo.ListContentProvidersFiltered(c.Request.Context(), filter, repository.CPFilter{
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	perPage, _ := strconv.Atoi(c.DefaultQuery("perPage", "20"))
+	if perPage <= 0 {
+		perPage = 20
+	}
+	if perPage > 100 {
+		perPage = 100
+	}
+	offset := 0
+	if page > 1 {
+		offset = (page - 1) * perPage
+	}
+	items, total, err := h.repo.ListContentProvidersFiltered(c.Request.Context(), filter, repository.CPFilter{
 		Status: c.Query("status"),
 		Search: c.Query("search"),
+		Limit:  perPage,
+		Offset: offset,
 	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, items)
+	c.JSON(http.StatusOK, gin.H{"items": items, "total": total})
 }
 
 func (h *ContentProviderHandler) Get(c *gin.Context) {

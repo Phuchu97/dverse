@@ -106,6 +106,8 @@ type seriesRequest struct {
 	ThumbnailURL       string   `json:"thumbnailUrl"`
 	BannerURL          string   `json:"bannerUrl"`
 	Status             string   `json:"status"`
+	Type               string   `json:"type"`
+	Format             string   `json:"format"`
 	AgeRating          string   `json:"ageRating"`
 	ContentWarning     []string `json:"contentWarning"`
 	GenreIDs           []string `json:"genreIds"`
@@ -142,6 +144,20 @@ func (h *SeriesHandler) Create(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
+	format := req.Format
+	if format == "" {
+		format = "manga"
+	}
+	format = service.NormalizeContentFormat(format)
+	if err := service.ValidateContentFormat(format); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+	seriesType := service.NormalizeSeriesType(req.Type)
+	if err := service.ValidateSeriesType(seriesType); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
 	s := &models.Series{
 		ContentProviderID:  req.ContentProviderID,
 		TitleVN:            req.TitleVN,
@@ -154,6 +170,8 @@ func (h *SeriesHandler) Create(c *gin.Context) {
 		ThumbnailURL:       req.ThumbnailURL,
 		BannerURL:          req.BannerURL,
 		Status:             status,
+		Type:               seriesType,
+		Format:             format,
 		AgeRating:          req.AgeRating,
 		ContentWarning:     pq.StringArray(req.ContentWarning),
 		GenreIDs:           req.GenreIDs,
@@ -168,6 +186,21 @@ func (h *SeriesHandler) Create(c *gin.Context) {
 		return
 	}
 	actorID := claims.CmsUserID
+	if service.IsOneshotSeries(s) {
+		ch := &models.Chapter{
+			SeriesID:      s.ID,
+			TitleVN:       s.TitleVN,
+			ChapterNumber: 1,
+			Format:        s.Format,
+			Status:        "draft",
+			UnlockType:    "free",
+			CreatedBy:     &actorID,
+		}
+		if err := h.repo.CreateChapter(c.Request.Context(), ch); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": "series created but oneshot chapter failed: " + err.Error()})
+			return
+		}
+	}
 	_ = h.repo.CreateAuditLog(c.Request.Context(), "series", s.ID, "create", &actorID, req)
 	c.JSON(http.StatusCreated, s)
 }

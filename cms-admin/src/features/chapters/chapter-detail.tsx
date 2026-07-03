@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon } from '@radix-ui/react-icons'
-import { ConfigDrawer } from '@/components/config-drawer'
-import { CmsPageHeader } from '@/components/cms/cms-page-header'
-import { StatusPill } from '@/components/cms/status-pill'
+import { useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -14,33 +15,107 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { SeriesImageUploadField } from '@/features/series/components/series-image-upload-field'
+import { chaptersApi, seriesApi, type Chapter } from '@/lib/api'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { chaptersApi, seriesApi } from '@/lib/api'
+  getContentFormatLabel,
+  isImageContentFormat,
+  isTextContentFormat,
+} from '@/lib/content-format'
+import { isOneshotSeries } from '@/lib/series-type'
 import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { cn } from '@/lib/utils'
+import { usePermission } from '@/hooks/usePermission'
 import { ChapterApprovalTimeline } from './components/chapter-approval-timeline'
-import { ChapterPreviewPanel } from './components/chapter-preview-panel'
+import { ChapterReaderContentPanel } from './components/chapter-reader-content-panel'
 import { ChapterRejectDialog } from './components/chapter-reject-dialog'
 import { ChapterScheduleDialog } from './components/chapter-schedule-dialog'
 import { ChapterTextEditor } from './components/chapter-text-editor'
-import { ChapterUnlockForm } from './components/chapter-unlock-form'
-import { ChapterUploadSheet } from './components/chapter-upload-sheet'
-import { useState } from 'react'
-import { toast } from 'sonner'
+import { ChapterUnlockForm, type UnlockDraft } from './components/chapter-unlock-form'
+import { ChapterWorkflowPanel } from './components/chapter-workflow-panel'
+import { useChapterActions } from './hooks/use-chapter-actions'
+import {
+  canEditChapterContent,
+  formatChapterDate,
+  type ChapterWorkflowAction,
+} from './lib/chapter-workflow'
 
 type Props = { chapterId: string }
 
+type ChapterEditDraft = {
+  titleVn: string
+  titleEn: string
+  chapterNumber: string
+  volumeNumber: string
+  thumbnailUrl: string
+  unlockType: string
+  coinPrice: string
+  wffDays: string
+  previewPages: string
+  previewPercent: string
+  specialTag: string
+}
+
+function chapterToDraft(chapter: Chapter): ChapterEditDraft {
+  return {
+    titleVn: chapter.titleVn ?? '',
+    titleEn: chapter.titleEn ?? '',
+    chapterNumber: String(chapter.chapterNumber ?? ''),
+    volumeNumber: chapter.volumeNumber != null ? String(chapter.volumeNumber) : '',
+    thumbnailUrl: chapter.thumbnailUrl ?? '',
+    unlockType: chapter.unlockType || 'free',
+    coinPrice: String(chapter.coinPrice ?? 0),
+    wffDays: chapter.wffDays != null ? String(chapter.wffDays) : '',
+    previewPages:
+      chapter.previewPagesCount != null ? String(chapter.previewPagesCount) : '',
+    previewPercent:
+      chapter.previewPercent != null ? String(chapter.previewPercent) : '',
+    specialTag: chapter.specialTag ?? '',
+  }
+}
+
+function isDraftDirty(chapter: Chapter, draft: ChapterEditDraft, chapterNumberLocked: boolean) {
+  const volume = chapter.volumeNumber != null ? String(chapter.volumeNumber) : ''
+  const metaDirty =
+    draft.titleVn !== (chapter.titleVn ?? '') ||
+    draft.titleEn !== (chapter.titleEn ?? '') ||
+    draft.volumeNumber !== volume ||
+    (!chapterNumberLocked &&
+      draft.thumbnailUrl !== (chapter.thumbnailUrl ?? '')) ||
+    (!chapterNumberLocked &&
+      draft.chapterNumber !== String(chapter.chapterNumber ?? ''))
+
+  const unlockDirty =
+    draft.unlockType !== (chapter.unlockType || 'free') ||
+    draft.coinPrice !== String(chapter.coinPrice ?? 0) ||
+    draft.wffDays !==
+      (chapter.wffDays != null ? String(chapter.wffDays) : '') ||
+    draft.previewPages !==
+      (chapter.previewPagesCount != null ? String(chapter.previewPagesCount) : '') ||
+    draft.previewPercent !==
+      (chapter.previewPercent != null ? String(chapter.previewPercent) : '') ||
+    draft.specialTag !== (chapter.specialTag ?? '')
+
+  return metaDirty || unlockDirty
+}
+
 export function ChapterDetail({ chapterId }: Props) {
   const containerRef = useGsapEntrance<HTMLDivElement>()
-  const queryClient = useQueryClient()
-  const [uploadOpen, setUploadOpen] = useState(false)
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [rejectOpen, setRejectOpen] = useState(false)
+  const [draft, setDraft] = useState<ChapterEditDraft>({
+    titleVn: '',
+    titleEn: '',
+    chapterNumber: '',
+    volumeNumber: '',
+    thumbnailUrl: '',
+    unlockType: 'free',
+    coinPrice: '0',
+    wffDays: '',
+    previewPages: '',
+    previewPercent: '',
+    specialTag: '',
+  })
 
   const { data: chapter, isLoading, refetch } = useQuery({
     queryKey: ['chapter', chapterId],
@@ -53,47 +128,92 @@ export function ChapterDetail({ chapterId }: Props) {
     enabled: !!chapter?.seriesId,
   })
 
-  const { data: storage } = useQuery({
-    queryKey: ['series-storage', chapter?.seriesId],
-    queryFn: async () => (await seriesApi.storageStats(chapter!.seriesId)).data,
-    enabled: !!chapter?.seriesId,
+  const chapterNumberLocked = isOneshotSeries(series?.type)
+  const canEdit = usePermission('chapter.edit')
+
+  useEffect(() => {
+    if (!chapter) return
+    setDraft(chapterToDraft(chapter))
+  }, [chapter])
+
+  const actionMutation = useChapterActions({
+    chapterId,
+    onSuccess: () => refetch(),
   })
 
-  const metaMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => chaptersApi.patch(chapterId, data),
     onSuccess: () => {
       refetch()
-      toast.success('Metadata saved')
+      toast.success('Chapter updated')
     },
+    onError: () => toast.error('Could not save changes'),
   })
 
-  const actionMutation = useMutation({
-    mutationFn: ({ action, payload }: { action: string; payload?: string }) => {
-      switch (action) {
-        case 'submit': return chaptersApi.submit(chapterId)
-        case 'approve': return chaptersApi.approve(chapterId)
-        case 'reject': return chaptersApi.reject(chapterId, payload)
-        case 'publish': return chaptersApi.publish(chapterId)
-        case 'unpublish': return chaptersApi.unpublish(chapterId)
-        case 'schedule': return chaptersApi.schedule(chapterId, payload!)
-        case 'unschedule': return chaptersApi.unschedule(chapterId)
-        default: return Promise.reject(new Error('unknown'))
-      }
-    },
-    onSuccess: () => {
-      refetch()
-      queryClient.invalidateQueries({ queryKey: ['chapters'] })
-      toast.success('Updated')
-    },
-  })
+  const isDirty = useMemo(() => {
+    if (!chapter) return false
+    return isDraftDirty(chapter, draft, chapterNumberLocked)
+  }, [chapter, draft, chapterNumberLocked])
 
   if (isLoading || !chapter) {
     return <Skeleton className='m-8 h-96 w-full rounded-[1.75rem]' />
   }
 
-  const isImageFormat = ['webtoon', 'manga'].includes(chapter.format)
-  const isTextFormat = ['light_novel', 'text'].includes(chapter.format)
-  const isEbook = ['ebook', 'pdf', 'epub'].includes(chapter.format)
+  const isImageFormat = isImageContentFormat(series?.format ?? chapter.format)
+  const isTextFormat = isTextContentFormat(series?.format ?? chapter.format)
+  const formatLabel = getContentFormatLabel(series?.format ?? chapter.format)
+  const editable = canEdit && canEditChapterContent(chapter.status)
+  const pageCount = chapter.pages?.length ?? 0
+
+  const unlockDraft: UnlockDraft = {
+    unlockType: draft.unlockType,
+    coinPrice: draft.coinPrice,
+    wffDays: draft.wffDays,
+    previewPages: draft.previewPages,
+    previewPercent: draft.previewPercent,
+    specialTag: draft.specialTag,
+  }
+
+  const handleWorkflowAction = (action: ChapterWorkflowAction) => {
+    actionMutation.mutate({ action })
+  }
+
+  const saveChanges = () => {
+    if (!editable || !isDirty) return
+
+    const payload: Record<string, unknown> = {
+      titleVn: draft.titleVn.trim(),
+      titleEn: draft.titleEn.trim() || null,
+      volumeNumber: draft.volumeNumber ? parseInt(draft.volumeNumber, 10) : null,
+      unlockType: draft.unlockType,
+      coinPrice: parseInt(draft.coinPrice, 10) || 0,
+      wffDays: draft.wffDays ? parseInt(draft.wffDays, 10) : null,
+      previewPagesCount:
+        isImageFormat && draft.previewPages
+          ? parseInt(draft.previewPages, 10)
+          : null,
+      previewPercent:
+        isTextFormat && draft.unlockType !== 'free' && draft.previewPercent
+          ? parseFloat(draft.previewPercent)
+          : null,
+      specialTag: draft.specialTag || null,
+    }
+
+    if (!chapterNumberLocked) {
+      payload.thumbnailUrl = draft.thumbnailUrl || null
+    }
+
+    if (!chapterNumberLocked) {
+      const chapterNumber = parseInt(draft.chapterNumber, 10)
+      if (!Number.isInteger(chapterNumber) || chapterNumber < 1) {
+        toast.error('Chapter number must be at least 1')
+        return
+      }
+      payload.chapterNumber = chapterNumber
+    }
+
+    saveMutation.mutate(payload)
+  }
 
   return (
     <>
@@ -103,139 +223,189 @@ export function ChapterDetail({ chapterId }: Props) {
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <Main ref={containerRef} className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'>
+      <Main
+        ref={containerRef}
+        className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
+      >
         <Button variant='ghost' size='sm' className='w-fit rounded-full' asChild>
           <Link to='/series/$seriesId/chapters' params={{ seriesId: chapter.seriesId }}>
-            <ArrowLeftIcon className='me-1 h-4 w-4' /> Back to chapters
+            <ArrowLeftIcon className='me-1 h-4 w-4' />
+            {isOneshotSeries(series?.type) ? 'Back to oneshot' : 'Back to chapters'}
           </Link>
         </Button>
 
         <CmsPageHeader
-          eyebrow={series?.titleVn}
-          title={chapter.titleVn || `Chapter ${chapter.chapterNumber}`}
-          description={`Format: ${chapter.format} · ${chapter.pages?.length ?? 0} pages`}
-          actions={
-            <div className='flex flex-wrap gap-2'>
-              <StatusPill status={chapter.status} />
-              {chapter.status === 'approved' && (
-                <Button className='rounded-full' size='sm' onClick={() => setScheduleOpen(true)}>
-                  Schedule
-                </Button>
-              )}
-              {chapter.status === 'scheduled' && (
-                <Button className='rounded-full' size='sm' variant='outline' onClick={() => actionMutation.mutate({ action: 'unschedule' })}>
-                  Unschedule
-                </Button>
-              )}
-              {isImageFormat && (
-                <Button className='rounded-full' size='sm' variant='outline' onClick={() => setUploadOpen(true)}>
-                  Upload pages
-                </Button>
-              )}
-            </div>
+          eyebrow={
+            isOneshotSeries(series?.type)
+              ? 'Oneshot content'
+              : series?.titleVn ?? 'Chapter'
           }
+          title={chapter.titleVn || `Chapter ${chapter.chapterNumber}`}
+          description={`${formatLabel} · ${pageCount} pages · Created ${formatChapterDate(chapter.createdAt)}`}
         />
 
-        <div className='grid gap-6 lg:grid-cols-[1.4fr_1fr]'>
-          <div className='space-y-6'>
-            <BezelCard>
-              <h3 className='mb-4 text-sm font-medium'>Metadata</h3>
+        <ChapterWorkflowPanel
+          chapter={chapter}
+          loading={actionMutation.isPending}
+          onAction={handleWorkflowAction}
+          onSchedule={() => setScheduleOpen(true)}
+          onReject={() => setRejectOpen(true)}
+          showSave={editable}
+          saveDisabled={!isDirty}
+          savePending={saveMutation.isPending}
+          onSave={saveChanges}
+        />
+
+        {!editable && (
+          <BezelCard padding='sm' innerClassName='text-sm text-muted-foreground'>
+            This chapter is {chapter.status === 'scheduled' ? 'scheduled' : 'live'}.
+            Unpublish or unschedule before editing content or metadata.
+          </BezelCard>
+        )}
+
+        <div className='grid gap-4 lg:grid-cols-12 lg:items-start lg:gap-6'>
+          <div
+            className={cn(
+              'grid gap-4',
+              chapterNumberLocked ? 'lg:col-span-12' : 'lg:col-span-8'
+            )}
+          >
+            <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
+              <h3 className='mb-4 text-sm font-semibold tracking-tight'>Metadata</h3>
               <div className='grid gap-3 sm:grid-cols-2'>
-                <div className='grid gap-2'>
+                <div className='grid gap-1.5'>
                   <Label>Title (VN)</Label>
                   <Input
-                    defaultValue={chapter.titleVn}
-                    onBlur={(e) => metaMutation.mutate({ titleVn: e.target.value })}
+                    value={draft.titleVn}
+                    disabled={!editable}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, titleVn: e.target.value }))
+                    }
                   />
                 </div>
-                <div className='grid gap-2'>
+                <div className='grid gap-1.5'>
+                  <Label>Title (EN)</Label>
+                  <Input
+                    value={draft.titleEn}
+                    disabled={!editable}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, titleEn: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className='grid gap-1.5'>
                   <Label>Chapter #</Label>
                   <Input
                     type='number'
-                    defaultValue={chapter.chapterNumber}
-                    onBlur={(e) => metaMutation.mutate({ chapterNumber: parseInt(e.target.value, 10) })}
+                    value={draft.chapterNumber}
+                    disabled={!editable || chapterNumberLocked}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, chapterNumber: e.target.value }))
+                    }
                   />
                 </div>
-                <div className='grid gap-2'>
-                  <Label>Format</Label>
-                  <Select
-                    defaultValue={chapter.format}
-                    onValueChange={(v) => metaMutation.mutate({ format: v })}
-                  >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value='webtoon'>Webtoon</SelectItem>
-                      <SelectItem value='manga'>Manga</SelectItem>
-                      <SelectItem value='light_novel'>Light novel</SelectItem>
-                      <SelectItem value='ebook'>Ebook</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className='grid gap-1.5'>
+                  <Label>Volume</Label>
+                  <Input
+                    type='number'
+                    value={draft.volumeNumber}
+                    disabled={!editable}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, volumeNumber: e.target.value }))
+                    }
+                  />
                 </div>
-                {chapter.format === 'manga' && (
-                  <div className='grid gap-2'>
-                    <Label>Reading direction</Label>
-                    <Select
-                      defaultValue={chapter.readingDirection || 'horizontal'}
-                      onValueChange={(v) => metaMutation.mutate({ readingDirection: v })}
-                    >
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value='vertical'>Vertical</SelectItem>
-                        <SelectItem value='horizontal'>Horizontal</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
+                <div className='grid gap-1.5 sm:col-span-2'>
+                  <Label>Format</Label>
+                  <p className='flex h-9 items-center text-sm text-muted-foreground'>
+                    {formatLabel}
+                  </p>
+                </div>
               </div>
             </BezelCard>
 
-            {isTextFormat && <ChapterTextEditor chapterId={chapterId} />}
-            {isImageFormat && (
-              <ChapterPreviewPanel
+            {editable ? (
+              <ChapterUnlockForm
+                draft={unlockDraft}
+                disabled={!editable}
+                contentFormat={isTextFormat ? 'light_novel' : 'manga'}
+                onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+              />
+            ) : (
+              <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
+                <h3 className='mb-2 text-sm font-semibold tracking-tight'>Unlock settings</h3>
+                <p className='text-sm capitalize text-muted-foreground'>
+                  {chapter.unlockType}
+                  {chapter.coinPrice ? ` · ${chapter.coinPrice} coins` : ''}
+                </p>
+              </BezelCard>
+            )}
+
+            {isTextFormat && editable && (
+              <ChapterTextEditor
                 chapterId={chapterId}
-                horizontal={chapter.readingDirection === 'horizontal'}
+                allowDocumentImport={isOneshotSeries(series?.type)}
+              />
+            )}
+            {isTextFormat && !editable && (
+              <BezelCard padding='sm' innerClassName='p-4 text-sm text-muted-foreground'>
+                Text content is locked while the chapter is live or scheduled.
+              </BezelCard>
+            )}
+
+            <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
+              <h3 className='mb-3 text-sm font-semibold tracking-tight'>Publication</h3>
+              <dl className='grid gap-3 sm:grid-cols-2'>
+                <div className='rounded-xl bg-muted/30 px-3 py-2.5'>
+                  <dt className='text-[11px] font-medium uppercase tracking-wider text-muted-foreground'>
+                    Scheduled at
+                  </dt>
+                  <dd className='mt-1 font-mono text-sm tabular-nums'>
+                    {formatChapterDate(chapter.scheduledAt)}
+                  </dd>
+                </div>
+                <div className='rounded-xl bg-muted/30 px-3 py-2.5'>
+                  <dt className='text-[11px] font-medium uppercase tracking-wider text-muted-foreground'>
+                    Published at
+                  </dt>
+                  <dd className='mt-1 font-mono text-sm tabular-nums'>
+                    {formatChapterDate(chapter.publishedAt)}
+                  </dd>
+                </div>
+              </dl>
+            </BezelCard>
+
+            {isImageFormat && (
+              <ChapterReaderContentPanel
+                chapterId={chapterId}
+                editable={editable}
+                onUpdated={() => refetch()}
               />
             )}
             <ChapterApprovalTimeline chapterId={chapterId} />
           </div>
 
-          <div className='space-y-6'>
-            <ChapterUnlockForm chapter={chapter} onSaved={() => refetch()} />
-            {storage && (
-              <BezelCard>
-                <h3 className='mb-2 text-sm font-medium'>Series storage</h3>
-                <p className='font-mono text-sm tabular-nums text-muted-foreground'>
-                  {storage.pageCount} pages · {(storage.storageKb / 1024).toFixed(1)} MB
-                </p>
-              </BezelCard>
-            )}
-            {isEbook && (
-              <BezelCard>
-                <h3 className='mb-2 text-sm font-medium'>Ebook file</h3>
-                <Input
-                  type='file'
-                  accept='.pdf,.epub,application/pdf'
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0]
-                    if (!file) return
-                    const ext = file.name.split('.').pop() ?? 'pdf'
-                    await chaptersApi.uploadFile(chapterId, file, ext)
-                    toast.success('File uploaded')
-                    refetch()
-                  }}
+          {!chapterNumberLocked && (
+            <aside className='lg:col-span-4 lg:sticky lg:top-24 lg:self-start'>
+              <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
+                <SeriesImageUploadField
+                  label='Thumbnail'
+                  description='Optional cover for chapter list'
+                  value={draft.thumbnailUrl}
+                  onChange={(url) =>
+                    setDraft((prev) => ({ ...prev, thumbnailUrl: url }))
+                  }
+                  aspect='portrait'
+                  embedded
+                  fill
+                  disabled={!editable}
                 />
               </BezelCard>
-            )}
-          </div>
+            </aside>
+          )}
         </div>
       </Main>
 
-      <ChapterUploadSheet
-        chapter={chapter}
-        open={uploadOpen}
-        onOpenChange={setUploadOpen}
-        onUpdated={() => refetch()}
-      />
       <ChapterScheduleDialog
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
@@ -247,7 +417,7 @@ export function ChapterDetail({ chapterId }: Props) {
       />
       <ChapterRejectDialog
         open={rejectOpen}
-        onOpenChange={ setRejectOpen}
+        onOpenChange={setRejectOpen}
         loading={actionMutation.isPending}
         onConfirm={(reason) => {
           actionMutation.mutate({ action: 'reject', payload: reason })

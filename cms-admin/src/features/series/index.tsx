@@ -7,10 +7,12 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@radix-ui/react-icons'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsEmptyState } from '@/components/cms/cms-empty-state'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
 import { StatusPill } from '@/components/cms/status-pill'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -41,8 +43,11 @@ import {
 import { contentProvidersApi, seriesApi } from '@/lib/api'
 import { taxonomyApi } from '@/lib/api/taxonomy'
 import { resolveMediaUrl } from '@/lib/media-url'
+import { getContentFormatLabel } from '@/lib/content-format'
+import { isOneshotSeries, getSeriesTypeLabel } from '@/lib/series-type'
 import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
+import { usePermission } from '@/hooks/usePermission'
 import { SeriesCreateDialog } from './components/series-create-dialog'
 import { SeriesFiltersPanel, type SeriesFilters } from './components/series-filters'
 
@@ -55,6 +60,10 @@ export function SeriesList() {
   const search = route.useSearch()
   const [createOpen, setCreateOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
+  const canCreate = usePermission('series.create')
+  const canEdit = usePermission('series.edit')
+  const canDelete = usePermission('series.delete')
+  const canViewChapters = usePermission('chapter.view')
 
   const {
     pagination,
@@ -118,7 +127,7 @@ export function SeriesList() {
 
   const { data: cps = [] } = useQuery({
     queryKey: ['content-providers'],
-    queryFn: async () => (await contentProvidersApi.list()).data,
+    queryFn: async () => (await contentProvidersApi.list({ perPage: 100 })).data.items,
   })
 
   const { data: genres = [] } = useQuery({
@@ -189,7 +198,15 @@ export function SeriesList() {
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
-  const pageCount = Math.max(1, Math.ceil(total / pagination.pageSize))
+
+  const cpById = useMemo(
+    () => new Map(cps.map((cp) => [cp.id, cp.name])),
+    [cps]
+  )
+  const genreById = useMemo(
+    () => new Map(genres.map((g) => [g.id, g.name])),
+    [genres]
+  )
 
   return (
     <>
@@ -213,17 +230,19 @@ export function SeriesList() {
               >
                 <DownloadIcon className='me-2 h-4 w-4' /> Export
               </Button>
-              <Button
-                className='group rounded-full px-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
-                onClick={() => setCreateOpen(true)}
-                disabled={!cps.length}
-              >
-                <PlusIcon className='me-2 h-4 w-4' />
-                Add series
-                <span className='ms-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/10 transition-[transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-px'>
-                  <ArrowRightIcon className='h-3.5 w-3.5' />
-                </span>
-              </Button>
+              {canCreate && (
+                <Button
+                  className='group rounded-full px-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
+                  onClick={() => setCreateOpen(true)}
+                  disabled={!cps.length}
+                >
+                  <PlusIcon className='me-2 h-4 w-4' />
+                  Add series
+                  <span className='ms-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/10 transition-[transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-px'>
+                    <ArrowRightIcon className='h-3.5 w-3.5' />
+                  </span>
+                </Button>
+              )}
             </>
           }
         />
@@ -237,15 +256,18 @@ export function SeriesList() {
         {isLoading ? (
           <Skeleton className='h-[420px] w-full rounded-[1.75rem]' />
         ) : items.length === 0 ? (
-          <BezelCard innerClassName='flex min-h-48 flex-col items-start justify-center gap-3'>
-            <p className='text-lg font-medium'>No series match these filters</p>
-            <p className='max-w-md text-sm text-muted-foreground'>
-              Adjust filters or create a new series to start building your catalog.
-            </p>
-            <Button className='rounded-full' onClick={() => setCreateOpen(true)}>
-              Create first series
-            </Button>
-          </BezelCard>
+          <CmsEmptyState
+            illustration='emptySeries'
+            title='Chưa có series nào'
+            description='Điều chỉnh bộ lọc hoặc tạo series đầu tiên để bắt đầu xây catalog truyện.'
+            action={
+              canCreate ? (
+                <Button className='rounded-full' onClick={() => setCreateOpen(true)}>
+                  Tạo series đầu tiên
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
             <Table data-stagger-rows>
@@ -253,8 +275,10 @@ export function SeriesList() {
                 <TableRow className='hover:bg-transparent'>
                   <TableHead className='w-[3.5rem]'>Cover</TableHead>
                   <TableHead>Title</TableHead>
+                  <TableHead>Provider</TableHead>
+                  <TableHead>Format</TableHead>
+                  <TableHead>Genre</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Slug</TableHead>
                   <TableHead className='text-end'>Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -277,60 +301,93 @@ export function SeriesList() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className='font-medium'>
-                      <Link
-                        to='/series/$seriesId/edit'
-                        params={{ seriesId: s.id }}
-                        className='hover:underline'
-                      >
-                        {s.titleVn}
-                      </Link>
-                      {s.isArchived && (
-                        <StatusPill status='hidden' className='ms-2' />
-                      )}
+                    <TableCell>
+                      <div className='grid gap-0.5'>
+                        <div className='flex flex-wrap items-center gap-2 font-medium'>
+                          {canEdit ? (
+                            <Link
+                              to='/series/$seriesId/edit'
+                              params={{ seriesId: s.id }}
+                              className='hover:underline'
+                            >
+                              {s.titleVn}
+                            </Link>
+                          ) : (
+                            <span>{s.titleVn}</span>
+                          )}
+                          {isOneshotSeries(s.type) && (
+                            <span className='inline-flex rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground'>
+                              {getSeriesTypeLabel(s.type)}
+                            </span>
+                          )}
+                          {s.isArchived && (
+                            <StatusPill status='hidden' className='ms-0' />
+                          )}
+                        </div>
+                        {s.slug && (
+                          <p className='font-mono text-xs text-muted-foreground'>{s.slug}</p>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className='text-sm text-muted-foreground'>
+                      {cpById.get(s.contentProviderId) ?? '—'}
+                    </TableCell>
+                    <TableCell className='text-sm'>
+                      {getContentFormatLabel(s.format)}
+                    </TableCell>
+                    <TableCell className='max-w-[12rem] truncate text-sm text-muted-foreground'>
+                      {(s.genreIds ?? [])
+                        .map((id) => genreById.get(id))
+                        .filter(Boolean)
+                        .join(', ') || '—'}
                     </TableCell>
                     <TableCell>
                       <StatusPill status={s.status} />
                     </TableCell>
-                    <TableCell className='font-mono text-xs text-muted-foreground'>
-                      {s.slug}
-                    </TableCell>
                     <TableCell className='text-end'>
                       <div className='flex flex-wrap justify-end gap-1'>
-                        <Button variant='outline' size='sm' className='rounded-full' asChild>
-                          <Link to='/series/$seriesId/chapters' params={{ seriesId: s.id }}>
-                            Chapters
-                          </Link>
-                        </Button>
-                        <Button
-                          variant='ghost'
-                          size='icon'
-                          onClick={() => duplicateMutation.mutate(s.id)}
-                        >
-                          <CopyIcon className='h-4 w-4' />
-                        </Button>
-                        <Button
-                          variant='ghost'
-                          size='sm'
-                          onClick={() =>
-                            archiveMutation.mutate({
-                              id: s.id,
-                              archive: !s.isArchived,
-                            })
-                          }
-                        >
-                          {s.isArchived ? 'Unarchive' : 'Archive'}
-                        </Button>
-                        <Button
-                          variant='ghost'
-                          size='icon'
-                          className='text-destructive'
-                          onClick={() =>
-                            setDeleteTarget({ id: s.id, title: s.titleVn })
-                          }
-                        >
-                          <TrashIcon className='h-4 w-4' />
-                        </Button>
+                        {canViewChapters && (
+                          <Button variant='outline' size='sm' className='rounded-full' asChild>
+                            <Link to='/series/$seriesId/chapters' params={{ seriesId: s.id }}>
+                              {isOneshotSeries(s.type) ? 'Content' : 'Chapters'}
+                            </Link>
+                          </Button>
+                        )}
+                        {canCreate && (
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            onClick={() => duplicateMutation.mutate(s.id)}
+                          >
+                            <CopyIcon className='h-4 w-4' />
+                          </Button>
+                        )}
+                        {canEdit && (
+                          <Button
+                            variant='ghost'
+                            size='sm'
+                            onClick={() =>
+                              archiveMutation.mutate({
+                                id: s.id,
+                                archive: !s.isArchived,
+                              })
+                            }
+                          >
+                            {s.isArchived ? 'Unarchive' : 'Archive'}
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            variant='ghost'
+                            size='icon'
+                            className='text-destructive'
+                            onClick={() =>
+                              setDeleteTarget({ id: s.id, title: s.titleVn })
+                            }
+                          >
+                            <TrashIcon className='h-4 w-4' />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -340,41 +397,18 @@ export function SeriesList() {
           </BezelCard>
         )}
 
-        <div className='flex items-center justify-between text-sm text-muted-foreground'>
-          <span className='tabular-nums'>
-            {total} series · page {pagination.pageIndex + 1} of {pageCount}
-          </span>
-          <div className='flex gap-2'>
-            <Button
-              variant='outline'
-              size='sm'
-              className='rounded-full'
-              disabled={pagination.pageIndex <= 0}
-              onClick={() =>
-                onPaginationChange({
-                  ...pagination,
-                  pageIndex: pagination.pageIndex - 1,
-                })
-              }
-            >
-              Previous
-            </Button>
-            <Button
-              variant='outline'
-              size='sm'
-              className='rounded-full'
-              disabled={pagination.pageIndex + 1 >= pageCount}
-              onClick={() =>
-                onPaginationChange({
-                  ...pagination,
-                  pageIndex: pagination.pageIndex + 1,
-                })
-              }
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <CmsTablePagination
+          page={pagination.pageIndex + 1}
+          pageSize={pagination.pageSize}
+          total={total}
+          label='series'
+          onPageChange={(nextPage) =>
+            onPaginationChange({
+              ...pagination,
+              pageIndex: nextPage - 1,
+            })
+          }
+        />
       </Main>
 
       <SeriesCreateDialog

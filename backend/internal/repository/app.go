@@ -1,0 +1,761 @@
+package repository
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/dverse/backend/internal/models"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+func visibleSeriesQuery(db *gorm.DB) *gorm.DB {
+	return db.Where("series.is_deleted = false AND series.is_archived = false")
+}
+
+// publishedSeriesQuery returns series that are public on the end-user app:
+// not deleted/archived and with at least one published chapter.
+// Series status (ongoing/completed/hiatus/upcoming) is display metadata, not visibility.
+func publishedSeriesQuery(db *gorm.DB) *gorm.DB {
+	return visibleSeriesQuery(db).Where(`
+		EXISTS (
+			SELECT 1 FROM chapters c
+			WHERE c.series_id = series.id
+			  AND c.status = 'published'
+			  AND c.is_deleted = false
+		)`)
+}
+
+func publishedChapterQuery(db *gorm.DB) *gorm.DB {
+	return db.Joins("JOIN series ON series.id = chapters.series_id").
+		Where("chapters.status = ? AND chapters.is_deleted = false", "published").
+		Where("series.is_deleted = false AND series.is_archived = false")
+}
+
+func randomGuestNickname() string {
+	b := make([]byte, 4)
+	_, _ = rand.Read(b)
+	return fmt.Sprintf("Guest-%s", strings.ToUpper(hex.EncodeToString(b)))
+}
+
+func (r *Repository) CreateGuestUser(ctx context.Context) (*models.AppUser, error) {
+	u := &models.AppUser{
+		ID:       uuid.New().String(),
+		Nickname: randomGuestNickname(),
+		Source:   "guest",
+		Status:   "active",
+		Language: "vi",
+		IsGuest:  true,
+	}
+	now := time.Now()
+	u.CreatedAt = now
+	if err := r.db.WithContext(ctx).Create(u).Error; err != nil {
+		return nil, err
+	}
+	return u, nil
+}
+
+func (r *Repository) GetAppUserByEmail(ctx context.Context, email string) (*models.AppUser, error) {
+	var u models.AppUser
+	err := r.db.WithContext(ctx).Where("email = ? AND status = 'active' AND is_guest = false", email).First(&u).Error
+	return &u, err
+}
+
+func (r *Repository) GetAppUserByPhone(ctx context.Context, phone string) (*models.AppUser, error) {
+	var u models.AppUser
+	err := r.db.WithContext(ctx).Where("phone = ? AND status = 'active' AND is_guest = false", phone).First(&u).Error
+	return &u, err
+}
+
+func (r *Repository) CreateAppUser(ctx context.Context, u *models.AppUser) error {
+	if u.ID == "" {
+		u.ID = uuid.New().String()
+	}
+	now := time.Now()
+	u.CreatedAt = now
+	u.IsGuest = false
+	if u.Status == "" {
+		u.Status = "active"
+	}
+	if u.Language == "" {
+		u.Language = "vi"
+	}
+	if u.Source == "" {
+		u.Source = "email"
+	}
+	return r.db.WithContext(ctx).Create(u).Error
+}
+
+func (r *Repository) UpdateAppUser(ctx context.Context, u *models.AppUser) error {
+	now := time.Now()
+	u.UpdatedAt = &now
+	return r.db.WithContext(ctx).Save(u).Error
+}
+
+func (r *Repository) UpdateAppUserLastLogin(ctx context.Context, id string) error {
+	now := time.Now()
+	return r.db.WithContext(ctx).Model(&models.AppUser{}).Where("id = ?", id).
+		Updates(map[string]any{"last_login_at": now, "updated_at": now}).Error
+}
+
+func (r *Repository) UpdateAppUserPassword(ctx context.Context, id, hash string) error {
+	now := time.Now()
+	return r.db.WithContext(ctx).Model(&models.AppUser{}).Where("id = ?", id).
+		Updates(map[string]any{"password_hash": hash, "updated_at": now}).Error
+}
+
+type PublishedSeriesFilter struct {
+	Search   string
+	GenreID  string
+	Format   string
+	Sort     string
+	Limit    int
+	Offset   int
+}
+
+func (r *Repository) ListPublishedSeries(ctx context.Context, f PublishedSeriesFilter) ([]models.Series, int64, error) {
+	q := publishedSeriesQuery(r.db.WithContext(ctx).Model(&models.Series{}))
+	if f.Search != "" {
+		like := "%" + strings.ToLower(f.Search) + "%"
+		q = q.Where("LOWER(series.title_vn) LIKE ? OR LOWER(series.title_en) LIKE ? OR LOWER(series.slug) LIKE ?", like, like, like)
+	}
+	if f.GenreID != "" {
+		q = q.Joins("JOIN series_genres ON series_genres.series_id = series.id").
+			Where("series_genres.genre_id = ?", f.GenreID)
+	}
+	if f.Format != "" {
+		q = q.Where("series.format = ?", f.Format)
+	}
+	var total int64
+	q.Count(&total)
+	if f.Limit <= 0 {
+		f.Limit = 20
+	}
+	order := "series.updated_at desc NULLS LAST, series.created_at desc"
+	switch f.Sort {
+	case "title_asc":
+		order = "series.title_vn asc"
+	case "title_desc":
+		order = "series.title_vn desc"
+	case "newest":
+		order = "series.first_chapter_published_at desc NULLS LAST"
+	case "rating":
+		order = "series.system_rating desc NULLS LAST"
+	}
+	var items []models.Series
+	err := q.Order(order).Limit(f.Limit).Offset(f.Offset).Find(&items).Error
+	for i := range items {
+		r.loadSeriesTaxonomy(ctx, &items[i])
+	}
+	return items, total, err
+}
+
+func (r *Repository) SearchSeries(ctx context.Context, query string, limit int) ([]models.Series, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	f := PublishedSeriesFilter{Search: query, Limit: limit}
+	items, _, err := r.ListPublishedSeries(ctx, f)
+	return items, err
+}
+
+func (r *Repository) GetPublishedSeriesBySlug(ctx context.Context, slug string) (*models.Series, error) {
+	var s models.Series
+	err := publishedSeriesQuery(r.db.WithContext(ctx)).Where("series.slug = ?", slug).First(&s).Error
+	if err != nil {
+		return nil, err
+	}
+	r.loadSeriesTaxonomy(ctx, &s)
+	return &s, nil
+}
+
+func (r *Repository) ListPublishedChaptersBySeries(ctx context.Context, seriesID string) ([]models.Chapter, error) {
+	var items []models.Chapter
+	err := publishedChapterQuery(r.db.WithContext(ctx).Model(&models.Chapter{})).
+		Where("chapters.series_id = ?", seriesID).
+		Order("chapters.chapter_number asc").
+		Find(&items).Error
+	return items, err
+}
+
+func (r *Repository) GetPublishedChapter(ctx context.Context, id string) (*models.Chapter, error) {
+	var ch models.Chapter
+	err := publishedChapterQuery(r.db.WithContext(ctx).Model(&models.Chapter{})).
+		Where("chapters.id = ?", id).
+		First(&ch).Error
+	return &ch, err
+}
+
+type ChapterReadResult struct {
+	Chapter     *models.Chapter
+	Pages       []models.ChapterPage
+	TextContent string
+	File        *models.ChapterFile
+}
+
+func (r *Repository) GetChapterForRead(ctx context.Context, id string) (*ChapterReadResult, error) {
+	ch, err := r.GetPublishedChapter(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	res := &ChapterReadResult{Chapter: ch}
+	if ch.Format == "light_novel" || ch.Format == "text" {
+		if t, err := r.GetChapterTextContent(ctx, id); err == nil {
+			res.TextContent = t.Content
+		}
+	} else {
+		var pages []models.ChapterPage
+		_ = r.db.WithContext(ctx).Where("chapter_id = ?", id).Order("page_number asc").Find(&pages).Error
+		res.Pages = pages
+	}
+	if f, err := r.GetChapterFile(ctx, id); err == nil {
+		res.File = f
+	}
+	return res, nil
+}
+
+func (r *Repository) UpsertReadingProgress(ctx context.Context, p *models.ReadingProgress) error {
+	if p.ID == "" {
+		p.ID = uuid.New().String()
+	}
+	p.UpdatedAt = time.Now()
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "user_id"}, {Name: "series_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"chapter_id", "page_number", "percent", "updated_at"}),
+	}).Create(p).Error
+}
+
+func (r *Repository) ListReadingProgress(ctx context.Context, userID string, limit, offset int) ([]models.ReadingProgress, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.ReadingProgress{}).Where("user_id = ?", userID)
+	var total int64
+	q.Count(&total)
+	if limit <= 0 {
+		limit = 20
+	}
+	var items []models.ReadingProgress
+	err := q.Preload("Series").Preload("Chapter").
+		Order("updated_at desc").Limit(limit).Offset(offset).Find(&items).Error
+	return items, total, err
+}
+
+func (r *Repository) DeleteReadingProgress(ctx context.Context, userID, seriesID string) error {
+	return r.db.WithContext(ctx).
+		Where("user_id = ? AND series_id = ?", userID, seriesID).
+		Delete(&models.ReadingProgress{}).Error
+}
+
+func (r *Repository) AddFavorite(ctx context.Context, userID, seriesID string) error {
+	fav := models.UserFavorite{
+		UserID:    userID,
+		SeriesID:  seriesID,
+		CreatedAt: time.Now(),
+	}
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&fav).Error
+}
+
+func (r *Repository) RemoveFavorite(ctx context.Context, userID, seriesID string) error {
+	return r.db.WithContext(ctx).
+		Where("user_id = ? AND series_id = ?", userID, seriesID).
+		Delete(&models.UserFavorite{}).Error
+}
+
+func (r *Repository) ListFavorites(ctx context.Context, userID string, limit, offset int) ([]models.UserFavorite, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.UserFavorite{}).Where("user_id = ?", userID)
+	var total int64
+	q.Count(&total)
+	if limit <= 0 {
+		limit = 20
+	}
+	var items []models.UserFavorite
+	err := q.Preload("Series").Order("created_at desc").Limit(limit).Offset(offset).Find(&items).Error
+	return items, total, err
+}
+
+func (r *Repository) CreateRefreshToken(ctx context.Context, userID, tokenHash string, expiresAt time.Time) (*models.AppRefreshToken, error) {
+	t := &models.AppRefreshToken{
+		ID:        uuid.New().String(),
+		UserID:    userID,
+		TokenHash: tokenHash,
+		ExpiresAt: expiresAt,
+		CreatedAt: time.Now(),
+	}
+	return t, r.db.WithContext(ctx).Create(t).Error
+}
+
+func (r *Repository) GetRefreshToken(ctx context.Context, tokenHash string) (*models.AppRefreshToken, error) {
+	var t models.AppRefreshToken
+	err := r.db.WithContext(ctx).
+		Where("token_hash = ? AND revoked_at IS NULL AND expires_at > ?", tokenHash, time.Now()).
+		First(&t).Error
+	return &t, err
+}
+
+func (r *Repository) RevokeRefreshToken(ctx context.Context, tokenHash string) error {
+	now := time.Now()
+	return r.db.WithContext(ctx).Model(&models.AppRefreshToken{}).
+		Where("token_hash = ?", tokenHash).
+		Update("revoked_at", now).Error
+}
+
+func (r *Repository) MergeGuestData(ctx context.Context, guestID, userID string) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var guestProgress []models.ReadingProgress
+		if err := tx.Where("user_id = ?", guestID).Find(&guestProgress).Error; err != nil {
+			return err
+		}
+		for _, gp := range guestProgress {
+			var count int64
+			tx.Model(&models.ReadingProgress{}).
+				Where("user_id = ? AND series_id = ?", userID, gp.SeriesID).
+				Count(&count)
+			if count == 0 {
+				if err := tx.Model(&models.ReadingProgress{}).Where("id = ?", gp.ID).
+					Update("user_id", userID).Error; err != nil {
+					return err
+				}
+			}
+		}
+		if err := tx.Where("user_id = ?", guestID).Delete(&models.ReadingProgress{}).Error; err != nil {
+			return err
+		}
+
+		var guestFavs []models.UserFavorite
+		if err := tx.Where("user_id = ?", guestID).Find(&guestFavs).Error; err != nil {
+			return err
+		}
+		for _, gf := range guestFavs {
+			fav := models.UserFavorite{UserID: userID, SeriesID: gf.SeriesID, CreatedAt: gf.CreatedAt}
+			_ = tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&fav).Error
+		}
+		if err := tx.Where("user_id = ?", guestID).Delete(&models.UserFavorite{}).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Model(&models.SearchHistory{}).Where("user_id = ?", guestID).
+			Update("user_id", userID).Error; err != nil {
+			return err
+		}
+
+		var guestFollows []models.SeriesFollow
+		if err := tx.Where("user_id = ?", guestID).Find(&guestFollows).Error; err != nil {
+			return err
+		}
+		for _, gf := range guestFollows {
+			follow := models.SeriesFollow{UserID: userID, SeriesID: gf.SeriesID, CreatedAt: gf.CreatedAt}
+			_ = tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&follow).Error
+		}
+		if err := tx.Where("user_id = ?", guestID).Delete(&models.SeriesFollow{}).Error; err != nil {
+			return err
+		}
+
+		return tx.Model(&models.AppUser{}).Where("id = ?", guestID).
+			Updates(map[string]any{"status": "merged", "updated_at": time.Now()}).Error
+	})
+}
+
+func (r *Repository) ListCommentsByChapter(ctx context.Context, chapterID string, limit, offset int, sort string) ([]models.Comment, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.Comment{}).
+		Where("chapter_id = ? AND is_deleted = false AND parent_id IS NULL", chapterID)
+	var total int64
+	q.Count(&total)
+	if limit <= 0 {
+		limit = 20
+	}
+	order := "created_at desc"
+	if sort == "oldest" {
+		order = "created_at asc"
+	}
+	var items []models.Comment
+	err := q.Preload("User", func(db *gorm.DB) *gorm.DB {
+		return db.Select("id", "nickname", "avatar_url")
+	}).Order(order).Limit(limit).Offset(offset).Find(&items).Error
+	return items, total, err
+}
+
+func (r *Repository) ListCommentReplies(ctx context.Context, parentID string) ([]models.Comment, error) {
+	var items []models.Comment
+	err := r.db.WithContext(ctx).Model(&models.Comment{}).
+		Where("parent_id = ? AND is_deleted = false", parentID).
+		Preload("User", func(db *gorm.DB) *gorm.DB {
+			return db.Select("id", "nickname", "avatar_url")
+		}).
+		Order("created_at asc").
+		Find(&items).Error
+	return items, err
+}
+
+func (r *Repository) CountCommentReactions(ctx context.Context, commentID string) (int64, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Model(&models.CommentReaction{}).
+		Where("comment_id = ?", commentID).
+		Count(&count).Error
+	return count, err
+}
+
+func (r *Repository) CreateComment(ctx context.Context, c *models.Comment) error {
+	if c.ID == "" {
+		c.ID = uuid.New().String()
+	}
+	c.CreatedAt = time.Now()
+	return r.db.WithContext(ctx).Create(c).Error
+}
+
+func (r *Repository) GetComment(ctx context.Context, id string) (*models.Comment, error) {
+	var c models.Comment
+	err := r.db.WithContext(ctx).Where("id = ? AND is_deleted = false", id).First(&c).Error
+	return &c, err
+}
+
+func (r *Repository) UpdateComment(ctx context.Context, id, userID, content string) error {
+	now := time.Now()
+	return r.db.WithContext(ctx).Model(&models.Comment{}).
+		Where("id = ? AND user_id = ? AND is_deleted = false", id, userID).
+		Updates(map[string]any{"content": content, "updated_at": now}).Error
+}
+
+func (r *Repository) DeleteComment(ctx context.Context, id, userID string) error {
+	now := time.Now()
+	return r.db.WithContext(ctx).Model(&models.Comment{}).
+		Where("id = ? AND user_id = ?", id, userID).
+		Updates(map[string]any{"is_deleted": true, "updated_at": now}).Error
+}
+
+func (r *Repository) UpsertCommentReaction(ctx context.Context, userID, commentID, reaction string) error {
+	cr := models.CommentReaction{
+		UserID:    userID,
+		CommentID: commentID,
+		Reaction:  reaction,
+		CreatedAt: time.Now(),
+	}
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "user_id"}, {Name: "comment_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"reaction", "created_at"}),
+	}).Create(&cr).Error
+}
+
+func (r *Repository) RemoveCommentReaction(ctx context.Context, userID, commentID string) error {
+	return r.db.WithContext(ctx).
+		Where("user_id = ? AND comment_id = ?", userID, commentID).
+		Delete(&models.CommentReaction{}).Error
+}
+
+func (r *Repository) UpsertSeriesRating(ctx context.Context, userID, seriesID string, rating int) error {
+	now := time.Now()
+	sr := models.SeriesRating{
+		UserID:    userID,
+		SeriesID:  seriesID,
+		Rating:    rating,
+		CreatedAt: now,
+		UpdatedAt: &now,
+	}
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "user_id"}, {Name: "series_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"rating", "updated_at"}),
+	}).Create(&sr).Error
+}
+
+func (r *Repository) GetSeriesRating(ctx context.Context, userID, seriesID string) (*models.SeriesRating, error) {
+	var sr models.SeriesRating
+	err := r.db.WithContext(ctx).Where("user_id = ? AND series_id = ?", userID, seriesID).First(&sr).Error
+	return &sr, err
+}
+
+func (r *Repository) GetSeriesAverageRating(ctx context.Context, seriesID string) (float64, int64, error) {
+	var avg float64
+	var count int64
+	err := r.db.WithContext(ctx).Model(&models.SeriesRating{}).
+		Where("series_id = ?", seriesID).
+		Select("COALESCE(AVG(rating), 0)").
+		Scan(&avg).Error
+	if err != nil {
+		return 0, 0, err
+	}
+	r.db.WithContext(ctx).Model(&models.SeriesRating{}).Where("series_id = ?", seriesID).Count(&count)
+	return avg, count, nil
+}
+
+func (r *Repository) CreateReport(ctx context.Context, report *models.Report) error {
+	if report.ID == "" {
+		report.ID = uuid.New().String()
+	}
+	report.CreatedAt = time.Now()
+	if report.Status == "" {
+		report.Status = "pending"
+	}
+	return r.db.WithContext(ctx).Create(report).Error
+}
+
+func (r *Repository) AddSearchHistory(ctx context.Context, userID, query string) error {
+	if strings.TrimSpace(query) == "" {
+		return nil
+	}
+	sh := models.SearchHistory{
+		ID:        uuid.New().String(),
+		UserID:    userID,
+		Query:     query,
+		CreatedAt: time.Now(),
+	}
+	return r.db.WithContext(ctx).Create(&sh).Error
+}
+
+func (r *Repository) ListRecentPublishedSeries(ctx context.Context, limit int) ([]models.Series, error) {
+	if limit <= 0 {
+		limit = 12
+	}
+	f := PublishedSeriesFilter{Sort: "newest", Limit: limit}
+	items, _, err := r.ListPublishedSeries(ctx, f)
+	return items, err
+}
+
+func (r *Repository) ListFeaturedSeries(ctx context.Context, limit int) ([]models.Series, error) {
+	if limit <= 0 {
+		limit = 8
+	}
+	var items []models.Series
+	err := publishedSeriesQuery(r.db.WithContext(ctx)).
+		Order("series.system_rating desc NULLS LAST, series.created_at desc").
+		Limit(limit).Find(&items).Error
+	for i := range items {
+		r.loadSeriesTaxonomy(ctx, &items[i])
+	}
+	return items, err
+}
+
+func (r *Repository) GetLatestChapterForSeries(ctx context.Context, seriesID string) (*models.Chapter, error) {
+	var ch models.Chapter
+	err := publishedChapterQuery(r.db.WithContext(ctx).Model(&models.Chapter{})).
+		Where("chapters.series_id = ?", seriesID).
+		Order("chapters.chapter_number desc").
+		First(&ch).Error
+	if err != nil {
+		return nil, err
+	}
+	return &ch, nil
+}
+
+func (r *Repository) GetPublishedSeriesByID(ctx context.Context, id string) (*models.Series, error) {
+	var s models.Series
+	err := publishedSeriesQuery(r.db.WithContext(ctx)).Where("series.id = ?", id).First(&s).Error
+	if err != nil {
+		return nil, err
+	}
+	r.loadSeriesTaxonomy(ctx, &s)
+	return &s, nil
+}
+
+func (r *Repository) IsSeriesFavorited(ctx context.Context, userID, seriesID string) (bool, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Model(&models.UserFavorite{}).
+		Where("user_id = ? AND series_id = ?", userID, seriesID).Count(&count).Error
+	return count > 0, err
+}
+
+func (r *Repository) GetReadingProgressForSeries(ctx context.Context, userID, seriesID string) (*models.ReadingProgress, error) {
+	var p models.ReadingProgress
+	err := r.db.WithContext(ctx).Where("user_id = ? AND series_id = ?", userID, seriesID).First(&p).Error
+	return &p, err
+}
+
+func (r *Repository) GetAppUserByGoogleID(ctx context.Context, googleID string) (*models.AppUser, error) {
+	var u models.AppUser
+	err := r.db.WithContext(ctx).
+		Where("google_id = ? AND status = 'active' AND is_guest = false", googleID).
+		First(&u).Error
+	return &u, err
+}
+
+func (r *Repository) GetAppUserByFacebookID(ctx context.Context, facebookID string) (*models.AppUser, error) {
+	var u models.AppUser
+	err := r.db.WithContext(ctx).
+		Where("facebook_id = ? AND status = 'active' AND is_guest = false", facebookID).
+		First(&u).Error
+	return &u, err
+}
+
+type OAuthUserInput struct {
+	Email      *string
+	Nickname   string
+	AvatarURL  string
+	GoogleID   *string
+	FacebookID *string
+	Source     string
+}
+
+func (r *Repository) CreateOrUpdateOAuthUser(ctx context.Context, input OAuthUserInput) (*models.AppUser, error) {
+	var existing *models.AppUser
+	var err error
+	if input.GoogleID != nil {
+		existing, err = r.GetAppUserByGoogleID(ctx, *input.GoogleID)
+		if err != nil && err != gorm.ErrRecordNotFound {
+			return nil, err
+		}
+	} else if input.FacebookID != nil {
+		existing, err = r.GetAppUserByFacebookID(ctx, *input.FacebookID)
+		if err != nil && err != gorm.ErrRecordNotFound {
+			return nil, err
+		}
+	}
+	if existing != nil && err == nil {
+		now := time.Now()
+		updates := map[string]any{"last_login_at": now, "updated_at": now}
+		if input.AvatarURL != "" && existing.AvatarURL == "" {
+			updates["avatar_url"] = input.AvatarURL
+		}
+		if input.Nickname != "" && existing.Nickname == "" {
+			updates["nickname"] = input.Nickname
+		}
+		if err := r.db.WithContext(ctx).Model(&models.AppUser{}).Where("id = ?", existing.ID).Updates(updates).Error; err != nil {
+			return nil, err
+		}
+		return r.GetAppUser(ctx, existing.ID)
+	}
+
+	u := &models.AppUser{
+		ID:        uuid.New().String(),
+		Nickname:  input.Nickname,
+		AvatarURL: input.AvatarURL,
+		Email:     input.Email,
+		GoogleID:  input.GoogleID,
+		FacebookID: input.FacebookID,
+		Source:    input.Source,
+		Status:    "active",
+		Language:  "vi",
+		IsGuest:   false,
+	}
+	if u.Nickname == "" {
+		if input.Email != nil {
+			u.Nickname = *input.Email
+		} else {
+			u.Nickname = "User"
+		}
+	}
+	now := time.Now()
+	u.CreatedAt = now
+	u.LastLoginAt = &now
+	if err := r.db.WithContext(ctx).Create(u).Error; err != nil {
+		return nil, err
+	}
+	return u, nil
+}
+
+func (r *Repository) FollowSeries(ctx context.Context, userID, seriesID string) error {
+	follow := models.SeriesFollow{
+		UserID:    userID,
+		SeriesID:  seriesID,
+		CreatedAt: time.Now(),
+	}
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&follow).Error
+}
+
+func (r *Repository) UnfollowSeries(ctx context.Context, userID, seriesID string) error {
+	return r.db.WithContext(ctx).
+		Where("user_id = ? AND series_id = ?", userID, seriesID).
+		Delete(&models.SeriesFollow{}).Error
+}
+
+func (r *Repository) ListFollowedSeries(ctx context.Context, userID string, limit, offset int) ([]models.SeriesFollow, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.SeriesFollow{}).Where("user_id = ?", userID)
+	var total int64
+	q.Count(&total)
+	if limit <= 0 {
+		limit = 20
+	}
+	var items []models.SeriesFollow
+	err := q.Preload("Series").Order("created_at desc").Limit(limit).Offset(offset).Find(&items).Error
+	return items, total, err
+}
+
+func (r *Repository) IsSeriesFollowed(ctx context.Context, userID, seriesID string) (bool, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Model(&models.SeriesFollow{}).
+		Where("user_id = ? AND series_id = ?", userID, seriesID).Count(&count).Error
+	return count > 0, err
+}
+
+func (r *Repository) ListCompletedSeries(ctx context.Context, userID string, limit, offset int) ([]models.ReadingProgress, int64, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	base := r.db.WithContext(ctx).Model(&models.ReadingProgress{}).
+		Joins("JOIN series ON series.id = reading_progress.series_id").
+		Where("reading_progress.user_id = ?", userID).
+		Where("series.is_deleted = false AND series.is_archived = false").
+		Where(`
+			reading_progress.percent >= 100 OR reading_progress.chapter_id = (
+				SELECT c.id FROM chapters c
+				WHERE c.series_id = reading_progress.series_id
+				  AND c.status = 'published'
+				  AND c.is_deleted = false
+				ORDER BY c.chapter_number DESC
+				LIMIT 1
+			)`)
+
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var items []models.ReadingProgress
+	err := base.Preload("Series").Preload("Chapter").
+		Order("reading_progress.updated_at desc").
+		Limit(limit).Offset(offset).
+		Find(&items).Error
+	return items, total, err
+}
+
+func (r *Repository) ListRankings(ctx context.Context, rankingType string, limit int) ([]models.Series, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	q := publishedSeriesQuery(r.db.WithContext(ctx))
+	switch rankingType {
+	case "rating":
+		q = q.Order("series.system_rating desc NULLS LAST, series.created_at desc")
+	case "new":
+		q = q.Order("series.first_chapter_published_at desc NULLS LAST, series.created_at desc")
+	default: // views — popularity proxy via reading activity
+		q = q.Order(`(
+			SELECT COUNT(*) FROM reading_progress rp WHERE rp.series_id = series.id
+		) DESC, series.created_at DESC`)
+	}
+	var items []models.Series
+	err := q.Limit(limit).Find(&items).Error
+	for i := range items {
+		r.loadSeriesTaxonomy(ctx, &items[i])
+	}
+	return items, err
+}
+
+func defaultUserSettings(userID string) *models.UserSettings {
+	return &models.UserSettings{
+		UserID:           userID,
+		NotifyNewChapter: true,
+		NotifyPromo:      true,
+		NotifySystem:     true,
+		DownloadWifiOnly: false,
+		UpdatedAt:        time.Now(),
+	}
+}
+
+func (r *Repository) GetUserSettings(ctx context.Context, userID string) (*models.UserSettings, error) {
+	var s models.UserSettings
+	err := r.db.WithContext(ctx).Where("user_id = ?", userID).First(&s).Error
+	if err == gorm.ErrRecordNotFound {
+		return defaultUserSettings(userID), nil
+	}
+	return &s, err
+}
+
+func (r *Repository) UpsertUserSettings(ctx context.Context, s *models.UserSettings) error {
+	s.UpdatedAt = time.Now()
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "user_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{
+			"notify_new_chapter", "notify_promo", "notify_system", "download_wifi_only", "updated_at",
+		}),
+	}).Create(s).Error
+}

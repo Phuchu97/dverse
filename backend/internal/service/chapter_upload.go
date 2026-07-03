@@ -9,12 +9,11 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
-	"path/filepath"
-	"strings"
 
 	"github.com/disintegration/imaging"
 	"github.com/dverse/backend/internal/storage"
 	"github.com/google/uuid"
+	_ "golang.org/x/image/webp"
 )
 
 const MaxUploadBytes = 10 << 20 // 10MB
@@ -64,10 +63,7 @@ func (s *ChapterUploadService) UploadPage(ctx context.Context, cpID, seriesID, c
 		return nil, err
 	}
 
-	ext := strings.ToLower(filepath.Ext(filename))
-	if ext == "" {
-		ext = ".jpg"
-	}
+	ext := ".jpg"
 	objectKey := fmt.Sprintf("cp/%s/series/%s/chapters/%s/page_%d_%s%s", cpID, seriesID, chapterID, pageNo, uuid.New().String()[:8], ext)
 	url, err := s.storage.Upload(ctx, objectKey, &buf, int64(buf.Len()), "image/jpeg")
 	if err != nil {

@@ -60,8 +60,11 @@ export function ContentProviderCombobox({
   const { data: results = [], isFetching } = useQuery({
     queryKey: ['content-providers', 'search', debouncedSearch],
     queryFn: async () =>
-      (await contentProvidersApi.list({ search: debouncedSearch, status: 'active' }))
-        .data,
+      (await contentProvidersApi.list({
+        search: debouncedSearch,
+        status: 'active',
+        perPage: 50,
+      })).data.items,
     enabled: open && canSearch,
   })
 

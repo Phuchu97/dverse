@@ -16,6 +16,8 @@ type BaseNavItem = {
   title: string
   badge?: string
   icon?: React.ElementType
+  /** Override route-derived permission check for this nav item. */
+  permission?: string | string[]
 }
 
 type NavLink = BaseNavItem & {

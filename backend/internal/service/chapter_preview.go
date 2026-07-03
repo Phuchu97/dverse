@@ -27,8 +27,6 @@ func BuildPreview(ch *models.Chapter, textContent string, file *models.ChapterFi
 			}
 		}
 		res.TextPreview = content
-	case "ebook", "pdf", "epub":
-		res.FileMeta = file
 	default:
 		pages := ch.Pages
 		if ch.PreviewPagesCount != nil && *ch.PreviewPagesCount > 0 && len(pages) > *ch.PreviewPagesCount {

@@ -3,6 +3,7 @@ package cms
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/dverse/backend/internal/middleware"
@@ -38,12 +39,24 @@ func (h *ChapterHandler) ListBySeries(c *gin.Context) {
 		c.JSON(http.StatusForbidden, gin.H{"message": "forbidden"})
 		return
 	}
-	items, err := h.repo.ListChaptersBySeries(c.Request.Context(), seriesID)
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	perPage, _ := strconv.Atoi(c.DefaultQuery("perPage", "20"))
+	if perPage <= 0 {
+		perPage = 20
+	}
+	if perPage > 100 {
+		perPage = 100
+	}
+	offset := 0
+	if page > 1 {
+		offset = (page - 1) * perPage
+	}
+	items, total, err := h.repo.ListChaptersBySeries(c.Request.Context(), seriesID, perPage, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, items)
+	c.JSON(http.StatusOK, gin.H{"items": items, "total": total})
 }
 
 type chapterRequest struct {
@@ -57,6 +70,7 @@ type chapterRequest struct {
 	WffDays       *int    `json:"wffDays"`
 	PreviewPages  *int    `json:"previewPagesCount"`
 	PreviewPercent *float64 `json:"previewPercent"`
+	ThumbnailURL  string  `json:"thumbnailUrl"`
 }
 
 func (h *ChapterHandler) Create(c *gin.Context) {
@@ -76,9 +90,28 @@ func (h *ChapterHandler) Create(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
+	if service.IsOneshotSeries(s) {
+		count, err := h.repo.CountChaptersBySeries(c.Request.Context(), seriesID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+			return
+		}
+		if count >= 1 {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "oneshot series can only have one chapter"})
+			return
+		}
+	}
 	format := req.Format
 	if format == "" {
-		format = "webtoon"
+		format = s.Format
+	}
+	if format == "" {
+		format = "manga"
+	}
+	format = service.NormalizeContentFormat(format)
+	if err := service.ValidateContentFormat(format); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
 	}
 	unlock := req.UnlockType
 	if unlock == "" {
@@ -98,6 +131,7 @@ func (h *ChapterHandler) Create(c *gin.Context) {
 		WffDays:           req.WffDays,
 		PreviewPagesCount: req.PreviewPages,
 		PreviewPercent:    req.PreviewPercent,
+		ThumbnailURL:      req.ThumbnailURL,
 		CreatedBy:         &cmsUserID,
 	}
 	if err := h.repo.CreateChapter(c.Request.Context(), ch); err != nil {

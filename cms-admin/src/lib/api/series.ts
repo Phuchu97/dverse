@@ -14,6 +14,8 @@ export type Series = {
   thumbnailUrl?: string
   bannerUrl?: string
   status: string
+  type: string
+  format: string
   ageRating?: string
   contentWarning?: string[]
   genreIds?: string[]

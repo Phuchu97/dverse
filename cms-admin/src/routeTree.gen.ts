@@ -49,6 +49,7 @@ import { Route as AuthenticatedChaptersChapterIdRouteImport } from './routes/_au
 import { Route as AuthenticatedContentProvidersCpIdIndexRouteImport } from './routes/_authenticated/content-providers/$cpId/index'
 import { Route as AuthenticatedSeriesSeriesIdEditRouteImport } from './routes/_authenticated/series/$seriesId/edit'
 import { Route as AuthenticatedSeriesSeriesIdChaptersIndexRouteImport } from './routes/_authenticated/series/$seriesId/chapters/index'
+import { Route as AuthenticatedSeriesSeriesIdChaptersNewRouteImport } from './routes/_authenticated/series/$seriesId/chapters/new'
 
 const ClerkRouteRoute = ClerkRouteRouteImport.update({
   id: '/clerk',
@@ -265,6 +266,12 @@ const AuthenticatedSeriesSeriesIdChaptersIndexRoute =
     path: '/series/$seriesId/chapters/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSeriesSeriesIdChaptersNewRoute =
+  AuthenticatedSeriesSeriesIdChaptersNewRouteImport.update({
+    id: '/series/$seriesId/chapters/new',
+    path: '/series/$seriesId/chapters/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -303,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/users/': typeof AuthenticatedUsersIndexRoute
   '/series/$seriesId/edit': typeof AuthenticatedSeriesSeriesIdEditRoute
   '/content-providers/$cpId/': typeof AuthenticatedContentProvidersCpIdIndexRoute
+  '/series/$seriesId/chapters/new': typeof AuthenticatedSeriesSeriesIdChaptersNewRoute
   '/series/$seriesId/chapters/': typeof AuthenticatedSeriesSeriesIdChaptersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -341,6 +349,7 @@ export interface FileRoutesByTo {
   '/users': typeof AuthenticatedUsersIndexRoute
   '/series/$seriesId/edit': typeof AuthenticatedSeriesSeriesIdEditRoute
   '/content-providers/$cpId': typeof AuthenticatedContentProvidersCpIdIndexRoute
+  '/series/$seriesId/chapters/new': typeof AuthenticatedSeriesSeriesIdChaptersNewRoute
   '/series/$seriesId/chapters': typeof AuthenticatedSeriesSeriesIdChaptersIndexRoute
 }
 export interface FileRoutesById {
@@ -384,6 +393,7 @@ export interface FileRoutesById {
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/series/$seriesId/edit': typeof AuthenticatedSeriesSeriesIdEditRoute
   '/_authenticated/content-providers/$cpId/': typeof AuthenticatedContentProvidersCpIdIndexRoute
+  '/_authenticated/series/$seriesId/chapters/new': typeof AuthenticatedSeriesSeriesIdChaptersNewRoute
   '/_authenticated/series/$seriesId/chapters/': typeof AuthenticatedSeriesSeriesIdChaptersIndexRoute
 }
 export interface FileRouteTypes {
@@ -425,6 +435,7 @@ export interface FileRouteTypes {
     | '/users/'
     | '/series/$seriesId/edit'
     | '/content-providers/$cpId/'
+    | '/series/$seriesId/chapters/new'
     | '/series/$seriesId/chapters/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/series/$seriesId/edit'
     | '/content-providers/$cpId'
+    | '/series/$seriesId/chapters/new'
     | '/series/$seriesId/chapters'
   id:
     | '__root__'
@@ -505,6 +517,7 @@ export interface FileRouteTypes {
     | '/_authenticated/users/'
     | '/_authenticated/series/$seriesId/edit'
     | '/_authenticated/content-providers/$cpId/'
+    | '/_authenticated/series/$seriesId/chapters/new'
     | '/_authenticated/series/$seriesId/chapters/'
   fileRoutesById: FileRoutesById
 }
@@ -805,6 +818,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSeriesSeriesIdChaptersIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/series/$seriesId/chapters/new': {
+      id: '/_authenticated/series/$seriesId/chapters/new'
+      path: '/series/$seriesId/chapters/new'
+      fullPath: '/series/$seriesId/chapters/new'
+      preLoaderRoute: typeof AuthenticatedSeriesSeriesIdChaptersNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -849,6 +869,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedSeriesSeriesIdEditRoute: typeof AuthenticatedSeriesSeriesIdEditRoute
   AuthenticatedContentProvidersCpIdIndexRoute: typeof AuthenticatedContentProvidersCpIdIndexRoute
+  AuthenticatedSeriesSeriesIdChaptersNewRoute: typeof AuthenticatedSeriesSeriesIdChaptersNewRoute
   AuthenticatedSeriesSeriesIdChaptersIndexRoute: typeof AuthenticatedSeriesSeriesIdChaptersIndexRoute
 }
 
@@ -872,6 +893,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSeriesSeriesIdEditRoute: AuthenticatedSeriesSeriesIdEditRoute,
   AuthenticatedContentProvidersCpIdIndexRoute:
     AuthenticatedContentProvidersCpIdIndexRoute,
+  AuthenticatedSeriesSeriesIdChaptersNewRoute:
+    AuthenticatedSeriesSeriesIdChaptersNewRoute,
   AuthenticatedSeriesSeriesIdChaptersIndexRoute:
     AuthenticatedSeriesSeriesIdChaptersIndexRoute,
 }

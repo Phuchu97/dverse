@@ -1,8 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
-import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -12,42 +8,52 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { chaptersApi, type Chapter } from '@/lib/api'
 
-type Props = { chapter: Chapter; onSaved: () => void }
+export type UnlockDraft = {
+  unlockType: string
+  coinPrice: string
+  wffDays: string
+  previewPages: string
+  previewPercent: string
+  specialTag: string
+}
 
-export function ChapterUnlockForm({ chapter, onSaved }: Props) {
-  const [unlockType, setUnlockType] = useState(chapter.unlockType || 'free')
-  const [coinPrice, setCoinPrice] = useState(String(chapter.coinPrice ?? 0))
-  const [wffDays, setWffDays] = useState(String(chapter.wffDays ?? ''))
-  const [previewPages, setPreviewPages] = useState(String(chapter.previewPagesCount ?? ''))
-  const [previewPercent, setPreviewPercent] = useState(String(chapter.previewPercent ?? ''))
-  const [specialTag, setSpecialTag] = useState(chapter.specialTag ?? '')
+type Props = {
+  draft: UnlockDraft
+  onChange: (patch: Partial<UnlockDraft>) => void
+  disabled?: boolean
+  /** Manga shows preview pages; light novel shows preview percent. */
+  contentFormat?: 'manga' | 'light_novel'
+}
 
-  const saveMutation = useMutation({
-    mutationFn: () =>
-      chaptersApi.patch(chapter.id, {
-        unlockType,
-        coinPrice: parseInt(coinPrice, 10) || 0,
-        wffDays: wffDays ? parseInt(wffDays, 10) : null,
-        previewPagesCount: previewPages ? parseInt(previewPages, 10) : null,
-        previewPercent: previewPercent ? parseFloat(previewPercent) : null,
-        specialTag: specialTag || null,
-      }),
-    onSuccess: () => {
-      toast.success('Unlock settings saved')
-      onSaved()
-    },
-  })
-
+export function ChapterUnlockForm({
+  draft,
+  onChange,
+  disabled,
+  contentFormat = 'light_novel',
+}: Props) {
+  const showPreviewPages = contentFormat === 'manga'
+  const showPreviewPercent =
+    contentFormat === 'light_novel' && draft.unlockType !== 'free'
   return (
-    <BezelCard className='max-w-md'>
-      <h4 className='mb-4 text-sm font-medium'>Unlock and preview</h4>
-      <div className='grid gap-3'>
+    <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
+      <h4 className='mb-3 text-sm font-semibold tracking-tight'>Unlock and preview</h4>
+      <div className='grid gap-3 sm:grid-cols-2'>
         <div className='grid gap-2'>
           <Label>Unlock type</Label>
-          <Select value={unlockType} onValueChange={setUnlockType}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+          <Select
+            value={draft.unlockType}
+            onValueChange={(v) =>
+              onChange({
+                unlockType: v,
+                ...(v === 'free' ? { previewPercent: '' } : {}),
+              })
+            }
+            disabled={disabled}
+          >
+            <SelectTrigger className='w-full'>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value='free'>Free</SelectItem>
               <SelectItem value='coin'>Coin</SelectItem>
@@ -58,32 +64,67 @@ export function ChapterUnlockForm({ chapter, onSaved }: Props) {
             </SelectContent>
           </Select>
         </div>
-        {unlockType === 'coin' && (
+        {draft.unlockType === 'coin' && (
           <div className='grid gap-2'>
             <Label>Coin price</Label>
-            <Input type='number' value={coinPrice} onChange={(e) => setCoinPrice(e.target.value)} />
+            <Input
+              type='number'
+              className='w-full'
+              value={draft.coinPrice}
+              disabled={disabled}
+              onChange={(e) => onChange({ coinPrice: e.target.value })}
+            />
           </div>
         )}
-        {unlockType === 'wff' && (
+        {draft.unlockType === 'wff' && (
           <div className='grid gap-2'>
             <Label>WFF days</Label>
-            <Input type='number' value={wffDays} onChange={(e) => setWffDays(e.target.value)} />
+            <Input
+              type='number'
+              className='w-full'
+              value={draft.wffDays}
+              disabled={disabled}
+              onChange={(e) => onChange({ wffDays: e.target.value })}
+            />
           </div>
         )}
-        <div className='grid gap-2 sm:grid-cols-2 sm:gap-3'>
+        {showPreviewPages && (
           <div className='grid gap-2'>
             <Label>Preview pages</Label>
-            <Input type='number' value={previewPages} onChange={(e) => setPreviewPages(e.target.value)} />
+            <Input
+              type='number'
+              className='w-full'
+              value={draft.previewPages}
+              disabled={disabled}
+              onChange={(e) => onChange({ previewPages: e.target.value })}
+            />
           </div>
+        )}
+        {showPreviewPercent && (
           <div className='grid gap-2'>
-            <Label>Preview % (LN)</Label>
-            <Input type='number' step='1' value={previewPercent} onChange={(e) => setPreviewPercent(e.target.value)} />
+            <Label>Preview %</Label>
+            <Input
+              type='number'
+              step='1'
+              min={1}
+              max={99}
+              className='w-full'
+              value={draft.previewPercent}
+              disabled={disabled}
+              onChange={(e) => onChange({ previewPercent: e.target.value })}
+            />
           </div>
-        </div>
+        )}
         <div className='grid gap-2'>
           <Label>Special tag</Label>
-          <Select value={specialTag || 'none'} onValueChange={(v) => setSpecialTag(v === 'none' ? '' : v)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+          <Select
+            value={draft.specialTag || 'none'}
+            onValueChange={(v) => onChange({ specialTag: v === 'none' ? '' : v })}
+            disabled={disabled}
+          >
+            <SelectTrigger className='w-full'>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value='none'>None</SelectItem>
               <SelectItem value='vip'>VIP</SelectItem>
@@ -93,14 +134,6 @@ export function ChapterUnlockForm({ chapter, onSaved }: Props) {
             </SelectContent>
           </Select>
         </div>
-        <Button
-          size='sm'
-          className='w-fit rounded-full'
-          onClick={() => saveMutation.mutate()}
-          disabled={saveMutation.isPending}
-        >
-          Save settings
-        </Button>
       </div>
     </BezelCard>
   )

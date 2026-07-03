@@ -1,4 +1,5 @@
 import { cmsApi } from './client'
+import type { PaginatedListResponse } from './list-response'
 
 export type ContentProvider = {
   id: string
@@ -28,8 +29,8 @@ export type CPStorageStats = {
 }
 
 export const contentProvidersApi = {
-  list: (params?: { status?: string; search?: string }) =>
-    cmsApi.get<ContentProvider[]>('/content-providers', { params }),
+  list: (params?: { status?: string; search?: string; page?: number; perPage?: number }) =>
+    cmsApi.get<PaginatedListResponse<ContentProvider>>('/content-providers', { params }),
   get: (id: string) => cmsApi.get<ContentProvider>(`/content-providers/${id}`),
   summary: (id: string) => cmsApi.get<CPSummary>(`/content-providers/${id}/summary`),
   storageStats: (id: string) =>

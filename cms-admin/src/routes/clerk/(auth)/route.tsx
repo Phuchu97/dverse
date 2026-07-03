@@ -17,8 +17,8 @@ function ClerkAuthLayout() {
           to='/'
           className='relative z-20 flex items-center text-lg font-medium'
         >
-          <Logo className='me-2' />
-          Shadcn Admin
+          <Logo className='me-2 size-8 rounded-lg' />
+          DVERSE CMS
         </Link>
 
         <ClerkFullLogo className='relative m-auto size-96' />

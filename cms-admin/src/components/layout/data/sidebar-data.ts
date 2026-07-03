@@ -1,14 +1,15 @@
 import {
+  BarChart3,
   BookOpen,
   Building2,
   FileText,
-  LayoutDashboard,
   Settings,
   Shield,
   Smartphone,
   UserCog,
   Users,
 } from 'lucide-react'
+import { Logo } from '@/assets/logo'
 import { type SidebarData } from '../types'
 
 export const sidebarData: SidebarData = {
@@ -20,7 +21,7 @@ export const sidebarData: SidebarData = {
   teams: [
     {
       name: 'DVERSE CMS',
-      logo: Building2,
+      logo: Logo,
       plan: 'Phase 1',
     },
   ],
@@ -28,7 +29,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'Content',
       items: [
-        { title: 'Dashboard', url: '/', icon: LayoutDashboard },
+        { title: 'Dashboard', url: '/', icon: BarChart3 },
         { title: 'Content Providers', url: '/content-providers', icon: Building2 },
         { title: 'Series', url: '/series', icon: BookOpen },
         { title: 'Chapters', url: '/chapters', icon: FileText },

@@ -68,7 +68,7 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
     <SidebarMenuItem>
       <SidebarMenuButton
         asChild
-        isActive={checkIsActive(href, item)}
+        isActive={checkIsActive(href, item, true)}
         tooltip={item.title}
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
@@ -174,12 +174,29 @@ function SidebarMenuCollapsedDropdown({
 }
 
 function checkIsActive(href: string, item: NavItem, mainNav = false) {
+  const getPathname = (value: string) => {
+    try {
+      return new URL(value, window.location.origin).pathname
+    } catch {
+      return value.split('?')[0]
+    }
+  }
+
+  const currentPath = getPathname(href)
+  const itemPath = getPathname(item.url)
+  const isRootItem = itemPath === '/'
+  const hasActiveChild = !!item.items?.some((subItem) => {
+    const subPath = getPathname(subItem.url)
+    return currentPath === subPath || currentPath.startsWith(`${subPath}/`)
+  })
+
   return (
-    href === item.url || // /endpint?search=param
-    href.split('?')[0] === item.url || // endpoint
-    !!item?.items?.filter((i) => i.url === href).length || // if child nav is active
+    currentPath === itemPath ||
+    (!isRootItem && currentPath.startsWith(`${itemPath}/`)) ||
+    hasActiveChild ||
     (mainNav &&
-      href.split('/')[1] !== '' &&
-      href.split('/')[1] === item?.url?.split('/')[1])
+      !isRootItem &&
+      currentPath.split('/')[1] !== '' &&
+      currentPath.split('/')[1] === itemPath.split('/')[1])
   )
 }

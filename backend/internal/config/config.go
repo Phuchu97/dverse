@@ -21,6 +21,8 @@ type Config struct {
 	MinioBucket     string
 	MinioUseSSL     bool
 	CORSOrigins     string
+	GoogleClientID  string
+	FacebookAppID   string
 }
 
 func Load() *Config {
@@ -41,7 +43,9 @@ func Load() *Config {
 		MinioSecretKey: getEnv("MINIO_SECRET_KEY", "minioadmin"),
 		MinioBucket:    getEnv("MINIO_BUCKET", "dverse"),
 		MinioUseSSL:    minioSSL,
-		CORSOrigins:    getEnv("CORS_ORIGINS", "http://localhost:5173,http://localhost"),
+		CORSOrigins:    getEnv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000,http://localhost"),
+		GoogleClientID: getEnv("GOOGLE_CLIENT_ID", ""),
+		FacebookAppID:  getEnv("FACEBOOK_APP_ID", ""),
 	}
 }
 

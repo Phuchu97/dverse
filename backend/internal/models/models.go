@@ -69,6 +69,7 @@ type AppUser struct {
 	Phone        *string    `json:"phone,omitempty"`
 	Email        *string    `json:"email,omitempty"`
 	GoogleID     *string    `json:"googleId,omitempty" gorm:"column:google_id"`
+	FacebookID   *string    `json:"facebookId,omitempty" gorm:"column:facebook_id"`
 	AppleID      *string    `json:"appleId,omitempty" gorm:"column:apple_id"`
 	Nickname     string     `json:"nickname,omitempty"`
 	AvatarURL    string     `json:"avatarUrl,omitempty" gorm:"column:avatar_url"`
@@ -81,11 +82,121 @@ type AppUser struct {
 	Country      string     `json:"country,omitempty"`
 	Language     string     `json:"language"`
 	IsGuest      bool       `json:"isGuest" gorm:"column:is_guest"`
+	LastLoginAt  *time.Time `json:"lastLoginAt,omitempty" gorm:"column:last_login_at"`
 	CreatedAt    time.Time  `json:"createdAt" gorm:"column:created_at"`
 	UpdatedAt    *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
 }
 
 func (AppUser) TableName() string { return "users" }
+
+type ReadingProgress struct {
+	ID          string    `json:"id" gorm:"type:uuid;primaryKey"`
+	UserID      string    `json:"userId" gorm:"column:user_id;type:uuid"`
+	SeriesID    string    `json:"seriesId" gorm:"column:series_id;type:uuid"`
+	ChapterID   string    `json:"chapterId" gorm:"column:chapter_id;type:uuid"`
+	PageNumber  int       `json:"pageNumber" gorm:"column:page_number"`
+	Percent     float64   `json:"percent"`
+	UpdatedAt   time.Time `json:"updatedAt" gorm:"column:updated_at"`
+	Series      *Series   `json:"series,omitempty" gorm:"foreignKey:SeriesID"`
+	Chapter     *Chapter  `json:"chapter,omitempty" gorm:"foreignKey:ChapterID"`
+}
+
+func (ReadingProgress) TableName() string { return "reading_progress" }
+
+type UserFavorite struct {
+	UserID    string    `json:"userId" gorm:"column:user_id;type:uuid;primaryKey"`
+	SeriesID  string    `json:"seriesId" gorm:"column:series_id;type:uuid;primaryKey"`
+	CreatedAt time.Time `json:"createdAt" gorm:"column:created_at"`
+	Series    *Series   `json:"series,omitempty" gorm:"foreignKey:SeriesID"`
+}
+
+func (UserFavorite) TableName() string { return "user_favorites" }
+
+type SeriesFollow struct {
+	UserID    string    `json:"userId" gorm:"column:user_id;type:uuid;primaryKey"`
+	SeriesID  string    `json:"seriesId" gorm:"column:series_id;type:uuid;primaryKey"`
+	CreatedAt time.Time `json:"createdAt" gorm:"column:created_at"`
+	Series    *Series   `json:"series,omitempty" gorm:"foreignKey:SeriesID"`
+}
+
+func (SeriesFollow) TableName() string { return "series_follows" }
+
+type UserSettings struct {
+	UserID            string    `json:"userId" gorm:"column:user_id;type:uuid;primaryKey"`
+	NotifyNewChapter  bool      `json:"notifyNewChapter" gorm:"column:notify_new_chapter"`
+	NotifyPromo       bool      `json:"notifyPromo" gorm:"column:notify_promo"`
+	NotifySystem      bool      `json:"notifySystem" gorm:"column:notify_system"`
+	DownloadWifiOnly  bool      `json:"downloadWifiOnly" gorm:"column:download_wifi_only"`
+	UpdatedAt         time.Time `json:"updatedAt" gorm:"column:updated_at"`
+}
+
+func (UserSettings) TableName() string { return "user_settings" }
+
+type AppRefreshToken struct {
+	ID        string     `json:"id" gorm:"type:uuid;primaryKey"`
+	UserID    string     `json:"userId" gorm:"column:user_id;type:uuid"`
+	TokenHash string     `json:"-" gorm:"column:token_hash"`
+	ExpiresAt time.Time  `json:"expiresAt" gorm:"column:expires_at"`
+	RevokedAt *time.Time `json:"revokedAt,omitempty" gorm:"column:revoked_at"`
+	CreatedAt time.Time  `json:"createdAt" gorm:"column:created_at"`
+}
+
+func (AppRefreshToken) TableName() string { return "app_refresh_tokens" }
+
+type SearchHistory struct {
+	ID        string    `json:"id" gorm:"type:uuid;primaryKey"`
+	UserID    string    `json:"userId" gorm:"column:user_id;type:uuid"`
+	Query     string    `json:"query"`
+	CreatedAt time.Time `json:"createdAt" gorm:"column:created_at"`
+}
+
+func (SearchHistory) TableName() string { return "search_history" }
+
+type Comment struct {
+	ID        string     `json:"id" gorm:"type:uuid;primaryKey"`
+	UserID    string     `json:"userId" gorm:"column:user_id;type:uuid"`
+	ChapterID string     `json:"chapterId" gorm:"column:chapter_id;type:uuid"`
+	ParentID  *string    `json:"parentId,omitempty" gorm:"column:parent_id;type:uuid"`
+	Content   string     `json:"content"`
+	IsDeleted bool       `json:"isDeleted" gorm:"column:is_deleted"`
+	CreatedAt time.Time  `json:"createdAt" gorm:"column:created_at"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
+	User      *AppUser   `json:"user,omitempty" gorm:"foreignKey:UserID"`
+}
+
+func (Comment) TableName() string { return "comments" }
+
+type CommentReaction struct {
+	UserID    string    `json:"userId" gorm:"column:user_id;type:uuid;primaryKey"`
+	CommentID string    `json:"commentId" gorm:"column:comment_id;type:uuid;primaryKey"`
+	Reaction  string    `json:"reaction"`
+	CreatedAt time.Time `json:"createdAt" gorm:"column:created_at"`
+}
+
+func (CommentReaction) TableName() string { return "comment_reactions" }
+
+type SeriesRating struct {
+	UserID    string     `json:"userId" gorm:"column:user_id;type:uuid;primaryKey"`
+	SeriesID  string     `json:"seriesId" gorm:"column:series_id;type:uuid;primaryKey"`
+	Rating    int        `json:"rating"`
+	CreatedAt time.Time  `json:"createdAt" gorm:"column:created_at"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
+}
+
+func (SeriesRating) TableName() string { return "series_ratings" }
+
+type Report struct {
+	ID         string    `json:"id" gorm:"type:uuid;primaryKey"`
+	UserID     string    `json:"userId" gorm:"column:user_id;type:uuid"`
+	EntityType string    `json:"entityType" gorm:"column:entity_type"`
+	EntityID   string    `json:"entityId" gorm:"column:entity_id;type:uuid"`
+	Reason     string    `json:"reason"`
+	Details    string    `json:"details,omitempty"`
+	Status     string    `json:"status"`
+	CreatedAt  time.Time `json:"createdAt" gorm:"column:created_at"`
+}
+
+func (Report) TableName() string { return "reports" }
 
 type UserBan struct {
 	ID          string     `json:"id" gorm:"type:uuid;primaryKey"`
@@ -134,6 +245,8 @@ type Series struct {
 	ThumbnailURL             string         `json:"thumbnailUrl,omitempty" gorm:"column:thumbnail_url"`
 	BannerURL                string         `json:"bannerUrl,omitempty" gorm:"column:banner_url"`
 	Status                   string         `json:"status"`
+	Type                     string         `json:"type" gorm:"column:type;default:series"`
+	Format                   string         `json:"format"`
 	AgeRating                string         `json:"ageRating,omitempty" gorm:"column:age_rating"`
 	ContentWarning           pq.StringArray `json:"contentWarning,omitempty" gorm:"column:content_warning;type:text[]"`
 	SystemRating             *float64       `json:"systemRating,omitempty" gorm:"column:system_rating"`
@@ -172,7 +285,7 @@ type Chapter struct {
 	PreviewPagesCount *int       `json:"previewPagesCount,omitempty" gorm:"column:preview_pages_count"`
 	PreviewPercent    *float64   `json:"previewPercent,omitempty" gorm:"column:preview_percent"`
 	SpecialTag        string     `json:"specialTag,omitempty" gorm:"column:special_tag"`
-	ReadingDirection  string     `json:"readingDirection,omitempty" gorm:"column:reading_direction"`
+	ThumbnailURL      string     `json:"thumbnailUrl,omitempty" gorm:"column:thumbnail_url"`
 	PublishedAt       *time.Time `json:"publishedAt,omitempty" gorm:"column:published_at"`
 	ScheduledAt       *time.Time `json:"scheduledAt,omitempty" gorm:"column:scheduled_at"`
 	IsDeleted         bool       `json:"isDeleted" gorm:"column:is_deleted"`

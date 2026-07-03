@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/sheet'
 import { chaptersApi, type Chapter } from '@/lib/api'
 import { PageReorderList } from './page-reorder-list'
-import { ChapterPreviewPanel } from './chapter-preview-panel'
+import { ChapterPreviewPanel } from './chapter-reader-content-panel'
 
 type Props = {
   chapter: Chapter | null

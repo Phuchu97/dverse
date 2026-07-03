@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -53,24 +52,21 @@ export function Roles() {
   }, [roles, matrix, dirty])
 
   const saveMutation = useMutation({
-    mutationFn: async (roleId: string) => {
-      const ids = Array.from(effectiveMatrix[roleId] ?? [])
-      return rolesApi.setPermissions(roleId, ids)
+    mutationFn: async (
+      updates: { roleId: string; permissionIds: string[] }[]
+    ) => {
+      await Promise.all(
+        updates.map(({ roleId, permissionIds }) =>
+          rolesApi.setPermissions(roleId, permissionIds)
+        )
+      )
     },
-    onSuccess: (_, roleId) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['permissions-matrix'] })
-      setDirty((d) => {
-        const next = { ...d }
-        delete next[roleId]
-        return next
-      })
+      setDirty({})
       toast.success('Permissions saved')
     },
-  })
-
-  const createRoleMutation = useMutation({
-    mutationFn: () => rolesApi.create(`Custom Role ${Date.now().toString(36)}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['roles'] }),
+    onError: () => toast.error('Could not save permissions'),
   })
 
   const toggle = (roleId: string, permId: string, checked: boolean) => {
@@ -83,6 +79,37 @@ export function Roles() {
   }
 
   const isLoading = rolesLoading || permsLoading
+  const hasChanges = useMemo(() => {
+    return Object.entries(dirty).some(([roleId, permSet]) => {
+      const original = new Set(matrix[roleId] ?? [])
+      if (permSet.size !== original.size) return true
+      for (const id of permSet) {
+        if (!original.has(id)) return true
+      }
+      return false
+    })
+  }, [dirty, matrix])
+
+  const saveAllChanges = () => {
+    const roleIds = Object.keys(dirty).filter((id) => {
+      const role = roles.find((r) => r.id === id)
+      if (role?.name === 'Super Admin') return false
+      const original = new Set(matrix[id] ?? [])
+      const current = dirty[id]
+      if (!current || current.size !== original.size) return true
+      for (const permId of current) {
+        if (!original.has(permId)) return true
+      }
+      return false
+    })
+    if (!roleIds.length) return
+    saveMutation.mutate(
+      roleIds.map((roleId) => ({
+        roleId,
+        permissionIds: Array.from(effectiveMatrix[roleId] ?? []),
+      }))
+    )
+  }
 
   return (
     <>
@@ -99,8 +126,11 @@ export function Roles() {
             <p className='text-muted-foreground'>Editable permission matrix.</p>
           </div>
           {isSuperAdmin && (
-            <Button onClick={() => createRoleMutation.mutate()}>
-              <Plus className='me-2 h-4 w-4' /> Custom Role
+            <Button
+              disabled={!hasChanges || saveMutation.isPending}
+              onClick={saveAllChanges}
+            >
+              {saveMutation.isPending ? 'Saving...' : 'Save changes'}
             </Button>
           )}
         </div>
@@ -114,12 +144,7 @@ export function Roles() {
                   <TableHead className='min-w-[200px]'>Permission</TableHead>
                   {roles.map((r) => (
                     <TableHead key={r.id} className='text-center text-xs min-w-[100px]'>
-                      <div>{r.name}</div>
-                      {dirty[r.id] && isSuperAdmin && r.name !== 'Super Admin' && (
-                        <Button size='sm' variant='link' className='h-auto p-0 text-xs' onClick={() => saveMutation.mutate(r.id)}>
-                          Save
-                        </Button>
-                      )}
+                      {r.name}
                     </TableHead>
                   ))}
                 </TableRow>
