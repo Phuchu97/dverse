@@ -1,4 +1,5 @@
 import { apiClient } from './client'
+import type { CommentTarget } from '@/lib/comment-target'
 import type {
   AppUser,
   AuthResponse,
@@ -7,6 +8,7 @@ import type {
   Comment,
   HomeResponse,
   PaginatedResponse,
+  RankingPeriod,
   RankingType,
   ReadingProgress,
   SeriesCard,
@@ -41,14 +43,36 @@ export const appApi = {
 
   home: () => apiClient.get<HomeResponse>('/app/home').then((r) => r.data),
 
-  rankings: (type: RankingType = 'views', limit = 20) =>
+  listGenres: () =>
+    apiClient.get<{ items: import('./types').Genre[] }>('/app/genres').then((r) => r.data.items),
+
+  rankings: (type: RankingType = 'views', limit = 20, offset = 0, period: RankingPeriod = 'all') =>
     apiClient
-      .get<{ type: RankingType; items: SeriesCard[]; limit: number }>('/app/rankings', {
-        params: { type, limit },
+      .get<{
+        type: RankingType
+        period?: RankingPeriod
+        items: SeriesCard[]
+        limit: number
+        offset?: number
+        total?: number
+      }>('/app/rankings', {
+        params: {
+          type,
+          limit,
+          offset: offset > 0 ? offset : undefined,
+          period: type === 'views' && period !== 'all' ? period : undefined,
+        },
       })
       .then((r) => r.data),
 
-  searchSeries: (params: { q?: string; format?: string; sort?: string; limit?: number; offset?: number }) =>
+  searchSeries: (params: {
+    q?: string
+    format?: string
+    genreId?: string
+    sort?: string
+    limit?: number
+    offset?: number
+  }) =>
     apiClient
       .get<PaginatedResponse<SeriesCard>>('/app/series', { params })
       .then((r) => r.data),
@@ -96,18 +120,43 @@ export const appApi = {
   unfollowSeries: (seriesId: string) =>
     apiClient.delete(`/app/following/${seriesId}`).then((r) => r.data),
 
-  listComments: (chapterId: string, sort: 'newest' | 'oldest' = 'newest') =>
-    apiClient
-      .get<{ items: Comment[]; total: number; sort: string }>(
-        `/app/chapters/${chapterId}/comments`,
-        { params: { sort, limit: 50 } }
+  listComments: (
+    target: CommentTarget,
+    options: {
+      sort?: 'newest' | 'oldest'
+      page?: number
+      limit?: number
+    } = {}
+  ) => {
+    const { sort = 'newest', page = 1, limit = 10 } = options
+    const params = { sort, page, limit }
+    if (target.scope === 'chapter') {
+      return apiClient
+        .get<{ items: Comment[]; total: number; limit: number; offset: number; sort: string }>(
+          `/app/chapters/${target.id}/comments`,
+          { params }
+        )
+        .then((r) => r.data)
+    }
+    return apiClient
+      .get<{ items: Comment[]; total: number; limit: number; offset: number; sort: string }>(
+        `/app/comments/series/${target.id}`,
+        { params }
       )
-      .then((r) => r.data),
+      .then((r) => r.data)
+  },
 
-  createComment: (chapterId: string, content: string, parentId?: string) =>
-    apiClient
-      .post<Comment>(`/app/chapters/${chapterId}/comments`, { content, parentId })
-      .then((r) => r.data),
+  createComment: (target: CommentTarget, content: string, parentId?: string) => {
+    const body = { content, parentId }
+    if (target.scope === 'chapter') {
+      return apiClient
+        .post<Comment>(`/app/chapters/${target.id}/comments`, body)
+        .then((r) => r.data)
+    }
+    return apiClient
+      .post<Comment>(`/app/comments/series/${target.id}`, body)
+      .then((r) => r.data)
+  },
 
   updateComment: (commentId: string, content: string) =>
     apiClient.patch(`/app/comments/${commentId}`, { content }).then((r) => r.data),

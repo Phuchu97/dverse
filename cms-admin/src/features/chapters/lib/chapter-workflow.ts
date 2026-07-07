@@ -1,3 +1,5 @@
+import i18n from '@/lib/i18n'
+
 export type ChapterStatus =
   | 'draft'
   | 'pending_review'
@@ -15,24 +17,35 @@ export type ChapterWorkflowAction =
   | 'unschedule'
   | 'unpublish'
 
-export const CHAPTER_WORKFLOW_STEPS = [
-  { key: 'draft', label: 'Draft', hint: 'Upload content and configure metadata' },
-  { key: 'pending_review', label: 'In review', hint: 'Waiting for moderator approval' },
-  { key: 'approved', label: 'Approved', hint: 'Ready to publish or schedule' },
-  { key: 'live', label: 'Live', hint: 'Visible to readers' },
+const WORKFLOW_STEP_KEYS = [
+  'draft',
+  'pending_review',
+  'approved',
+  'live',
 ] as const
 
-const STATUS_LABELS: Record<string, string> = {
-  draft: 'Draft',
-  pending_review: 'In review',
-  approved: 'Approved',
-  scheduled: 'Scheduled',
-  published: 'Published',
-  hidden: 'Hidden',
+function tw(key: string, defaultValue?: string) {
+  return (i18n.t as (k: string, o?: { defaultValue?: string }) => string)(
+    key,
+    defaultValue ? { defaultValue } : undefined
+  )
+}
+
+export function getChapterWorkflowSteps() {
+  return WORKFLOW_STEP_KEYS.map((key) => ({
+    key,
+    label: tw(`workflow:steps.${key}.label`),
+    hint: tw(`workflow:steps.${key}.hint`),
+  }))
+}
+
+/** @deprecated Use getChapterWorkflowSteps() at render time */
+export function getChapterWorkflowStepsDeprecated() {
+  return getChapterWorkflowSteps()
 }
 
 export function getChapterStatusLabel(status: string) {
-  return STATUS_LABELS[status] ?? status.replace(/_/g, ' ')
+  return tw(`workflow:status.${status}`, status.replace(/_/g, ' '))
 }
 
 export function getWorkflowStepIndex(status: string): number {
@@ -79,25 +92,31 @@ export function getAvailableActions(status: string): ChapterWorkflowAction[] {
   }
 }
 
-export const ACTION_LABELS: Record<ChapterWorkflowAction, string> = {
-  submit: 'Submit for review',
-  approve: 'Approve',
-  reject: 'Reject',
-  publish: 'Publish now',
-  schedule: 'Schedule',
-  unschedule: 'Unschedule',
-  unpublish: 'Unpublish',
+export function getActionLabel(action: ChapterWorkflowAction): string {
+  return tw(`workflow:actions.${action}`)
 }
 
-export const CHAPTER_ACTION_PERMISSIONS: Record<ChapterWorkflowAction, string> = {
-  submit: 'chapter.edit',
-  approve: 'chapter.approve',
-  reject: 'chapter.approve',
-  publish: 'chapter.publish',
-  schedule: 'chapter.schedule',
-  unschedule: 'chapter.schedule',
-  unpublish: 'chapter.publish',
+/** @deprecated Use getActionLabel() */
+export const ACTION_LABELS: Record<ChapterWorkflowAction, string> = {
+  submit: getActionLabel('submit'),
+  approve: getActionLabel('approve'),
+  reject: getActionLabel('reject'),
+  publish: getActionLabel('publish'),
+  schedule: getActionLabel('schedule'),
+  unschedule: getActionLabel('unschedule'),
+  unpublish: getActionLabel('unpublish'),
 }
+
+export const CHAPTER_ACTION_PERMISSIONS: Record<ChapterWorkflowAction, string> =
+  {
+    submit: 'chapter.edit',
+    approve: 'chapter.approve',
+    reject: 'chapter.approve',
+    publish: 'chapter.publish',
+    schedule: 'chapter.schedule',
+    unschedule: 'chapter.schedule',
+    unpublish: 'chapter.publish',
+  }
 
 export function getPermittedActions(
   status: string,

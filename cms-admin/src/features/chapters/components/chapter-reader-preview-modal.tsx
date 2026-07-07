@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Cross2Icon } from '@radix-ui/react-icons'
 import {
   Dialog,
@@ -28,6 +29,7 @@ export function ChapterReaderPreviewModal({
   textContent,
   previewPagesCount,
 }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'reader' })
   const [layoutMode, setLayoutMode] = useState<'vertical' | 'horizontal'>('vertical')
   const isText = textContent != null
 
@@ -50,7 +52,7 @@ export function ChapterReaderPreviewModal({
         <div className='flex shrink-0 items-center gap-4 border-b border-border/60 px-4 py-3 sm:px-5'>
           {readerPreviewCapped ? (
             <p className='me-auto text-[11px] uppercase tracking-wider text-muted-foreground'>
-              Paywall preview: readers see {previewPagesCount} of {pages.length} pages
+              {t('paywallPreview', { preview: previewPagesCount, total: pages.length })}
             </p>
           ) : (
             <span className='flex-1' aria-hidden='true' />
@@ -65,7 +67,7 @@ export function ChapterReaderPreviewModal({
                 variant='ghost'
                 size='icon'
                 className='h-9 w-9 rounded-full opacity-80 transition-[transform,opacity] duration-300 hover:opacity-100 active:scale-[0.98]'
-                aria-label='Close preview'
+                aria-label={t('closePreview')}
               >
                 <Cross2Icon className='h-4 w-4' />
               </Button>
@@ -77,7 +79,7 @@ export function ChapterReaderPreviewModal({
           {isText ? (
             <ScrollArea className='h-[min(78dvh,820px)] rounded-2xl bg-muted/20 ring-1 ring-foreground/[0.06]'>
               <pre className='whitespace-pre-wrap p-5 text-sm leading-relaxed'>
-                {textContent || 'No text content yet.'}
+                {textContent || t('noTextYet')}
               </pre>
             </ScrollArea>
           ) : (

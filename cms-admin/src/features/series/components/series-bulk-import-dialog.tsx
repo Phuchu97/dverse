@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { UploadIcon } from '@radix-ui/react-icons'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { ChapterUnlockForm, type UnlockDraft } from '@/features/chapters/components/chapter-unlock-form'
@@ -101,6 +102,7 @@ export function SeriesBulkImportDialog({
   onOpenChange,
   onComplete,
 }: Props) {
+  const { t } = useTranslation('series', { keyPrefix: 'bulkImport' })
   const fileRef = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<Step>('upload')
   const [fileName, setFileName] = useState('')
@@ -136,7 +138,7 @@ export function SeriesBulkImportDialog({
     setParsing(true)
     setFileName(file.name)
     setParsePercent(0)
-    setParseMessage('Starting…')
+    setParseMessage(t('starting'))
 
     try {
       const parsed = await parseSeriesBulkDocument(file, (percent, message) => {
@@ -144,13 +146,13 @@ export function SeriesBulkImportDialog({
         setParseMessage(message)
       })
 
-      if (!parsed.length) throw new Error('No chapters detected in this file')
+      if (!parsed.length) throw new Error(t('noChapters'))
 
       setChapters(parsed)
       setStep('review')
-      toast.success(`Found ${parsed.length} chapters`)
+      toast.success(t('found', { count: parsed.length }))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not parse file')
+      toast.error(error instanceof Error ? error.message : t('parseFailed'))
       setFileName('')
     } finally {
       setParsing(false)
@@ -161,7 +163,7 @@ export function SeriesBulkImportDialog({
     mutationFn: async () => {
       setStep('importing')
       setImportPercent(0)
-      setImportMessage('Preparing…')
+      setImportMessage(t('preparing'))
 
       const result = await bulkImportChapters(
         seriesId,
@@ -179,10 +181,19 @@ export function SeriesBulkImportDialog({
           setImportPercent(phaseOffset + within)
           setImportMessage(
             progress.phase === 'creating'
-              ? `Creating chapter ${progress.current} of ${progress.total}`
+              ? t('creatingChapter', {
+                  current: progress.current,
+                  total: progress.total,
+                })
               : progress.phase === 'uploading_text'
-                ? `Saving text ${progress.current} of ${progress.total}`
-                : `Submitting for review ${progress.current} of ${progress.total}`
+                ? t('savingText', {
+                    current: progress.current,
+                    total: progress.total,
+                  })
+                : t('submittingReview', {
+                    current: progress.current,
+                    total: progress.total,
+                  })
           )
         }
       )
@@ -195,15 +206,18 @@ export function SeriesBulkImportDialog({
       setStep('done')
       onComplete?.()
       if (result.failed === 0) {
-        toast.success(`Imported ${result.created} chapters and submitted for review`)
+        toast.success(t('importedSuccess', { created: result.created }))
       } else {
         toast.warning(
-          `Imported ${result.created} chapters, ${result.failed} failed`
+          t('importedPartial', {
+            created: result.created,
+            failed: result.failed,
+          })
         )
       }
     },
     onError: () => {
-      toast.error('Import failed')
+      toast.error(t('importFailed'))
       setStep('review')
     },
   })
@@ -222,10 +236,9 @@ export function SeriesBulkImportDialog({
         showCloseButton={step !== 'importing'}
       >
         <DialogHeader className='text-start'>
-          <DialogTitle className='tracking-tight'>Import chapters from file</DialogTitle>
+          <DialogTitle className='tracking-tight'>{t('title')}</DialogTitle>
           <DialogDescription className='max-w-prose leading-relaxed'>
-            Upload an EPUB or PDF to split into chapters. Unlock and preview settings
-            apply to every imported chapter.
+            {t('description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -245,11 +258,9 @@ export function SeriesBulkImportDialog({
             >
               <UploadIcon className='mx-auto mb-2 h-8 w-8 text-muted-foreground' />
               <p className='text-sm font-medium'>
-                {parsing ? 'Parsing document…' : 'Drop EPUB / PDF or click to browse'}
+                {parsing ? t('parsing') : t('dropHint')}
               </p>
-              <p className='mt-1 text-xs text-muted-foreground'>
-                Chapters are detected from the table of contents or heading patterns
-              </p>
+              <p className='mt-1 text-xs text-muted-foreground'>{t('tocHint')}</p>
             </div>
             <input
               ref={fileRef}
@@ -278,14 +289,17 @@ export function SeriesBulkImportDialog({
                 <p className='text-sm text-muted-foreground'>
                   <span className='font-medium text-foreground'>{fileName}</span>
                   {' · '}
-                  {selectedCount} of {chapters.length} chapters selected
+                  {t('selectedCount', {
+                    selected: selectedCount,
+                    total: chapters.length,
+                  })}
                 </p>
                 <label className='flex items-center gap-2 text-xs'>
                   <Checkbox
                     checked={allSelected}
                     onCheckedChange={(v) => toggleAll(v === true)}
                   />
-                  Select all
+                  {t('selectAll')}
                 </label>
               </div>
               <ScrollArea className='h-44 rounded-xl border border-foreground/10 bg-muted/20'>
@@ -311,7 +325,7 @@ export function SeriesBulkImportDialog({
                       <div className='min-w-0 flex-1'>
                         <p className='truncate font-medium'>{ch.title}</p>
                         <p className='font-mono text-xs tabular-nums text-muted-foreground'>
-                          {ch.content.length.toLocaleString()} chars
+                          {t('chars', { count: ch.content.length.toLocaleString() })}
                         </p>
                       </div>
                     </li>
@@ -334,18 +348,17 @@ export function SeriesBulkImportDialog({
           <BezelCard padding='sm' innerClassName='space-y-5 p-6 text-center'>
             <ProgressRing percent={importPercent} />
             <ProgressBar percent={importPercent} label={importMessage} />
-            <p className='text-sm text-muted-foreground'>
-              Do not close this window until import finishes.
-            </p>
+            <p className='text-sm text-muted-foreground'>{t('doNotClose')}</p>
           </BezelCard>
         )}
 
         {step === 'done' && (
           <BezelCard padding='sm' innerClassName='space-y-2 p-6 text-center'>
-            <p className='text-lg font-semibold tracking-tight'>Import complete</p>
+            <p className='text-lg font-semibold tracking-tight'>{t('complete')}</p>
             <p className='font-mono text-sm tabular-nums text-muted-foreground'>
-              {importResult.created} created
-              {importResult.failed > 0 && ` · ${importResult.failed} failed`}
+              {t('created', { count: importResult.created })}
+              {importResult.failed > 0 &&
+                ` · ${t('failed', { count: importResult.failed })}`}
             </p>
           </BezelCard>
         )}
@@ -359,7 +372,7 @@ export function SeriesBulkImportDialog({
                 reset()
               }}
             >
-              Choose another file
+              {t('chooseAnother')}
             </Button>
           )}
           <div className='flex gap-2 sm:ms-auto'>
@@ -369,7 +382,7 @@ export function SeriesBulkImportDialog({
                 disabled={selectedCount === 0 || importMutation.isPending}
                 onClick={() => importMutation.mutate()}
               >
-                Import {selectedCount} chapters
+                {t('importCount', { count: selectedCount })}
               </Button>
             )}
             {step === 'done' && (
@@ -377,7 +390,7 @@ export function SeriesBulkImportDialog({
                 className='rounded-full'
                 onClick={() => handleOpenChange(false)}
               >
-                Close
+                {t('close')}
               </Button>
             )}
           </div>

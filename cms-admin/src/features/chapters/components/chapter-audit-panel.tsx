@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { format, isValid } from 'date-fns'
+import { useTranslation } from 'react-i18next'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { chaptersApi } from '@/lib/api'
 
@@ -13,6 +14,8 @@ function formatAuditDate(value: string | undefined) {
 }
 
 export function ChapterAuditPanel({ chapterId }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'audit' })
+
   const { data: logs = [], isLoading, isError } = useQuery({
     queryKey: ['chapter-audit', chapterId],
     queryFn: async () => (await chaptersApi.auditLogs(chapterId)).data,
@@ -21,15 +24,13 @@ export function ChapterAuditPanel({ chapterId }: Props) {
 
   return (
     <BezelCard>
-      <h3 className='mb-4 text-sm font-medium'>Change history</h3>
+      <h3 className='mb-4 text-sm font-medium'>{t('title')}</h3>
       {isLoading ? (
-        <p className='text-sm text-muted-foreground'>Loading audit trail...</p>
+        <p className='text-sm text-muted-foreground'>{t('loading')}</p>
       ) : isError ? (
-        <p className='text-sm text-muted-foreground'>Audit history is unavailable.</p>
+        <p className='text-sm text-muted-foreground'>{t('unavailable')}</p>
       ) : logs.length === 0 ? (
-        <p className='text-sm text-muted-foreground'>
-          No recorded changes yet. Edits and lifecycle actions will appear here.
-        </p>
+        <p className='text-sm text-muted-foreground'>{t('empty')}</p>
       ) : (
         <ul className='divide-y divide-border/60'>
           {logs.map((log) => (

@@ -75,16 +75,47 @@ func (h *Handler) GetSeries(c *gin.Context) {
 	}
 
 	avgRating, ratingCount, _ := h.repo.GetSeriesAverageRating(ctx, s.ID)
+	viewCounts, _ := h.repo.BatchCountSeriesViews(ctx, []string{s.ID})
+	favCounts, _ := h.repo.BatchCountSeriesFavorites(ctx, []string{s.ID})
+	followCounts, _ := h.repo.BatchCountSeriesFollows(ctx, []string{s.ID})
 
 	resp := seriesCardFromModel(*s)
 	resp["synopsisVn"] = s.SynopsisVN
 	resp["synopsisEn"] = s.SynopsisEN
 	resp["bannerUrl"] = s.BannerURL
 	resp["ageRating"] = s.AgeRating
+	resp["artist"] = s.Artist
+	resp["titleEn"] = s.TitleEN
+	resp["createdAt"] = s.CreatedAt
+	if s.UpdatedAt != nil {
+		resp["updatedAt"] = *s.UpdatedAt
+	}
 	resp["commentEnabled"] = s.CommentEnabled
 	resp["chapters"] = chapterItems
 	resp["averageRating"] = avgRating
 	resp["ratingCount"] = ratingCount
+	if viewCounts != nil {
+		resp["viewCount"] = viewCounts[s.ID]
+	}
+	if favCounts != nil {
+		resp["favoriteCount"] = favCounts[s.ID]
+	}
+	if followCounts != nil {
+		resp["followCount"] = followCounts[s.ID]
+	}
+	if len(s.GenreIDs) > 0 {
+		genres, err := h.repo.GetGenresByIDs(ctx, s.GenreIDs)
+		if err == nil {
+			genreItems := make([]gin.H, 0, len(genres))
+			for _, g := range genres {
+				genreItems = append(genreItems, gin.H{"id": g.ID, "name": g.Name})
+			}
+			resp["genres"] = genreItems
+		}
+	}
+	if cp, err := h.repo.GetContentProvider(ctx, s.ContentProviderID); err == nil {
+		resp["contentProviderName"] = cp.Name
+	}
 
 	userID := middleware.GetAppUserID(c)
 	if userID != "" {

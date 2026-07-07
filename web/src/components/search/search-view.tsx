@@ -1,13 +1,19 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { Clock, Search, X } from 'lucide-react'
+import { Clock, Search, SearchX, X } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
 import { SeriesCardTile } from '@/components/series/series-card'
+import { SeriesGridSkeleton } from '@/components/ui/skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import { PageTransition } from '@/lib/gsap/PageTransition'
+import { CONTENT_SHELL } from '@/lib/layout'
+import { PAGE_SEARCH_INPUT_ID } from '@/lib/search'
+import { useHydrated } from '@/lib/hooks/use-hydrated'
+import { cn } from '@/lib/utils'
 
 const HISTORY_KEY = 'dverse-search-history'
 const MAX_HISTORY = 10
@@ -27,23 +33,44 @@ function saveHistory(q: string) {
   localStorage.setItem(HISTORY_KEY, JSON.stringify([q, ...prev].slice(0, MAX_HISTORY)))
 }
 
-export function SearchView({ initialQuery = '' }: { initialQuery?: string }) {
+export function SearchView({
+  initialQuery = '',
+  initialFormat = '',
+  initialGenreId = '',
+}: {
+  initialQuery?: string
+  initialFormat?: string
+  initialGenreId?: string
+}) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const hydrated = useHydrated()
   const [q, setQ] = useState(initialQuery)
   const [debounced, setDebounced] = useState(initialQuery)
-  const [history, setHistory] = useState<string[]>([])
+  const [format] = useState(initialFormat)
+  const genreId = searchParams.get('genreId') ?? initialGenreId
+  const [historyState, setHistory] = useState<string[]>(loadHistory)
+  const history = hydrated ? historyState : []
 
-  useEffect(() => {
-    setHistory(loadHistory())
-  }, [])
+  const { data: genres = [] } = useQuery({
+    queryKey: ['genres'],
+    queryFn: () => appApi.listGenres(),
+    staleTime: 5 * 60 * 1000,
+  })
+  const genreName = genres.find((g) => g.id === genreId)?.name
 
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebounced(q)
-      const url = q ? `/tim-kiem?q=${encodeURIComponent(q)}` : '/tim-kiem'
-      if (searchParams.get('q') !== q) {
-        router.replace(url, { scroll: false })
+      const params = new URLSearchParams()
+      if (q) params.set('q', q)
+      if (genreId) params.set('genreId', genreId)
+      if (format) params.set('format', format)
+      const next = params.toString()
+      const nextUrl = next ? `/tim-kiem?${next}` : '/tim-kiem'
+      const current = searchParams.toString()
+      if (current !== next) {
+        router.replace(nextUrl, { scroll: false })
       }
       if (q.trim()) {
         saveHistory(q.trim())
@@ -51,12 +78,22 @@ export function SearchView({ initialQuery = '' }: { initialQuery?: string }) {
       }
     }, 300)
     return () => clearTimeout(timer)
-  }, [q, router, searchParams])
+  }, [q, router, searchParams, genreId, format])
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['search', debounced],
-    queryFn: () => appApi.searchSeries({ q: debounced, limit: 24 }),
-    enabled: debounced.length > 0,
+  const browsing = Boolean(format || genreId)
+  const hasQuery = debounced.length > 0
+
+  const { data, isLoading, isError, refetch, isRefetching } = useQuery({
+    queryKey: ['search', debounced, format, genreId],
+    queryFn: () =>
+      appApi.searchSeries({
+        q: debounced || undefined,
+        format: format || undefined,
+        genreId: genreId || undefined,
+        sort: browsing && !debounced ? 'newest' : undefined,
+        limit: 24,
+      }),
+    enabled: hasQuery || browsing,
   })
 
   const clearHistory = () => {
@@ -65,16 +102,20 @@ export function SearchView({ initialQuery = '' }: { initialQuery?: string }) {
   }
 
   return (
-    <PageTransition className="mx-auto w-full max-w-6xl px-4 py-6">
+    <PageTransition className={cn(CONTENT_SHELL, 'py-6')}>
       <div className="relative mb-6">
-        <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <Search
+          className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+          strokeWidth={1.5}
+        />
         <input
+          id={PAGE_SEARCH_INPUT_ID}
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Tìm truyện, tác giả..."
-          className="w-full rounded-xl border border-border bg-card/78 py-3 pl-11 pr-4 text-sm outline-none ring-accent focus:ring-1"
-          autoFocus
+          aria-label="Tìm truyện, tác giả"
+          className="w-full rounded-xl border border-border bg-card/78 py-3 pl-11 pr-4 text-sm outline-none transition-shadow duration-300 focus:ring-2 focus:ring-accent/50"
         />
       </div>
 
@@ -82,52 +123,99 @@ export function SearchView({ initialQuery = '' }: { initialQuery?: string }) {
         <div className="mb-6">
           <div className="mb-2 flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-sm text-muted">
-              <Clock className="h-3.5 w-3.5" /> Tìm kiếm gần đây
+              <Clock className="h-3.5 w-3.5" strokeWidth={1.5} /> Tìm kiếm gần đây
             </span>
-            <button type="button" onClick={clearHistory} className="text-xs text-muted hover:text-accent">
-              Xóa
+            <button
+              type="button"
+              onClick={clearHistory}
+              className="text-xs text-muted transition-colors hover:text-accent"
+            >
+              Xóa tất cả
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
             {history.map((h) => (
-              <button
+              <span
                 key={h}
-                type="button"
-                onClick={() => setQ(h)}
-                className="flex items-center gap-1 rounded-full bg-card px-3 py-1 text-xs ring-1 ring-border hover:ring-accent/40"
+                className="group inline-flex items-center gap-1 rounded-full bg-card py-1 pl-3 pr-1.5 text-xs ring-1 ring-border transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:ring-accent/40"
               >
-                {h}
-                <X
-                  className="h-3 w-3 text-muted"
-                  onClick={(e) => {
-                    e.stopPropagation()
+                <button
+                  type="button"
+                  onClick={() => setQ(h)}
+                  className="transition-colors group-hover:text-accent"
+                >
+                  {h}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Xóa "${h}" khỏi lịch sử`}
+                  onClick={() => {
                     const next = history.filter((x) => x !== h)
                     localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
                     setHistory(next)
                   }}
-                />
-              </button>
+                  className="flex h-5 w-5 items-center justify-center rounded-full text-muted transition-all duration-200 hover:bg-foreground/[0.06] hover:text-foreground active:scale-90"
+                >
+                  <X className="h-3 w-3" strokeWidth={1.5} />
+                </button>
+              </span>
             ))}
           </div>
         </div>
       )}
 
-      {!debounced && history.length === 0 && (
-        <p className="text-center text-sm text-muted">Nhập từ khóa để tìm kiếm</p>
+      {!hasQuery && !browsing && history.length === 0 && (
+        <EmptyState
+          icon={Search}
+          title="Tìm truyện yêu thích"
+          description="Nhập tên truyện hoặc tác giả, hoặc chọn thể loại trên menu."
+          action={{ label: 'Xem bảng xếp hạng', href: '/bang-xep-hang' }}
+        />
       )}
 
-      {isLoading && debounced && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="aspect-[3/4] animate-pulse rounded-lg bg-card" />
-          ))}
-        </div>
+      {format && !hasQuery && (
+        <p className="mb-4 text-sm text-muted">
+          Đang duyệt định dạng{' '}
+          <span className="font-medium text-foreground">{format.replace(/_/g, ' ')}</span>
+        </p>
       )}
 
-      {data && (
+      {genreId && !hasQuery && (
+        <p className="mb-4 text-sm text-muted">
+          Đang duyệt thể loại{' '}
+          <span className="font-medium text-foreground">{genreName ?? '...'}</span>
+        </p>
+      )}
+
+      {isLoading && (hasQuery || browsing) && <SeriesGridSkeleton count={8} />}
+
+      {isError && (
+        <ErrorState
+          title="Không tìm kiếm được"
+          onRetry={() => refetch()}
+          retrying={isRefetching}
+        />
+      )}
+
+      {data && data.items.length === 0 && (
+        <EmptyState
+          icon={SearchX}
+          title={
+            hasQuery
+              ? `Không có kết quả cho "${debounced}"`
+              : genreName
+                ? `Chưa có truyện thể loại "${genreName}"`
+                : 'Không có kết quả'
+          }
+          description="Thử từ khóa khác, chọn thể loại khác, hoặc xem bảng xếp hạng."
+          action={{ label: 'Xem bảng xếp hạng', href: '/bang-xep-hang' }}
+        />
+      )}
+
+      {data && data.items.length > 0 && (
         <>
-          <p className="mb-4 text-sm text-muted">{data.total} kết quả</p>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <p className="mb-4 font-mono text-sm tabular-nums text-muted">{data.total} kết quả</p>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
             {data.items.map((item) => (
               <SeriesCardTile key={item.id} series={item} />
             ))}

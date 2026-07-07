@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-label="DVERSE">
+  <rect width="512" height="512" rx="96" fill="#40c4d4"/>
+  <g transform="translate(256 188) rotate(10)">
+    <path
+      fill="#ffffff"
+      fill-rule="evenodd"
+      clip-rule="evenodd"
+      d="M-86 -98C-58 -112 18 -118 72 -72C108 -40 98 28 52 72C8 112 -62 112 -92 58C-112 18 -108 -58 -86 -98ZM-24 44L2 -48L24 -48L50 44L26 44L12 2L-2 44H-24Z"
+    />
+  </g>
+  <text
+    x="256"
+    y="420"
+    text-anchor="middle"
+    fill="#ffffff"
+    font-family="Geist, ui-sans-serif, system-ui, sans-serif"
+    font-size="56"
+    font-weight="700"
+    letter-spacing="0.26em"
+  >
+    DVERSE
+  </text>
+</svg>

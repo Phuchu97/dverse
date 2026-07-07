@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Download, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
@@ -28,6 +29,8 @@ import { usePermission } from '@/hooks/usePermission'
 import { CPFormDialog } from './components/cp-form-dialog'
 
 export function ContentProviders() {
+  const { t } = useTranslation('contentProviders')
+  const { t: tc } = useTranslation('common')
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const queryClient = useQueryClient()
   const canCreate = usePermission('cp_management.create')
@@ -65,7 +68,7 @@ export function ContentProviders() {
       a.click()
       URL.revokeObjectURL(url)
     },
-    onSuccess: () => toast.success('Export started'),
+    onSuccess: () => toast.success(t('exportStarted')),
   })
 
   return (
@@ -79,23 +82,23 @@ export function ContentProviders() {
       <Main ref={containerRef} className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>Content Providers</h2>
-            <p className='text-muted-foreground'>Manage publishers and partners.</p>
+            <h2 className='text-2xl font-bold tracking-tight'>{t('title')}</h2>
+            <p className='text-muted-foreground'>{t('description')}</p>
           </div>
           <div className='flex gap-2'>
             <Button variant='outline' onClick={() => exportMutation.mutate()}>
-              <Download className='me-2 h-4 w-4' /> Export
+              <Download className='me-2 h-4 w-4' /> {tc('export')}
             </Button>
             {canCreate && (
               <Button onClick={() => { setEditing(null); setDialogOpen(true) }}>
-                <Plus className='me-2 h-4 w-4' /> Add CP
+                <Plus className='me-2 h-4 w-4' /> {t('addCp')}
               </Button>
             )}
           </div>
         </div>
         <div className='flex gap-2'>
-          <Input placeholder='Search...' value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} className='max-w-xs' />
-          <Input placeholder='Status filter' value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }} className='max-w-[140px]' />
+          <Input placeholder={tc('searchPlaceholder')} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} className='max-w-xs' />
+          <Input placeholder={tc('statusFilter')} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }} className='max-w-[140px]' />
         </div>
         {isLoading ? (
           <Skeleton className='h-[400px] w-full' />
@@ -105,11 +108,11 @@ export function ContentProviders() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead className='text-end'>Actions</TableHead>
+                  <TableHead>{t('columns.name')}</TableHead>
+                  <TableHead>{t('columns.contact')}</TableHead>
+                  <TableHead>{t('columns.status')}</TableHead>
+                  <TableHead>{t('columns.created')}</TableHead>
+                  <TableHead className='text-end'>{tc('actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -130,7 +133,7 @@ export function ContentProviders() {
                     <TableCell className='text-end'>
                       {canEdit && (
                         <Button variant='ghost' size='sm' onClick={() => { setEditing(cp); setDialogOpen(true) }}>
-                          Edit
+                          {tc('edit')}
                         </Button>
                       )}
                     </TableCell>
@@ -143,7 +146,7 @@ export function ContentProviders() {
             page={page}
             pageSize={pageSize}
             total={total}
-            label='providers'
+            label={t('paginationLabel')}
             onPageChange={setPage}
           />
           </div>

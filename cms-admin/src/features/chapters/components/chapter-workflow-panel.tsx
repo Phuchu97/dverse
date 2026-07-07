@@ -1,12 +1,13 @@
 import { StatusPill } from '@/components/cms/status-pill'
 import { Button } from '@/components/ui/button'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/stores/auth-store'
 import { cn } from '@/lib/utils'
 import type { Chapter } from '@/lib/api'
 import {
-  ACTION_LABELS,
-  CHAPTER_WORKFLOW_STEPS,
   formatChapterDate,
+  getActionLabel,
+  getChapterWorkflowSteps,
   getPermittedActions,
   getWorkflowStepIndex,
   type ChapterWorkflowAction,
@@ -35,7 +36,11 @@ export function ChapterWorkflowPanel({
   savePending,
   onSave,
 }: Props) {
+  const { t: tc } = useTranslation('common')
+  const { t } = useTranslation('chapters', { keyPrefix: 'detail.workflowPanel' })
+  const { t: tw } = useTranslation('workflow', { keyPrefix: 'steps' })
   const permissions = useAuthStore((s) => s.auth.user?.permissions ?? [])
+  const workflowSteps = getChapterWorkflowSteps()
   const currentStep = getWorkflowStepIndex(chapter.status)
   const actions = getPermittedActions(chapter.status, permissions)
 
@@ -56,18 +61,18 @@ export function ChapterWorkflowPanel({
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div>
           <p className='mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground'>
-            Publication pipeline
+            {t('eyebrow')}
           </p>
           <div className='flex flex-wrap items-center gap-2'>
             <StatusPill status={chapter.status} />
             {chapter.status === 'scheduled' && chapter.scheduledAt && (
               <span className='text-xs text-muted-foreground'>
-                Goes live {formatChapterDate(chapter.scheduledAt)}
+                {t('goesLive', { date: formatChapterDate(chapter.scheduledAt) })}
               </span>
             )}
             {chapter.publishedAt && chapter.status === 'published' && (
               <span className='text-xs text-muted-foreground'>
-                Published {formatChapterDate(chapter.publishedAt)}
+                {t('publishedAt', { date: formatChapterDate(chapter.publishedAt) })}
               </span>
             )}
           </div>
@@ -81,7 +86,7 @@ export function ChapterWorkflowPanel({
               disabled={saveDisabled || savePending || loading}
               onClick={onSave}
             >
-              {savePending ? 'Saving...' : 'Save changes'}
+              {savePending ? tc('saving') : tc('saveChanges')}
             </Button>
           )}
           {actions.map((action) => (
@@ -99,14 +104,14 @@ export function ChapterWorkflowPanel({
               disabled={loading}
               onClick={() => handleAction(action)}
             >
-              {ACTION_LABELS[action]}
+              {getActionLabel(action)}
             </Button>
           ))}
         </div>
       </div>
 
       <ol className='grid gap-3 sm:grid-cols-4'>
-        {CHAPTER_WORKFLOW_STEPS.map((step, index) => {
+        {workflowSteps.map((step, index) => {
           const isComplete = index < currentStep
           const isCurrent = index === currentStep
           const isScheduledBranch =
@@ -136,7 +141,7 @@ export function ChapterWorkflowPanel({
                 <span className='text-sm font-medium'>{step.label}</span>
               </div>
               <p className='text-xs leading-relaxed text-muted-foreground'>
-                {isScheduledBranch ? 'Queued for automatic publish' : step.hint}
+                {isScheduledBranch ? tw('scheduledBranch') : step.hint}
               </p>
             </li>
           )

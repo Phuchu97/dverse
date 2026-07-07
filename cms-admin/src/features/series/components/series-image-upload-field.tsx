@@ -1,5 +1,6 @@
 import { ImageIcon, UploadIcon } from '@radix-ui/react-icons'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { Button } from '@/components/ui/button'
@@ -41,6 +42,7 @@ export function SeriesImageUploadField({
   compact = false,
   fill = false,
 }: Props) {
+  const { t } = useTranslation('series', { keyPrefix: 'imageUpload' })
   const [uploading, setUploading] = useState(false)
   const inputId = `upload-${aspect}-${label.toLowerCase().replace(/\s+/g, '-')}`
 
@@ -59,7 +61,7 @@ export function SeriesImageUploadField({
       const res = await uploadsApi.upload(file)
       onChange(res.data.url)
     } catch {
-      toast.error(`Could not upload ${label.toLowerCase()}`)
+      toast.error(t('uploadFailed', { label: label.toLowerCase() }))
     } finally {
       setUploading(false)
     }
@@ -123,7 +125,7 @@ export function SeriesImageUploadField({
         onClick={openFilePicker}
       >
         <UploadIcon className='me-2 h-3.5 w-3.5' />
-        {uploading ? 'Uploading...' : value ? 'Replace image' : 'Upload image'}
+        {uploading ? t('uploading') : value ? t('replace') : t('upload')}
       </Button>
     </>
   )
@@ -135,7 +137,12 @@ export function SeriesImageUploadField({
           {label}
           {required && <RequiredMark />}
         </p>
-        <p className={cn('text-muted-foreground', compact ? 'text-[11px] leading-snug' : 'text-xs')}>
+        <p
+          className={cn(
+            'text-muted-foreground',
+            compact ? 'text-[11px] leading-snug' : 'text-xs'
+          )}
+        >
           {description}
         </p>
       </div>

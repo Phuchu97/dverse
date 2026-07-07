@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -19,12 +20,20 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { rolesApi } from '@/lib/api'
+import { useRoleLabel } from '@/hooks/use-role-label'
+import {
+  usePermissionLabel,
+  usePermissionModuleLabel,
+} from '@/hooks/use-permission-label'
 import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
 import { useAuthStore } from '@/stores/auth-store'
+import { groupPermissionsByModule } from './lib/group-permissions'
 
 export function Roles() {
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const queryClient = useQueryClient()
+  const { t } = useTranslation('roles')
+  const { t: tc } = useTranslation('common')
   const isSuperAdmin = useAuthStore((s) => s.auth.user?.role === 'Super Admin')
   const [dirty, setDirty] = useState<Record<string, Set<string>>>({})
 
@@ -64,9 +73,9 @@ export function Roles() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['permissions-matrix'] })
       setDirty({})
-      toast.success('Permissions saved')
+      toast.success(t('saveSuccess'))
     },
-    onError: () => toast.error('Could not save permissions'),
+    onError: () => toast.error(t('saveError')),
   })
 
   const toggle = (roleId: string, permId: string, checked: boolean) => {
@@ -79,6 +88,11 @@ export function Roles() {
   }
 
   const isLoading = rolesLoading || permsLoading
+  const permissionGroups = useMemo(
+    () => groupPermissionsByModule(permissions),
+    [permissions]
+  )
+  const roleCount = roles.length
   const hasChanges = useMemo(() => {
     return Object.entries(dirty).some(([roleId, permSet]) => {
       const original = new Set(matrix[roleId] ?? [])
@@ -122,15 +136,15 @@ export function Roles() {
       <Main ref={containerRef} className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div className='flex justify-between items-end'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>Roles & Permissions</h2>
-            <p className='text-muted-foreground'>Editable permission matrix.</p>
+            <h2 className='text-2xl font-bold tracking-tight'>{t('title')}</h2>
+            <p className='text-muted-foreground'>{t('description')}</p>
           </div>
           {isSuperAdmin && (
             <Button
               disabled={!hasChanges || saveMutation.isPending}
               onClick={saveAllChanges}
             >
-              {saveMutation.isPending ? 'Saving...' : 'Save changes'}
+              {saveMutation.isPending ? tc('saving') : tc('saveChanges')}
             </Button>
           )}
         </div>
@@ -141,31 +155,51 @@ export function Roles() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className='min-w-[200px]'>Permission</TableHead>
+                  <TableHead className='min-w-[200px]'>{tc('permission')}</TableHead>
                   {roles.map((r) => (
                     <TableHead key={r.id} className='text-center text-xs min-w-[100px]'>
-                      {r.name}
+                      <RoleColumnLabel name={r.name} />
                     </TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {permissions.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell className='font-mono text-xs'>{p.code}</TableCell>
-                    {roles.map((r) => {
-                      const checked = r.name === 'Super Admin' || effectiveMatrix[r.id]?.has(p.id)
-                      return (
-                        <TableCell key={r.id} className='text-center'>
-                          <Checkbox
-                            disabled={!isSuperAdmin || r.name === 'Super Admin'}
-                            checked={checked}
-                            onCheckedChange={(v) => toggle(r.id, p.id, !!v)}
-                          />
+                {permissionGroups.map((group) => (
+                  <Fragment key={group.module}>
+                    <TableRow className='bg-muted/30 hover:bg-muted/30'>
+                      <TableCell
+                        colSpan={roleCount + 1}
+                        className='py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'
+                      >
+                        <ModuleGroupLabel module={group.module} />
+                      </TableCell>
+                    </TableRow>
+                    {group.items.map((p) => (
+                      <TableRow key={p.id}>
+                        <TableCell className='min-w-[240px]'>
+                          <PermissionRowLabel code={p.code} />
                         </TableCell>
-                      )
-                    })}
-                  </TableRow>
+                        {roles.map((r) => {
+                          const checked =
+                            r.name === 'Super Admin' ||
+                            effectiveMatrix[r.id]?.has(p.id)
+                          return (
+                            <TableCell key={r.id} className='text-center'>
+                              <Checkbox
+                                disabled={
+                                  !isSuperAdmin || r.name === 'Super Admin'
+                                }
+                                checked={checked}
+                                onCheckedChange={(v) =>
+                                  toggle(r.id, p.id, !!v)
+                                }
+                              />
+                            </TableCell>
+                          )
+                        })}
+                      </TableRow>
+                    ))}
+                  </Fragment>
                 ))}
               </TableBody>
             </Table>
@@ -173,5 +207,27 @@ export function Roles() {
         )}
       </Main>
     </>
+  )
+}
+
+function RoleColumnLabel({ name }: { name: string }) {
+  const label = useRoleLabel(name)
+  return <>{label}</>
+}
+
+function ModuleGroupLabel({ module }: { module: string }) {
+  const label = usePermissionModuleLabel(module)
+  return <>{label}</>
+}
+
+function PermissionRowLabel({ code }: { code: string }) {
+  const label = usePermissionLabel(code)
+  return (
+    <div className='space-y-0.5' title={code}>
+      <span className='text-sm font-medium leading-snug'>{label}</span>
+      {/* <span className='block font-mono text-[10px] text-muted-foreground'>
+        {code}
+      </span> */}
+    </div>
   )
 }

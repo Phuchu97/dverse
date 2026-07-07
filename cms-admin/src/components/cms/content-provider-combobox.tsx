@@ -1,6 +1,7 @@
 import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -29,13 +30,17 @@ export function ContentProviderCombobox({
   value,
   onChange,
   disabled = false,
-  placeholder = 'Select provider',
+  placeholder,
   allowAll = false,
-  allLabel = 'All providers',
+  allLabel,
 }: Props) {
+  const { t } = useTranslation('components', { keyPrefix: 'contentProviderCombobox' })
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
+
+  const resolvedPlaceholder = placeholder ?? t('placeholder')
+  const resolvedAllLabel = allLabel ?? t('allProviders')
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300)
@@ -68,7 +73,7 @@ export function ContentProviderCombobox({
     enabled: open && canSearch,
   })
 
-  const label = !value && allowAll ? allLabel : selected?.name ?? placeholder
+  const label = !value && allowAll ? resolvedAllLabel : (selected?.name ?? resolvedPlaceholder)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -94,7 +99,7 @@ export function ContentProviderCombobox({
       >
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder='Search by name or email...'
+            placeholder={t('searchPlaceholder')}
             value={search}
             onValueChange={setSearch}
           />
@@ -114,25 +119,25 @@ export function ContentProviderCombobox({
                       !value ? 'opacity-100' : 'opacity-0'
                     )}
                   />
-                  {allLabel}
+                  {resolvedAllLabel}
                 </CommandItem>
               </CommandGroup>
             )}
             {!canSearch && !allowAll && (
               <CommandEmpty>
-                Type at least {MIN_SEARCH_LENGTH} characters to search providers.
+                {t('minSearchHint', { count: MIN_SEARCH_LENGTH })}
               </CommandEmpty>
             )}
             {!canSearch && allowAll && (
               <p className='px-3 py-2 text-xs text-muted-foreground'>
-                Type at least {MIN_SEARCH_LENGTH} characters to search providers.
+                {t('minSearchHint', { count: MIN_SEARCH_LENGTH })}
               </p>
             )}
             {canSearch && isFetching && (
-              <CommandEmpty>Searching providers...</CommandEmpty>
+              <CommandEmpty>{t('searching')}</CommandEmpty>
             )}
             {canSearch && !isFetching && results.length === 0 && (
-              <CommandEmpty>No providers found.</CommandEmpty>
+              <CommandEmpty>{t('empty')}</CommandEmpty>
             )}
             {canSearch && results.length > 0 && (
               <CommandGroup>

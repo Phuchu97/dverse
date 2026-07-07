@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/dverse/backend/internal/cache"
 	"github.com/dverse/backend/internal/middleware"
 	"github.com/dverse/backend/internal/models"
 	"github.com/dverse/backend/internal/repository"
@@ -186,11 +187,12 @@ func (h *CmsUserHandler) SetCPAssignments(c *gin.Context) {
 }
 
 type RoleHandler struct {
-	repo *repository.Repository
+	repo  *repository.Repository
+	cache *cache.RedisCache
 }
 
-func NewRoleHandler(repo *repository.Repository) *RoleHandler {
-	return &RoleHandler{repo: repo}
+func NewRoleHandler(repo *repository.Repository, cacheSvc *cache.RedisCache) *RoleHandler {
+	return &RoleHandler{repo: repo, cache: cacheSvc}
 }
 
 func (h *RoleHandler) List(c *gin.Context) {
@@ -224,6 +226,12 @@ func (h *RoleHandler) SetPermissions(c *gin.Context) {
 	if err := h.repo.SetRolePermissions(c.Request.Context(), c.Param("id"), req.PermissionIDs); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
+	}
+	userIDs, err := h.repo.ListCmsUserIDsByRoleID(c.Request.Context(), c.Param("id"))
+	if err == nil {
+		for _, uid := range userIDs {
+			_ = h.cache.DeleteAllUserSessions(c.Request.Context(), uid)
+		}
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "updated"})
 }

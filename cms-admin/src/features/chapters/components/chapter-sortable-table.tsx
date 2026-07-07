@@ -23,6 +23,7 @@ import {
 } from '@radix-ui/react-icons'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { StatusPill } from '@/components/cms/status-pill'
@@ -88,6 +89,7 @@ function SortableChapterRow({
   onToggleSelect: (checked: boolean) => void
   onDelete: (chapter: Chapter) => void
 }) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'table' })
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({
       id: chapter.id,
@@ -99,7 +101,8 @@ function SortableChapterRow({
     transition,
   }
 
-  const title = chapter.titleVn || `Chapter ${chapter.chapterNumber}`
+  const title =
+    chapter.titleVn || t('chapterFallback', { number: chapter.chapterNumber })
   const publishable = canBulkPublish(chapter.status)
 
   return (
@@ -118,7 +121,7 @@ function SortableChapterRow({
             checked={selected}
             disabled={!publishable}
             onCheckedChange={(value) => onToggleSelect(value === true)}
-            aria-label={`Select ${title}`}
+            aria-label={t('selectChapter', { title })}
           />
         </TableCell>
       )}
@@ -126,7 +129,7 @@ function SortableChapterRow({
         {canReorder ? (
           <button
             type='button'
-            aria-label={`Reorder ${title}`}
+            aria-label={t('reorderChapter', { title })}
             className='flex h-8 w-8 cursor-grab items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground active:cursor-grabbing'
             {...attributes}
             {...listeners}
@@ -157,7 +160,7 @@ function SortableChapterRow({
         <div className='flex flex-wrap justify-end gap-1 opacity-90 transition-opacity group-hover:opacity-100'>
           <Button variant='outline' size='sm' className='rounded-full' asChild>
             <Link to='/chapters/$chapterId' params={{ chapterId: chapter.id }}>
-              Open
+              {t('open')}
             </Link>
           </Button>
           {!isTextContentFormat(chapter.format) &&
@@ -170,7 +173,7 @@ function SortableChapterRow({
                 search={{ chapterId: chapter.id }}
               >
                 <UploadIcon className='me-1.5 h-3.5 w-3.5' />
-                Upload
+                {t('upload')}
               </Link>
             </Button>
           )}
@@ -204,6 +207,10 @@ export function ChapterSortableTable({
   onDelete,
   onBulkPublished,
 }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'table' })
+  const { t: td } = useTranslation('chapters', { keyPrefix: 'dialogs' })
+  const { t: tt } = useTranslation('chapters', { keyPrefix: 'toast' })
+  const { t: tc } = useTranslation('common')
   const [items, setItems] = useState(chapters)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [publishAllOpen, setPublishAllOpen] = useState(false)
@@ -240,11 +247,11 @@ export function ChapterSortableTable({
   const reorderMutation = useMutation({
     mutationFn: (ids: string[]) => chaptersApi.reorderInSeries(seriesId, ids),
     onSuccess: () => {
-      toast.success('Chapter order updated')
+      toast.success(tt('chapterOrderUpdated'))
       onReordered()
     },
     onError: () => {
-      toast.error('Could not save chapter order')
+      toast.error(tt('chapterOrderFailed'))
       setItems(chapters)
     },
   })
@@ -266,15 +273,13 @@ export function ChapterSortableTable({
     onSuccess: (res) => {
       const { published, skipped, failed } = res
       if (published > 0) {
-        toast.success(
-          `Published ${published.toLocaleString()} chapter${published === 1 ? '' : 's'}`
-        )
+        toast.success(tt('publishedCount', { count: published }))
       } else {
-        toast.message('No chapters were published')
+        toast.message(tt('noChaptersPublished'))
       }
       if (skipped > 0 || failed > 0) {
         toast.message(
-          `${skipped.toLocaleString()} skipped · ${failed.toLocaleString()} failed`
+          tt('bulkPublishSkippedFailed', { skipped, failed })
         )
       }
       setSelectedIds(new Set())
@@ -284,7 +289,7 @@ export function ChapterSortableTable({
     },
     onError: () => {
       setPublishProgress(null)
-      toast.error('Bulk publish failed')
+      toast.error(tt('bulkPublishFailed'))
     },
   })
 
@@ -350,28 +355,26 @@ export function ChapterSortableTable({
     <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
       <div className='flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-4 py-3'>
         <div className='space-y-1'>
-          <p className='text-sm font-medium'>{isOneshot ? 'Content' : 'Chapter list'}</p>
+          <p className='text-sm font-medium'>{isOneshot ? t('content') : t('chapterList')}</p>
           {canReorder && (
-            <p className='text-xs text-muted-foreground'>
-              Drag the handle to reorder chapters. Numbers update when you drop.
-            </p>
+            <p className='text-xs text-muted-foreground'>{t('reorderHint')}</p>
           )}
           {showSelect && selectedIds.size > 0 && (
             <p className='font-mono text-xs tabular-nums text-muted-foreground'>
-              {selectedPublishable.length} selected
+              {t('selectedCount', { count: selectedPublishable.length })}
             </p>
           )}
         </div>
         <div className='flex flex-wrap items-center gap-2'>
           <div className='flex flex-wrap gap-2 text-xs'>
             <span className='rounded-full bg-emerald-500/10 px-2.5 py-1 font-medium text-emerald-700 dark:text-emerald-300'>
-              {stats.published} live
+              {t('live', { count: stats.published })}
             </span>
             <span className='rounded-full bg-amber-500/10 px-2.5 py-1 font-medium text-amber-700 dark:text-amber-300'>
-              {stats.inReview} in review
+              {t('inReview', { count: stats.inReview })}
             </span>
             <span className='rounded-full bg-muted px-2.5 py-1 font-medium text-muted-foreground'>
-              {stats.drafts} draft
+              {t('draft', { count: stats.drafts })}
             </span>
           </div>
           {showSelect && (
@@ -388,7 +391,7 @@ export function ChapterSortableTable({
                     })
                   }
                 >
-                  Publish selected ({selectedPublishable.length})
+                  {t('publishSelected', { count: selectedPublishable.length })}
                 </Button>
               )}
               <Button
@@ -399,7 +402,7 @@ export function ChapterSortableTable({
                 disabled={isPublishing || allPublished}
                 onClick={() => setPublishAllOpen(true)}
               >
-                Publish all
+                {t('publishAll')}
               </Button>
             </>
           )}
@@ -423,15 +426,15 @@ export function ChapterSortableTable({
                     <Checkbox
                       checked={allOnPageSelected}
                       onCheckedChange={(value) => toggleSelectAllOnPage(value === true)}
-                      aria-label='Select all publishable chapters on this page'
+                      aria-label={t('selectAllPublishable')}
                     />
                   </TableHead>
                 )}
                 <TableHead className='w-10' aria-hidden={!canReorder} />
                 <TableHead className='w-14'>#</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className='text-end'>Actions</TableHead>
+                <TableHead>{t('title')}</TableHead>
+                <TableHead>{tc('status')}</TableHead>
+                <TableHead className='text-end'>{tc('actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -457,10 +460,9 @@ export function ChapterSortableTable({
       <AlertDialog open={publishAllOpen} onOpenChange={setPublishAllOpen}>
         <AlertDialogContent className='rounded-2xl'>
           <AlertDialogHeader>
-            <AlertDialogTitle>Publish all chapters</AlertDialogTitle>
+            <AlertDialogTitle>{td('publishAllTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Draft and in-review chapters in this series will be submitted,
-              approved, and published. Chapters already live are skipped.
+              {td('publishAllDesc')}
               {publishProgress ? (
                 <span className='mt-2 block font-mono text-xs tabular-nums'>
                   {publishProgress}
@@ -470,14 +472,14 @@ export function ChapterSortableTable({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className='rounded-full' disabled={isPublishing}>
-              Cancel
+              {tc('cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               className='rounded-full'
               disabled={isPublishing}
               onClick={() => bulkPublishMutation.mutate({ all: true })}
             >
-              {isPublishing ? 'Publishing…' : 'Publish all'}
+              {isPublishing ? td('publishing') : td('publishAll')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

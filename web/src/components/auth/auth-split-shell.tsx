@@ -2,7 +2,13 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
+import { BlurText } from '@/components/react-bits'
+import { overlayAuthLtr, overlayAuthTop } from '@/lib/overlays'
+import { PageTransition } from '@/lib/gsap/PageTransition'
 import { cn } from '@/lib/utils'
+
+const AUTH_BACKGROUND = '/backgrounds/dverse-bg-auth-ticket-booth.png'
 
 type AuthSplitShellProps = {
   children: React.ReactNode
@@ -12,49 +18,84 @@ type AuthSplitShellProps = {
 
 export function AuthSplitShell({ children, title, subtitle }: AuthSplitShellProps) {
   return (
-    <div className="relative grid min-h-[calc(100dvh-3.5rem)] lg:grid-cols-2">
-      <div className="flex flex-col justify-center px-6 py-10 lg:px-12 xl:px-16">
-        <div className="mx-auto w-full max-w-sm space-y-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <Image
-              src="/images/logo-dverse.jpeg"
-              alt="DVERSE"
-              width={40}
-              height={40}
-              className="rounded-lg"
-            />
-            <span className="text-xl font-semibold tracking-tight">DVERSE</span>
-          </Link>
-          {(title || subtitle) && (
-            <div>
-              {title && <h1 className="text-2xl font-bold tracking-tight">{title}</h1>}
-              {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
-            </div>
-          )}
-          {children}
-        </div>
-      </div>
-      <div
-        className={cn(
-          'relative hidden overflow-hidden lg:block',
-          'bg-gradient-to-br from-accent/20 via-background to-background'
-        )}
-      >
+    <PageTransition className="relative min-h-[100dvh]">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
         <Image
-          src="/backgrounds/dverse-bg-auth.png"
+          src={AUTH_BACKGROUND}
           alt=""
           fill
-          className="object-cover opacity-50"
           priority
+          sizes="100vw"
+          className="object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-background/40" />
-        <div className="relative flex h-full flex-col justify-end p-12">
-          <p className="max-w-md text-lg font-medium leading-relaxed">
+        <div className={cn('absolute inset-0', overlayAuthLtr)} />
+        <div className={cn('absolute inset-0', overlayAuthTop)} />
+      </div>
+
+      <div className="relative z-10 grid min-h-[100dvh] lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
+        <div className="flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-12 xl:px-16">
+          <div className="mx-auto w-full max-w-sm space-y-6">
+            <Link href="/" className="flex items-center gap-2.5">
+              <Image
+                src="/images/logo-dverse.jpeg"
+                alt="DVERSE"
+                width={40}
+                height={40}
+                className="rounded-lg"
+              />
+              <span className="text-xl font-semibold tracking-tight">DVERSE</span>
+            </Link>
+            {(title || subtitle) && (
+              <div>
+                {title && (
+                  <BlurText
+                    as="h1"
+                    text={title}
+                    className="text-2xl font-bold tracking-tight"
+                    delay={55}
+                    animationFrom={{ filter: 'blur(8px)', opacity: 0, y: -14 }}
+                    animationTo={[
+                      { filter: 'blur(3px)', opacity: 0.65, y: 3 },
+                      { filter: 'blur(0px)', opacity: 1, y: 0 },
+                    ]}
+                    stepDuration={0.28}
+                  />
+                )}
+                {subtitle && (
+                  <BlurText
+                    as="p"
+                    text={subtitle}
+                    className="mt-1 text-sm text-muted"
+                    delay={40}
+                    direction="bottom"
+                    animationFrom={{ filter: 'blur(6px)', opacity: 0, y: 12 }}
+                    animationTo={[
+                      { filter: 'blur(2px)', opacity: 0.7, y: 2 },
+                      { filter: 'blur(0px)', opacity: 1, y: 0 },
+                    ]}
+                    stepDuration={0.26}
+                  />
+                )}
+              </div>
+            )}
+            {children}
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-accent"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
+              Quay lại trang chủ
+            </Link>
+          </div>
+        </div>
+
+        {/* <div className="relative hidden flex-col justify-end p-12 xl:p-14 lg:flex">
+          <p className="max-w-sm text-balance text-lg font-medium leading-relaxed tracking-tight text-foreground/90">
             Đọc truyện tranh, webtoon và tiểu thuyết — mọi lúc, mọi nơi.
           </p>
-        </div>
+        </div> */}
       </div>
-    </div>
+    </PageTransition>
   )
 }
 
@@ -62,10 +103,10 @@ export function AuthDivider() {
   return (
     <div className="relative my-6">
       <div className="absolute inset-0 flex items-center">
-        <div className="w-full border-t border-border" />
+        <div className="w-full border-t border-border/60" />
       </div>
       <div className="relative flex justify-center text-xs">
-        <span className="bg-background px-3 text-muted">hoặc</span>
+        <span className="bg-card/80 px-3 text-muted backdrop-blur-sm dark:bg-background/80">hoặc</span>
       </div>
     </div>
   )
@@ -86,7 +127,7 @@ export function SocialLoginButtons({
         type="button"
         disabled={disabled || !onGoogle}
         onClick={onGoogle}
-        className="flex w-full items-center justify-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:border-accent/40 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-3 rounded-lg border border-border/70 bg-card/80 px-4 py-2.5 text-sm font-medium backdrop-blur-sm transition-colors hover:border-accent/40 disabled:opacity-50"
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden>
           <path
@@ -112,7 +153,7 @@ export function SocialLoginButtons({
         type="button"
         disabled={disabled || !onFacebook}
         onClick={onFacebook}
-        className="flex w-full items-center justify-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:border-accent/40 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-3 rounded-lg border border-border/70 bg-card/80 px-4 py-2.5 text-sm font-medium backdrop-blur-sm transition-colors hover:border-accent/40 disabled:opacity-50"
       >
         <svg className="h-5 w-5" fill="#1877F2" viewBox="0 0 24 24" aria-hidden>
           <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { Button } from '@/components/ui/button'
@@ -24,7 +25,14 @@ import { buildSeriesFormState, normalizeSeriesStatus } from '../lib/normalize-se
 import { SeriesAuditPanel } from './series-audit-panel'
 import { SeriesImageUploadField } from './series-image-upload-field'
 
-const CONTENT_WARNINGS = ['violence', 'gore', 'sexual', 'language', 'drugs', 'horror']
+const CONTENT_WARNINGS = [
+  'violence',
+  'gore',
+  'sexual',
+  'language',
+  'drugs',
+  'horror',
+] as const
 
 type Props = {
   series: Series
@@ -76,6 +84,12 @@ function FormField({
 }
 
 export function SeriesEditForm({ series, onSaved }: Props) {
+  const { t } = useTranslation('series', { keyPrefix: 'editForm' })
+  const { t: tSeries } = useTranslation('series')
+  const { t: ts } = useTranslation('series', { keyPrefix: 'status' })
+  const { t: ta } = useTranslation('series', { keyPrefix: 'ageRating' })
+  const { t: tw } = useTranslation('series', { keyPrefix: 'contentWarnings' })
+  const { t: tc } = useTranslation('common')
   const [form, setForm] = useState(() => buildSeriesFormState(series))
   const [relatedIds, setRelatedIds] = useState<string[]>([])
   const [relatedPickerKey, setRelatedPickerKey] = useState(0)
@@ -123,10 +137,10 @@ export function SeriesEditForm({ series, onSaved }: Props) {
       await seriesApi.putRelated(series.id, relatedIds.filter((id) => id !== series.id))
     },
     onSuccess: () => {
-      toast.success('Series saved')
+      toast.success(t('saved'))
       onSaved()
     },
-    onError: () => toast.error('Save failed'),
+    onError: () => toast.error(tc('saveFailed')),
   })
 
   const toggleTaxonomy = (
@@ -152,34 +166,34 @@ export function SeriesEditForm({ series, onSaved }: Props) {
   return (
     <div className='grid gap-10 pb-24 lg:grid-cols-12 lg:gap-8'>
       <div className='grid gap-10 lg:col-span-8'>
-        <FormSection title='Titles and credits'>
-          <FormField label='Title (VN)'>
+        <FormSection title={t('sections.titlesCredits')}>
+          <FormField label={t('fields.titleVn')}>
             <Input
               value={form.titleVn}
               onChange={(e) => setForm({ ...form, titleVn: e.target.value })}
             />
           </FormField>
-          <FormField label='Title (EN)'>
+          <FormField label={t('fields.titleEn')}>
             <Input
               value={form.titleEn}
               onChange={(e) => setForm({ ...form, titleEn: e.target.value })}
             />
           </FormField>
           <div className='grid gap-4 sm:grid-cols-2'>
-            <FormField label='Author'>
+            <FormField label={t('fields.author')}>
               <Input
                 value={form.author}
                 onChange={(e) => setForm({ ...form, author: e.target.value })}
               />
             </FormField>
-            <FormField label='Artist'>
+            <FormField label={t('fields.artist')}>
               <Input
                 value={form.artist}
                 onChange={(e) => setForm({ ...form, artist: e.target.value })}
               />
             </FormField>
           </div>
-          <FormField label='Publisher'>
+          <FormField label={t('fields.publisher')}>
             <Input
               value={form.publisher}
               onChange={(e) => setForm({ ...form, publisher: e.target.value })}
@@ -188,17 +202,17 @@ export function SeriesEditForm({ series, onSaved }: Props) {
         </FormSection>
 
         <FormSection
-          title='Synopsis'
-          description='Catalog descriptions shown to readers in Vietnamese and English.'
+          title={t('sections.synopsis')}
+          description={t('sections.synopsisDesc')}
         >
-          <FormField label='Synopsis (VN)'>
+          <FormField label={t('fields.synopsisVn')}>
             <Textarea
               className='min-h-28 leading-relaxed'
               value={form.synopsisVn}
               onChange={(e) => setForm({ ...form, synopsisVn: e.target.value })}
             />
           </FormField>
-          <FormField label='Synopsis (EN)'>
+          <FormField label={t('fields.synopsisEn')}>
             <Textarea
               className='min-h-24 leading-relaxed'
               value={form.synopsisEn}
@@ -207,22 +221,22 @@ export function SeriesEditForm({ series, onSaved }: Props) {
           </FormField>
         </FormSection>
 
-        <FormSection title='Publication'>
-          <FormField label='Title type'>
+        <FormSection title={t('sections.publication')}>
+          <FormField label={t('fields.titleType')}>
             <p className='text-sm font-medium'>{getSeriesTypeLabel(series.type)}</p>
             <p className='text-xs text-muted-foreground'>
-              Set when the series was created. Oneshot titles always have one chapter.
+              {t('fields.titleTypeHint')}
             </p>
           </FormField>
-          <FormField label='Format'>
+          <FormField label={t('fields.format')}>
             <p className='text-sm font-medium'>
               {getContentFormatLabel(series.format)}
             </p>
             <p className='text-xs text-muted-foreground'>
-              Set when the series was created. All chapters use this format.
+              {t('fields.formatHint')}
             </p>
           </FormField>
-          <FormField label='Status'>
+          <FormField label={t('fields.status')}>
             <Select
               value={form.status}
               onValueChange={(v) =>
@@ -233,34 +247,34 @@ export function SeriesEditForm({ series, onSaved }: Props) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='ongoing'>Ongoing</SelectItem>
-                <SelectItem value='completed'>Completed</SelectItem>
-                <SelectItem value='hiatus'>Hiatus</SelectItem>
-                <SelectItem value='upcoming'>Upcoming</SelectItem>
+                <SelectItem value='ongoing'>{ts('ongoing')}</SelectItem>
+                <SelectItem value='completed'>{ts('completed')}</SelectItem>
+                <SelectItem value='hiatus'>{ts('hiatus')}</SelectItem>
+                <SelectItem value='upcoming'>{ts('upcoming')}</SelectItem>
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label='Age rating'>
+          <FormField label={t('fields.ageRating')}>
             <Select
               value={form.ageRating || undefined}
               onValueChange={(v) => setForm({ ...form, ageRating: v })}
             >
               <SelectTrigger className='h-10 w-full'>
-                <SelectValue placeholder='Select rating' />
+                <SelectValue placeholder={ta('placeholder')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>All ages</SelectItem>
-                <SelectItem value='13+'>13+</SelectItem>
-                <SelectItem value='16+'>16+</SelectItem>
-                <SelectItem value='18+'>18+</SelectItem>
+                <SelectItem value='all'>{ta('all')}</SelectItem>
+                <SelectItem value='13+'>{ta('13+')}</SelectItem>
+                <SelectItem value='16+'>{ta('16+')}</SelectItem>
+                <SelectItem value='18+'>{ta('18+')}</SelectItem>
               </SelectContent>
             </Select>
           </FormField>
           <div className='flex items-center justify-between rounded-xl bg-muted/30 px-4 py-3'>
             <div>
-              <p className='text-sm font-medium'>Reader comments</p>
+              <p className='text-sm font-medium'>{t('fields.readerComments')}</p>
               <p className='text-xs text-muted-foreground'>
-                Allow comments on chapter pages for this series.
+                {t('fields.readerCommentsDesc')}
               </p>
             </div>
             <Switch
@@ -271,14 +285,14 @@ export function SeriesEditForm({ series, onSaved }: Props) {
         </FormSection>
 
         <FormSection
-          title='Taxonomy'
-          description='Genres, tropes, and moods used for discovery and filtering.'
+          title={t('sections.taxonomy')}
+          description={t('sections.taxonomyDesc')}
         >
           <div className='grid gap-4 md:grid-cols-3'>
             {[
-              { label: 'Genres', key: 'genreIds' as const, items: genres },
-              { label: 'Tropes', key: 'tropeIds' as const, items: tropes },
-              { label: 'Moods', key: 'moodIds' as const, items: moods },
+              { label: t('fields.genres'), key: 'genreIds' as const, items: genres },
+              { label: t('fields.tropes'), key: 'tropeIds' as const, items: tropes },
+              { label: t('fields.moods'), key: 'moodIds' as const, items: moods },
             ].map(({ label, key, items }) => (
               <div
                 key={key}
@@ -299,7 +313,9 @@ export function SeriesEditForm({ series, onSaved }: Props) {
                     </label>
                   ))}
                   {!items.length && (
-                    <p className='text-xs text-muted-foreground'>None configured.</p>
+                    <p className='text-xs text-muted-foreground'>
+                      {t('fields.noneConfigured')}
+                    </p>
                   )}
                 </div>
               </div>
@@ -307,17 +323,19 @@ export function SeriesEditForm({ series, onSaved }: Props) {
           </div>
         </FormSection>
 
-        <FormSection title='SEO'>
+        <FormSection title={t('sections.seo')}>
           <FormField
-            label='URL slug'
-            hint={`Preview: /series/${form.seoSlug || series.slug}`}
+            label={t('fields.urlSlug')}
+            hint={t('fields.slugPreview', {
+              slug: form.seoSlug || series.slug,
+            })}
           >
             <Input
               value={form.seoSlug}
               onChange={(e) => setForm({ ...form, seoSlug: e.target.value })}
             />
           </FormField>
-          <FormField label='Meta description'>
+          <FormField label={t('fields.metaDescription')}>
             <Textarea
               className='min-h-24 leading-relaxed'
               value={form.seoMetaDescription}
@@ -328,9 +346,9 @@ export function SeriesEditForm({ series, onSaved }: Props) {
           </FormField>
         </FormSection>
 
-        <FormSection title='Ratings and content warnings'>
+        <FormSection title={t('sections.ratingsWarnings')}>
           <div className='grid gap-4 sm:grid-cols-2'>
-            <FormField label='System rating'>
+            <FormField label={t('fields.systemRating')}>
               <Input
                 type='number'
                 step='0.1'
@@ -339,7 +357,7 @@ export function SeriesEditForm({ series, onSaved }: Props) {
                 onChange={(e) => setForm({ ...form, systemRating: e.target.value })}
               />
             </FormField>
-            <FormField label='Admin rating'>
+            <FormField label={t('fields.adminRating')}>
               <Input
                 type='number'
                 step='0.1'
@@ -349,7 +367,7 @@ export function SeriesEditForm({ series, onSaved }: Props) {
               />
             </FormField>
           </div>
-          <FormField label='Content warnings'>
+          <FormField label={t('fields.contentWarnings')}>
             <div className='flex flex-wrap gap-3'>
               {CONTENT_WARNINGS.map((w) => (
                 <label
@@ -360,7 +378,7 @@ export function SeriesEditForm({ series, onSaved }: Props) {
                     checked={form.contentWarning.includes(w)}
                     onCheckedChange={(c) => toggleWarning(w, !!c)}
                   />
-                  {w}
+                  {tw(w)}
                 </label>
               ))}
             </div>
@@ -368,8 +386,8 @@ export function SeriesEditForm({ series, onSaved }: Props) {
         </FormSection>
 
         <FormSection
-          title='Related titles'
-          description='Cross-link series readers might enjoy next.'
+          title={t('sections.relatedTitles')}
+          description={t('sections.relatedDesc')}
         >
           <Select
             key={relatedPickerKey}
@@ -381,7 +399,7 @@ export function SeriesEditForm({ series, onSaved }: Props) {
             }}
           >
             <SelectTrigger className='h-10 w-full'>
-              <SelectValue placeholder='Add related title' />
+              <SelectValue placeholder={t('fields.addRelated')} />
             </SelectTrigger>
             <SelectContent>
               {(allSeries ?? [])
@@ -411,22 +429,24 @@ export function SeriesEditForm({ series, onSaved }: Props) {
                         setRelatedIds(relatedIds.filter((x) => x !== id))
                       }
                     >
-                      Remove
+                      {tSeries('remove')}
                     </Button>
                   </li>
                 )
               })}
             </ul>
           ) : (
-            <p className='text-sm text-muted-foreground'>No related titles yet.</p>
+            <p className='text-sm text-muted-foreground'>{t('fields.noRelated')}</p>
           )}
         </FormSection>
 
         <section>
           <div className='mb-4'>
-            <h2 className='text-base font-semibold tracking-tight'>Change history</h2>
+            <h2 className='text-base font-semibold tracking-tight'>
+              {t('sections.changeHistory')}
+            </h2>
             <p className='mt-1 text-sm text-muted-foreground'>
-              Edits and lifecycle actions recorded for this series.
+              {t('sections.changeHistoryDesc')}
             </p>
           </div>
           <SeriesAuditPanel seriesId={series.id} />
@@ -434,18 +454,18 @@ export function SeriesEditForm({ series, onSaved }: Props) {
       </div>
 
       <aside className='grid gap-8 lg:col-span-4 lg:sticky lg:top-24 lg:self-start'>
-        <FormSection title='Cover assets'>
+        <FormSection title={t('sections.coverAssets')}>
           <SeriesImageUploadField
-            label='Thumbnail'
-            description='Portrait cover for catalog cards'
+            label={t('fields.thumbnail')}
+            description={t('fields.thumbnailDesc')}
             value={form.thumbnailUrl}
             onChange={(url) => setForm({ ...form, thumbnailUrl: url })}
             aspect='portrait'
             embedded
           />
           <SeriesImageUploadField
-            label='Banner'
-            description='Wide hero image for the series page'
+            label={t('fields.banner')}
+            description={t('fields.bannerDesc')}
             value={form.bannerUrl}
             onChange={(url) => setForm({ ...form, bannerUrl: url })}
             aspect='banner'
@@ -454,23 +474,23 @@ export function SeriesEditForm({ series, onSaved }: Props) {
         </FormSection>
 
         <FormSection
-          title='License'
-          description='Rights window and ownership for this title.'
+          title={t('sections.license')}
+          description={t('sections.licenseDesc')}
         >
-          <FormField label='License owner'>
+          <FormField label={t('fields.licenseOwner')}>
             <Input
               value={form.licenseOwner}
               onChange={(e) => setForm({ ...form, licenseOwner: e.target.value })}
             />
           </FormField>
-          <FormField label='Start date'>
+          <FormField label={t('fields.startDate')}>
             <Input
               type='date'
               value={form.licenseStartAt}
               onChange={(e) => setForm({ ...form, licenseStartAt: e.target.value })}
             />
           </FormField>
-          <FormField label='End date'>
+          <FormField label={t('fields.endDate')}>
             <Input
               type='date'
               value={form.licenseEndAt}
@@ -485,7 +505,7 @@ export function SeriesEditForm({ series, onSaved }: Props) {
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
           >
-            {saveMutation.isPending ? 'Saving...' : 'Save changes'}
+            {saveMutation.isPending ? tc('saving') : tc('saveChanges')}
           </Button>
         </BezelCard>
       </aside>

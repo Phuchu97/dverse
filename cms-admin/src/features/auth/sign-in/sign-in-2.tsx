@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import {
   Card,
   CardContent,
@@ -11,19 +12,21 @@ import { AuthSplitShell } from '../components/auth-split-shell'
 import { UserAuthForm } from './components/user-auth-form'
 
 export function SignIn2() {
+  const { t } = useTranslation('auth', { keyPrefix: 'signIn' })
+
   return (
     <AuthSplitShell>
       <Card className='border-0 bg-transparent shadow-none'>
         <CardHeader className='px-0'>
-          <CardTitle className='text-2xl tracking-tight'>Đăng nhập</CardTitle>
+          <CardTitle className='text-2xl tracking-tight'>{t('title')}</CardTitle>
           <CardDescription>
-            Enter your email and password below to log into your account.
-            Don&apos;t have an account?{' '}
+            {t('signIn2Desc')}{' '}
+            {t('noAccount')}{' '}
             <Link
               to='/sign-up'
               className='text-nowrap underline underline-offset-4 hover:text-primary'
             >
-              Sign Up
+              {t('signUpLink')}
             </Link>
           </CardDescription>
         </CardHeader>
@@ -32,13 +35,19 @@ export function SignIn2() {
         </CardContent>
         <CardFooter className='px-0'>
           <p className='text-center text-xs text-muted-foreground'>
-            By clicking sign in, you agree to our{' '}
-            <a href='/terms' className='underline underline-offset-4 hover:text-primary'>
-              Terms of Service
+            {t('termsPrefix')}{' '}
+            <a
+              href='/terms'
+              className='underline underline-offset-4 hover:text-primary'
+            >
+              {t('termsOfService')}
             </a>{' '}
-            and{' '}
-            <a href='/privacy' className='underline underline-offset-4 hover:text-primary'>
-              Privacy Policy
+            {t('and')}{' '}
+            <a
+              href='/privacy'
+              className='underline underline-offset-4 hover:text-primary'
+            >
+              {t('privacyPolicy')}
             </a>
             .
           </p>

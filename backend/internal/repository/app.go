@@ -358,6 +358,25 @@ func (r *Repository) MergeGuestData(ctx context.Context, guestID, userID string)
 	})
 }
 
+func (r *Repository) ListCommentsBySeries(ctx context.Context, seriesID string, limit, offset int, sort string) ([]models.Comment, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.Comment{}).
+		Where("series_id = ? AND is_deleted = false AND parent_id IS NULL", seriesID)
+	var total int64
+	q.Count(&total)
+	if limit <= 0 {
+		limit = 20
+	}
+	order := "created_at desc"
+	if sort == "oldest" {
+		order = "created_at asc"
+	}
+	var items []models.Comment
+	err := q.Preload("User", func(db *gorm.DB) *gorm.DB {
+		return db.Select("id", "nickname", "avatar_url")
+	}).Order(order).Limit(limit).Offset(offset).Find(&items).Error
+	return items, total, err
+}
+
 func (r *Repository) ListCommentsByChapter(ctx context.Context, chapterID string, limit, offset int, sort string) ([]models.Comment, int64, error) {
 	q := r.db.WithContext(ctx).Model(&models.Comment{}).
 		Where("chapter_id = ? AND is_deleted = false AND parent_id IS NULL", chapterID)
@@ -510,6 +529,30 @@ func (r *Repository) ListRecentPublishedSeries(ctx context.Context, limit int) (
 	f := PublishedSeriesFilter{Sort: "newest", Limit: limit}
 	items, _, err := r.ListPublishedSeries(ctx, f)
 	return items, err
+}
+
+func (r *Repository) ListNewestPublishedSeriesPaginated(ctx context.Context, limit, offset int) ([]models.Series, int64, error) {
+	if limit <= 0 {
+		limit = 12
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	base := publishedSeriesQuery(r.db.WithContext(ctx).Model(&models.Series{}))
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var items []models.Series
+	err := base.
+		Order("series.first_chapter_published_at desc NULLS LAST, series.created_at desc").
+		Offset(offset).
+		Limit(limit).
+		Find(&items).Error
+	for i := range items {
+		r.loadSeriesTaxonomy(ctx, &items[i])
+	}
+	return items, total, err
 }
 
 func (r *Repository) ListFeaturedSeries(ctx context.Context, limit int) ([]models.Series, error) {
@@ -711,13 +754,50 @@ func (r *Repository) ListRankings(ctx context.Context, rankingType string, limit
 	if limit <= 0 {
 		limit = 20
 	}
+	if rankingType == "views" {
+		return r.ListRankingsByViews(ctx, limit, "all")
+	}
 	q := publishedSeriesQuery(r.db.WithContext(ctx))
 	switch rankingType {
 	case "rating":
 		q = q.Order("series.system_rating desc NULLS LAST, series.created_at desc")
-	case "new":
+	default:
 		q = q.Order("series.first_chapter_published_at desc NULLS LAST, series.created_at desc")
-	default: // views — popularity proxy via reading activity
+	}
+	var items []models.Series
+	err := q.Limit(limit).Find(&items).Error
+	for i := range items {
+		r.loadSeriesTaxonomy(ctx, &items[i])
+	}
+	return items, err
+}
+
+func rankingViewSince(period string) *time.Time {
+	now := time.Now()
+	switch period {
+	case "week":
+		t := now.AddDate(0, 0, -7)
+		return &t
+	case "month":
+		t := now.AddDate(0, -1, 0)
+		return &t
+	default:
+		return nil
+	}
+}
+
+func (r *Repository) ListRankingsByViews(ctx context.Context, limit int, period string) ([]models.Series, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	since := rankingViewSince(period)
+	q := publishedSeriesQuery(r.db.WithContext(ctx))
+	if since != nil {
+		q = q.Order(clause.Expr{
+			SQL: `(SELECT COUNT(*) FROM reading_progress rp WHERE rp.series_id = series.id AND rp.updated_at >= ?) DESC, series.created_at DESC`,
+			Vars: []interface{}{*since},
+		})
+	} else {
 		q = q.Order(`(
 			SELECT COUNT(*) FROM reading_progress rp WHERE rp.series_id = series.id
 		) DESC, series.created_at DESC`)
@@ -727,6 +807,155 @@ func (r *Repository) ListRankings(ctx context.Context, rankingType string, limit
 	for i := range items {
 		r.loadSeriesTaxonomy(ctx, &items[i])
 	}
+	return items, err
+}
+
+func (r *Repository) ListTrendingByFavorites(ctx context.Context, limit int) ([]models.Series, error) {
+	items, _, err := r.ListTrendingByFavoritesPaginated(ctx, limit, 0)
+	return items, err
+}
+
+func (r *Repository) ListTrendingByFavoritesPaginated(ctx context.Context, limit, offset int) ([]models.Series, int64, error) {
+	if limit <= 0 {
+		limit = 12
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	base := publishedSeriesQuery(r.db.WithContext(ctx).Model(&models.Series{}))
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var items []models.Series
+	err := base.
+		Order(`(
+			SELECT COUNT(*) FROM user_favorites uf WHERE uf.series_id = series.id
+		) DESC, series.created_at DESC`).
+		Offset(offset).
+		Limit(limit).
+		Find(&items).Error
+	for i := range items {
+		r.loadSeriesTaxonomy(ctx, &items[i])
+	}
+	return items, total, err
+}
+
+func (r *Repository) BatchCountSeriesViews(ctx context.Context, seriesIDs []string) (map[string]int64, error) {
+	return r.BatchCountSeriesViewsSince(ctx, seriesIDs, nil)
+}
+
+func (r *Repository) BatchCountSeriesViewsSince(ctx context.Context, seriesIDs []string, since *time.Time) (map[string]int64, error) {
+	out := make(map[string]int64, len(seriesIDs))
+	if len(seriesIDs) == 0 {
+		return out, nil
+	}
+	type row struct {
+		SeriesID string
+		Count    int64
+	}
+	var rows []row
+	q := r.db.WithContext(ctx).
+		Model(&models.ReadingProgress{}).
+		Select("series_id, COUNT(*) as count").
+		Where("series_id IN ?", seriesIDs)
+	if since != nil {
+		q = q.Where("updated_at >= ?", *since)
+	}
+	err := q.Group("series_id").Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		out[row.SeriesID] = row.Count
+	}
+	return out, nil
+}
+
+func (r *Repository) BatchGetSeriesAverageRatings(ctx context.Context, seriesIDs []string) (map[string]float64, map[string]int64, error) {
+	avgOut := make(map[string]float64, len(seriesIDs))
+	countOut := make(map[string]int64, len(seriesIDs))
+	if len(seriesIDs) == 0 {
+		return avgOut, countOut, nil
+	}
+	type row struct {
+		SeriesID string
+		Avg      float64
+		Count    int64
+	}
+	var rows []row
+	err := r.db.WithContext(ctx).
+		Model(&models.SeriesRating{}).
+		Select("series_id, AVG(rating) as avg, COUNT(*) as count").
+		Where("series_id IN ?", seriesIDs).
+		Group("series_id").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, row := range rows {
+		avgOut[row.SeriesID] = row.Avg
+		countOut[row.SeriesID] = row.Count
+	}
+	return avgOut, countOut, nil
+}
+
+func (r *Repository) BatchCountSeriesFavorites(ctx context.Context, seriesIDs []string) (map[string]int64, error) {
+	out := make(map[string]int64, len(seriesIDs))
+	if len(seriesIDs) == 0 {
+		return out, nil
+	}
+	type row struct {
+		SeriesID string
+		Count    int64
+	}
+	var rows []row
+	err := r.db.WithContext(ctx).
+		Model(&models.UserFavorite{}).
+		Select("series_id, COUNT(*) as count").
+		Where("series_id IN ?", seriesIDs).
+		Group("series_id").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		out[row.SeriesID] = row.Count
+	}
+	return out, nil
+}
+
+func (r *Repository) BatchCountSeriesFollows(ctx context.Context, seriesIDs []string) (map[string]int64, error) {
+	out := make(map[string]int64, len(seriesIDs))
+	if len(seriesIDs) == 0 {
+		return out, nil
+	}
+	type row struct {
+		SeriesID string
+		Count    int64
+	}
+	var rows []row
+	err := r.db.WithContext(ctx).
+		Model(&models.SeriesFollow{}).
+		Select("series_id, COUNT(*) as count").
+		Where("series_id IN ?", seriesIDs).
+		Group("series_id").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		out[row.SeriesID] = row.Count
+	}
+	return out, nil
+}
+
+func (r *Repository) GetGenresByIDs(ctx context.Context, ids []string) ([]models.Genre, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	var items []models.Genre
+	err := r.db.WithContext(ctx).Where("id IN ?", ids).Order("name asc").Find(&items).Error
 	return items, err
 }
 

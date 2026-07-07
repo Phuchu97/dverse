@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import {
   ArrowDown,
   ArrowRight,
@@ -9,69 +10,57 @@ import {
   HelpCircle,
   CircleOff,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
-export const labels = [
-  {
-    value: 'bug',
-    label: 'Bug',
-  },
-  {
-    value: 'feature',
-    label: 'Feature',
-  },
-  {
-    value: 'documentation',
-    label: 'Documentation',
-  },
-]
+export const TASK_STATUS_VALUES = [
+  'backlog',
+  'todo',
+  'in progress',
+  'done',
+  'canceled',
+] as const
 
-export const statuses = [
-  {
-    label: 'Backlog',
-    value: 'backlog' as const,
-    icon: HelpCircle,
-  },
-  {
-    label: 'Todo',
-    value: 'todo' as const,
-    icon: Circle,
-  },
-  {
-    label: 'In Progress',
-    value: 'in progress' as const,
-    icon: Timer,
-  },
-  {
-    label: 'Done',
-    value: 'done' as const,
-    icon: CheckCircle,
-  },
-  {
-    label: 'Canceled',
-    value: 'canceled' as const,
-    icon: CircleOff,
-  },
-]
+export const TASK_PRIORITY_VALUES = ['low', 'medium', 'high', 'critical'] as const
 
-export const priorities = [
-  {
-    label: 'Low',
-    value: 'low' as const,
-    icon: ArrowDown,
-  },
-  {
-    label: 'Medium',
-    value: 'medium' as const,
-    icon: ArrowRight,
-  },
-  {
-    label: 'High',
-    value: 'high' as const,
-    icon: ArrowUp,
-  },
-  {
-    label: 'Critical',
-    value: 'critical' as const,
-    icon: AlertCircle,
-  },
-]
+export function useTaskLabels() {
+  const { t } = useTranslation('tasks', { keyPrefix: 'mutateDrawer.labels' })
+  return useMemo(
+    () => [
+      { value: 'bug', label: t('bug') },
+      { value: 'feature', label: t('feature') },
+      { value: 'documentation', label: t('documentation') },
+    ],
+    [t]
+  )
+}
+
+export function useTaskStatuses() {
+  const { t } = useTranslation('tasks', { keyPrefix: 'mutateDrawer.statuses' })
+  return useMemo(
+    () => [
+      { label: t('backlog'), value: 'backlog' as const, icon: HelpCircle },
+      { label: t('todo'), value: 'todo' as const, icon: Circle },
+      {
+        label: t('inProgress'),
+        value: 'in progress' as const,
+        icon: Timer,
+      },
+      { label: t('done'), value: 'done' as const, icon: CheckCircle },
+      { label: t('canceled'), value: 'canceled' as const, icon: CircleOff },
+    ],
+    [t]
+  )
+}
+
+export function useTaskPriorities() {
+  const { t } = useTranslation('tasks', { keyPrefix: 'mutateDrawer.priorities' })
+  return useMemo(
+    () => [
+      { label: t('low'), value: 'low' as const, icon: ArrowDown },
+      { label: t('medium'), value: 'medium' as const, icon: ArrowRight },
+      { label: t('high'), value: 'high' as const, icon: ArrowUp },
+      { label: t('critical'), value: 'critical' as const, icon: AlertCircle },
+    ],
+    [t]
+  )
+}

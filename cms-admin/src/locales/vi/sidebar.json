@@ -1,0 +1,17 @@
+{
+  "groups": {
+    "content": "Nội dung",
+    "system": "Hệ thống"
+  },
+  "nav": {
+    "dashboard": "Tổng quan",
+    "contentProviders": "Nhà cung cấp nội dung",
+    "series": "Series",
+    "chapters": "Chapters",
+    "appUsers": "Người dùng App",
+    "cmsUsers": "Người dùng CMS",
+    "roles": "Vai trò & Quyền",
+    "settings": "Cài đặt",
+    "profile": "Hồ sơ"
+  }
+}

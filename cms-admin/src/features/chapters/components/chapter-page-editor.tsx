@@ -19,6 +19,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { UploadIcon } from '@radix-ui/react-icons'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { chaptersApi, type ChapterPage } from '@/lib/api'
@@ -45,6 +46,7 @@ function SortablePageItem({
   onDelete: (id: string) => void
   deleting: boolean
 }) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'editor' })
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
     id: page.id,
   })
@@ -62,7 +64,7 @@ function SortablePageItem({
         <button
           type='button'
           className='cursor-grab touch-none text-muted-foreground active:cursor-grabbing'
-          aria-label={`Reorder page ${index + 1}`}
+          aria-label={t('reorderPage', { number: index + 1 })}
           {...attributes}
           {...listeners}
         >
@@ -76,7 +78,7 @@ function SortablePageItem({
           className='ms-auto h-8 w-8 rounded-full text-muted-foreground hover:text-destructive'
           disabled={deleting}
           onClick={() => onDelete(page.id)}
-          aria-label={`Remove page ${index + 1}`}
+          aria-label={t('removePage', { number: index + 1 })}
         >
           <Trash2 className='h-4 w-4' />
         </Button>
@@ -84,7 +86,7 @@ function SortablePageItem({
       <div className='mx-auto h-[220px] w-full overflow-hidden rounded-lg border border-foreground/10 bg-background/30'>
         <img
           src={resolveMediaUrl(page.imageUrl)}
-          alt={`Page ${page.pageNumber}`}
+          alt={t('pageAlt', { number: page.pageNumber })}
           className='block h-full w-full object-contain'
         />
       </div>
@@ -93,6 +95,8 @@ function SortablePageItem({
 }
 
 export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'editor' })
+  const { t: tt } = useTranslation('chapters', { keyPrefix: 'toast' })
   const fileRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const [layoutMode, setLayoutMode] = useState<'vertical' | 'horizontal'>('vertical')
@@ -116,20 +120,20 @@ export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
       if (res.data.warnings?.length) toast.warning(res.data.warnings.join('; '))
       setPages((prev) => [...prev, ...res.data.pages])
       invalidate()
-      toast.success('Pages uploaded')
+      toast.success(tt('pagesUploaded'))
     },
-    onError: () => toast.error('Could not upload pages'),
+    onError: () => toast.error(tt('uploadPagesFailed')),
   })
 
   const reorderMutation = useMutation({
     mutationFn: (pageIds: string[]) => chaptersApi.reorderPages(chapterId, pageIds),
     onSuccess: () => {
       invalidate()
-      toast.success('Page order updated')
+      toast.success(tt('pageOrderUpdated'))
     },
     onError: () => {
       setPages(chapter?.pages ?? [])
-      toast.error('Could not save page order')
+      toast.error(tt('pageOrderFailed'))
     },
   })
 
@@ -138,9 +142,9 @@ export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
     onSuccess: (_, pageId) => {
       setPages((prev) => prev.filter((page) => page.id !== pageId))
       invalidate()
-      toast.success('Page removed')
+      toast.success(tt('pageRemoved'))
     },
-    onError: () => toast.error('Could not remove page'),
+    onError: () => toast.error(tt('pageRemoveFailed')),
   })
 
   const sensors = useSensors(
@@ -166,14 +170,14 @@ export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
   const handleFiles = (files: FileList | File[]) => {
     const list = Array.from(files).filter((file) => file.type.startsWith('image/'))
     if (!list.length) {
-      toast.error('Please select image files')
+      toast.error(tt('selectImages'))
       return
     }
     uploadMutation.mutate(list)
   }
 
   if (isLoading) {
-    return <p className='text-sm text-muted-foreground'>Loading pages...</p>
+    return <p className='text-sm text-muted-foreground'>{t('loadingPages')}</p>
   }
 
   return (
@@ -196,9 +200,9 @@ export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
         }}
       >
         <UploadIcon className='mx-auto mb-2 h-8 w-8 text-muted-foreground' />
-        <p className='text-sm font-medium'>Drag and drop images or click to browse</p>
+        <p className='text-sm font-medium'>{t('dragDropImages')}</p>
         <p className='mt-1 text-xs text-muted-foreground'>
-          {uploadMutation.isPending ? 'Uploading...' : 'New pages are appended to this chapter'}
+          {uploadMutation.isPending ? t('uploading') : t('pagesAppended')}
         </p>
       </div>
       <input
@@ -227,7 +231,7 @@ export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
             <div className='space-y-3'>
               <div className='flex items-center justify-between gap-3'>
                 <p className='text-xs text-muted-foreground'>
-                  {displayPages.length} page{displayPages.length === 1 ? '' : 's'} · drag to reorder
+                  {t('pageCountReorder', { count: displayPages.length })}
                 </p>
                 <ChapterLayoutModeToggle value={layoutMode} onChange={setLayoutMode} />
               </div>
@@ -263,7 +267,7 @@ export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
           </SortableContext>
         </DndContext>
       ) : (
-        <p className='text-sm text-muted-foreground'>No pages yet. Upload images to get started.</p>
+        <p className='text-sm text-muted-foreground'>{t('noPagesYet')}</p>
       )}
     </div>
   )

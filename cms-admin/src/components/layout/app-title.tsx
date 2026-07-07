@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { Logo } from '@/assets/logo'
 import {
   SidebarMenu,
@@ -9,6 +10,7 @@ import {
 
 export function AppTitle() {
   const { setOpenMobile } = useSidebar()
+  const { t } = useTranslation('common')
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -24,8 +26,10 @@ export function AppTitle() {
           >
             <Logo className='size-8 shrink-0' />
             <div className='grid flex-1 text-start text-sm leading-tight'>
-              <span className='truncate font-bold'>DVERSE CMS</span>
-              <span className='truncate text-xs text-muted-foreground'>Phase 1</span>
+              <span className='truncate font-bold'>{t('appName')}</span>
+              <span className='truncate text-xs text-muted-foreground'>
+                {t('appPhase')}
+              </span>
             </div>
           </Link>
         </SidebarMenuButton>

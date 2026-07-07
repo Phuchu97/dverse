@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useAuthStore } from '@/stores/auth-store'
+import { btnPrimaryFull } from '@/lib/button-styles'
 import {
   AuthDivider,
   AuthSplitShell,
@@ -110,7 +111,7 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={isSubmitting || oauthLoading}
-          className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-background disabled:opacity-50"
+          className={btnPrimaryFull}
         >
           {isSubmitting ? 'Đang tạo...' : 'Đăng ký'}
         </button>

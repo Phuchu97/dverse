@@ -1,0 +1,44 @@
+{
+  "eyebrow": "Vận hành",
+  "title": "Tổng quan",
+  "description": "Sức khỏe catalog, pipeline xuất bản và hàng chờ kiểm duyệt trong một màn hình.",
+  "exportCpCsv": "Xuất CSV CP",
+  "cpScope": "Phạm vi CP của bạn",
+  "kpi": {
+    "totalChapters": "Tổng chapters",
+    "published": "Đã xuất bản",
+    "publishRate": "Tỷ lệ xuất bản",
+    "pendingReview": "Chờ duyệt"
+  },
+  "pendingReviews": {
+    "eyebrow": "Hàng chờ kiểm duyệt",
+    "title": "Chapters chờ duyệt",
+    "description": "Các chapter editor đã submit và đang chờ phê duyệt.",
+    "emptyTitle": "Không có chapter chờ duyệt",
+    "emptyDescription": "Khi editor submit chapter mới, chúng sẽ xuất hiện ở đây để bạn review.",
+    "chapterColumn": "Chapter",
+    "review": "Xem xét"
+  },
+  "charts": {
+    "pipeline": {
+      "eyebrow": "Pipeline chapter",
+      "title": "Trạng thái xuất bản",
+      "description": "Phân bố chapter theo trạng thái live, duyệt và đang xử lý.",
+      "noData": "Chưa có dữ liệu chapter",
+      "published": "Đã xuất bản",
+      "pendingReview": "Chờ duyệt",
+      "inPipeline": "Đang xử lý"
+    },
+    "volume": {
+      "eyebrow": "Khối lượng nội dung",
+      "title": "Khối lượng catalog",
+      "description": "Tổng quan chapters, series, người dùng và CP đang hoạt động.",
+      "noData": "Chưa có dữ liệu",
+      "chapters": "Chapters",
+      "published": "Đã xuất bản",
+      "series": "Series",
+      "appUsers": "Người dùng app",
+      "activeCps": "CP hoạt động"
+    }
+  }
+}

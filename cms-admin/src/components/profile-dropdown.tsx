@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import useDialogState from '@/hooks/use-dialog-state'
 import { useAuthStore } from '@/stores/auth-store'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -22,6 +23,7 @@ function initials(name: string) {
 }
 
 export function ProfileDropdown() {
+  const { t } = useTranslation('common')
   const [open, setOpen] = useDialogState()
   const user = useAuthStore((s) => s.auth.user)
 
@@ -48,7 +50,7 @@ export function ProfileDropdown() {
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant='destructive' onClick={() => setOpen(true)}>
-            Sign out
+            {t('signOut')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

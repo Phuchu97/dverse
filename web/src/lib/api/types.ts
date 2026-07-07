@@ -1,14 +1,27 @@
+export type Genre = {
+  id: string
+  name: string
+}
+
+export type SeriesGenre = Genre
+
 export type SeriesCard = {
   id: string
   titleVn: string
   titleEn?: string
   slug: string
   thumbnailUrl?: string
+  bannerUrl?: string
   format: string
   type: string
   status: string
   author?: string
+  synopsisVn?: string
   systemRating?: number
+  averageRating?: number
+  ratingCount?: number
+  viewCount?: number
+  favoriteCount?: number
   latestChapter?: {
     id: string
     chapterNumber: number
@@ -31,7 +44,16 @@ export type SeriesDetail = SeriesCard & {
   synopsisVn?: string
   synopsisEn?: string
   bannerUrl?: string
+  titleEn?: string
+  artist?: string
+  ageRating?: string
   genreIds?: string[]
+  genres?: SeriesGenre[]
+  contentProviderName?: string
+  followCount?: number
+  commentEnabled?: boolean
+  createdAt?: string
+  updatedAt?: string
   chapters: ChapterSummary[]
   averageRating?: number
   ratingCount?: number
@@ -126,7 +148,8 @@ export type ReadingProgress = {
 
 export type Comment = {
   id: string
-  chapterId: string
+  chapterId?: string
+  seriesId?: string
   userId: string
   parentId?: string
   content: string
@@ -148,7 +171,9 @@ export type UserSettings = {
   updatedAt?: string
 }
 
-export type RankingType = 'views' | 'rating' | 'new'
+export type RankingType = 'views' | 'rating' | 'new' | 'favorites'
+
+export type RankingPeriod = 'week' | 'month' | 'all'
 
 export type PaginatedResponse<T> = {
   items: T[]

@@ -1,6 +1,8 @@
+import { useMemo } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useTranslation } from 'react-i18next'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -14,47 +16,36 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 
-const items = [
-  {
-    id: 'recents',
-    label: 'Recents',
-  },
-  {
-    id: 'home',
-    label: 'Home',
-  },
-  {
-    id: 'applications',
-    label: 'Applications',
-  },
-  {
-    id: 'desktop',
-    label: 'Desktop',
-  },
-  {
-    id: 'downloads',
-    label: 'Downloads',
-  },
-  {
-    id: 'documents',
-    label: 'Documents',
-  },
+const itemIds = [
+  'recents',
+  'home',
+  'applications',
+  'desktop',
+  'downloads',
+  'documents',
 ] as const
 
-const displayFormSchema = z.object({
-  items: z.array(z.string()).refine((value) => value.some((item) => item), {
-    message: 'You have to select at least one item.',
-  }),
-})
+type DisplayFormValues = {
+  items: string[]
+}
 
-type DisplayFormValues = z.infer<typeof displayFormSchema>
-
-// This can come from your database or API.
 const defaultValues: Partial<DisplayFormValues> = {
   items: ['recents', 'home'],
 }
 
 export function DisplayForm() {
+  const { t } = useTranslation('settings', { keyPrefix: 'display' })
+
+  const displayFormSchema = useMemo(
+    () =>
+      z.object({
+        items: z.array(z.string()).refine((value) => value.some((item) => item), {
+          message: t('validation.minOne'),
+        }),
+      }),
+    [t]
+  )
+
   const form = useForm<DisplayFormValues>({
     resolver: zodResolver(displayFormSchema),
     defaultValues,
@@ -72,38 +63,34 @@ export function DisplayForm() {
           render={() => (
             <FormItem>
               <div className='mb-4'>
-                <FormLabel className='text-base'>Sidebar</FormLabel>
-                <FormDescription>
-                  Select the items you want to display in the sidebar.
-                </FormDescription>
+                <FormLabel className='text-base'>{t('sidebar')}</FormLabel>
+                <FormDescription>{t('sidebarDesc')}</FormDescription>
               </div>
-              {items.map((item) => (
+              {itemIds.map((itemId) => (
                 <FormField
-                  key={item.id}
+                  key={itemId}
                   control={form.control}
                   name='items'
                   render={({ field }) => {
                     return (
                       <FormItem
-                        key={item.id}
+                        key={itemId}
                         className='flex flex-row items-start'
                       >
                         <FormControl>
                           <Checkbox
-                            checked={field.value?.includes(item.id)}
+                            checked={field.value?.includes(itemId)}
                             onCheckedChange={(checked) => {
                               return checked
-                                ? field.onChange([...field.value, item.id])
+                                ? field.onChange([...field.value, itemId])
                                 : field.onChange(
-                                    field.value?.filter(
-                                      (value) => value !== item.id
-                                    )
+                                    field.value?.filter((value) => value !== itemId)
                                   )
                             }}
                           />
                         </FormControl>
                         <FormLabel className='font-normal'>
-                          {item.label}
+                          {t(`items.${itemId}`)}
                         </FormLabel>
                       </FormItem>
                     )
@@ -114,7 +101,7 @@ export function DisplayForm() {
             </FormItem>
           )}
         />
-        <Button type='submit'>Update display</Button>
+        <Button type='submit'>{t('updateDisplay')}</Button>
       </form>
     </Form>
   )

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { DashboardStats } from '@/lib/api/dashboard'
@@ -8,18 +9,20 @@ type Props = {
   loading?: boolean
 }
 
-const KPI_CONFIG = [
-  { key: 'chapterCount', label: 'Total chapters' },
-  { key: 'publishedCount', label: 'Published' },
-  { key: 'publishRate', label: 'Publish rate' },
-  { key: 'pendingCount', label: 'Pending review' },
-] as const
-
 export function DashboardKpiStrip({ stats, loading }: Props) {
+  const { t } = useTranslation('dashboard')
+
+  const kpiConfig = [
+    { key: 'chapterCount' as const, label: t('kpi.totalChapters') },
+    { key: 'publishedCount' as const, label: t('kpi.published') },
+    { key: 'publishRate' as const, label: t('kpi.publishRate') },
+    { key: 'pendingCount' as const, label: t('kpi.pendingReview') },
+  ]
+
   if (loading || !stats) {
     return (
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
-        {KPI_CONFIG.map((item) => (
+        {kpiConfig.map((item) => (
           <Skeleton key={item.key} className='h-[5.5rem] rounded-[1.75rem]' />
         ))}
       </div>
@@ -28,7 +31,7 @@ export function DashboardKpiStrip({ stats, loading }: Props) {
 
   const rate = publishRate(stats)
 
-  const values: Record<(typeof KPI_CONFIG)[number]['key'], string> = {
+  const values: Record<(typeof kpiConfig)[number]['key'], string> = {
     chapterCount: formatCount(stats.chapterCount),
     publishedCount: formatCount(stats.publishedCount),
     publishRate: `${rate}%`,
@@ -37,7 +40,7 @@ export function DashboardKpiStrip({ stats, loading }: Props) {
 
   return (
     <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4' data-stagger-rows>
-      {KPI_CONFIG.map((item) => (
+      {kpiConfig.map((item) => (
         <BezelCard key={item.key} padding='sm' innerClassName='px-5 py-4'>
           <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
             {item.label}

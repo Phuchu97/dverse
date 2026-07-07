@@ -6,10 +6,11 @@ import (
 
 	"github.com/dverse/backend/internal/auth"
 	"github.com/dverse/backend/internal/cache"
+	"github.com/dverse/backend/internal/repository"
 	"github.com/gin-gonic/gin"
 )
 
-func CmsAuth(authSvc *auth.Service, cacheSvc *cache.RedisCache) gin.HandlerFunc {
+func CmsAuth(authSvc *auth.Service, cacheSvc *cache.RedisCache, repo *repository.Repository) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		header := c.GetHeader("Authorization")
 		if header == "" {
@@ -31,6 +32,26 @@ func CmsAuth(authSvc *auth.Service, cacheSvc *cache.RedisCache) gin.HandlerFunc 
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "session expired"})
 			return
 		}
+
+		ctx := c.Request.Context()
+		user, err := repo.GetCmsUserByID(ctx, claims.CmsUserID)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "user not found"})
+			return
+		}
+		if user.Status != "active" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "account inactive"})
+			return
+		}
+		claims.RoleID = user.RoleID
+		if user.Role != nil {
+			claims.RoleName = user.Role.Name
+		}
+		perms, _ := repo.GetPermissionsByRoleID(ctx, user.RoleID)
+		cpIDs, _ := repo.GetCPIDsForCmsUser(ctx, user.ID)
+		claims.Permissions = perms
+		claims.CPIDs = cpIDs
+
 		c.Set("cmsClaims", claims)
 		c.Set("cmsUserID", claims.CmsUserID)
 		c.Next()

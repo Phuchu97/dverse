@@ -1,0 +1,94 @@
+{
+  "confirmDialog": {
+    "cancel": "Hủy",
+    "continue": "Tiếp tục"
+  },
+  "contentProviderMultiSelect": {
+    "placeholder": "Chọn nhà cung cấp nội dung",
+    "oneSelected": "Đã chọn 1 nhà cung cấp",
+    "manySelected": "Đã chọn {{count}} nhà cung cấp",
+    "searchPlaceholder": "Tìm nhà cung cấp...",
+    "loading": "Đang tải nhà cung cấp...",
+    "empty": "Không tìm thấy nhà cung cấp.",
+    "loadMore": "Tải thêm"
+  },
+  "contentProviderCombobox": {
+    "placeholder": "Chọn nhà cung cấp",
+    "allProviders": "Tất cả nhà cung cấp",
+    "searchPlaceholder": "Tìm theo tên hoặc email...",
+    "minSearchHint": "Nhập ít nhất {{count}} ký tự để tìm nhà cung cấp.",
+    "searching": "Đang tìm nhà cung cấp...",
+    "empty": "Không tìm thấy nhà cung cấp."
+  },
+  "cmsTablePagination": {
+    "defaultLabel": "mục",
+    "prevPage": "Trang trước",
+    "nextPage": "Trang sau",
+    "page": "Trang {{page}}"
+  },
+  "selectDropdown": {
+    "placeholder": "Chọn",
+    "loading": "Đang tải..."
+  },
+  "configDrawer": {
+    "title": "Cài đặt giao diện",
+    "description": "Điều chỉnh giao diện và bố cục theo sở thích của bạn.",
+    "openSettings": "Mở cài đặt giao diện",
+    "resetAll": "Đặt lại tất cả cài đặt về mặc định",
+    "reset": "Đặt lại",
+    "theme": {
+      "title": "Giao diện",
+      "resetAria": "Đặt lại giao diện về mặc định",
+      "selectAria": "Chọn giao diện",
+      "light": "Sáng",
+      "dark": "Tối",
+      "description": "Chọn chế độ sáng hoặc tối"
+    },
+    "sidebar": {
+      "title": "Sidebar",
+      "resetAria": "Đặt lại kiểu sidebar về mặc định",
+      "selectAria": "Chọn kiểu sidebar",
+      "inset": "Inset",
+      "floating": "Floating",
+      "sidebar": "Sidebar",
+      "description": "Chọn kiểu inset, floating hoặc sidebar tiêu chuẩn"
+    },
+    "layout": {
+      "title": "Bố cục",
+      "resetAria": "Đặt lại tùy chọn bố cục về mặc định",
+      "selectAria": "Chọn kiểu bố cục",
+      "default": "Mặc định",
+      "compact": "Gọn",
+      "full": "Toàn màn",
+      "description": "Chọn bố cục mở rộng, chỉ icon hoặc toàn màn"
+    },
+    "direction": {
+      "title": "Hướng chữ",
+      "resetAria": "Đặt lại hướng chữ về mặc định",
+      "selectAria": "Chọn hướng trang",
+      "ltr": "Trái sang phải",
+      "rtl": "Phải sang trái",
+      "description": "Chọn hướng trái sang phải hoặc phải sang trái"
+    }
+  },
+  "dataTable": {
+    "rowsPerPage": "Số dòng mỗi trang",
+    "goToFirst": "Về trang đầu",
+    "goToPrev": "Trang trước",
+    "goToPage": "Đến trang {{page}}",
+    "goToNext": "Trang sau",
+    "goToLast": "Đến trang cuối",
+    "toggleColumns": "Ẩn/hiện cột",
+    "view": "Hiển thị",
+    "noResults": "Không có kết quả.",
+    "clearSelection": "Bỏ chọn",
+    "clearSelectionHint": "Bỏ chọn (Escape)"
+  },
+  "passwordInput": {
+    "show": "Hiện mật khẩu",
+    "hide": "Ẩn mật khẩu"
+  },
+  "datePicker": {
+    "placeholder": "Chọn ngày"
+  }
+}

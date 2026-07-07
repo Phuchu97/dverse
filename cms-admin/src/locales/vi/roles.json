@@ -1,0 +1,49 @@
+{
+  "title": "Vai trò & Quyền",
+  "description": "Ma trận quyền có thể chỉnh sửa.",
+  "saveSuccess": "Đã lưu quyền",
+  "saveError": "Không thể lưu quyền",
+  "roleLabels": {
+    "Super Admin": "Quản trị viên",
+    "Admin": "Admin",
+    "CP Manager": "Quản lý CP",
+    "CP Editor": "Biên tập CP",
+    "Viewer": "Chỉ xem",
+    "Moderator": "Kiểm duyệt",
+    "Finance Viewer": "Xem tài chính"
+  },
+  "moduleLabels": {
+    "cp_management": "Nhà cung cấp nội dung",
+    "series": "Series",
+    "chapter": "Chapter",
+    "user": "Người dùng App",
+    "cms_user": "Người dùng CMS",
+    "analytics": "Thống kê"
+  },
+  "permissionLabels": {
+    "cp_management.view": "Xem danh sách CP",
+    "cp_management.create": "Tạo CP mới",
+    "cp_management.edit": "Chỉnh sửa CP",
+    "cp_management.suspend": "Tạm ngưng CP",
+    "series.view": "Xem series",
+    "series.create": "Tạo series",
+    "series.edit": "Chỉnh sửa series",
+    "series.delete": "Xóa series",
+    "series.publish": "Xuất bản series",
+    "chapter.view": "Xem chapter",
+    "chapter.upload": "Upload chapter",
+    "chapter.edit": "Chỉnh sửa chapter",
+    "chapter.delete": "Xóa chapter",
+    "chapter.approve": "Duyệt chapter",
+    "chapter.publish": "Xuất bản chapter",
+    "chapter.schedule": "Lên lịch chapter",
+    "user.view": "Xem người dùng app",
+    "user.ban": "Cấm / khóa người dùng app",
+    "user.export": "Xuất danh sách người dùng app",
+    "cms_user.view": "Xem người dùng CMS",
+    "cms_user.create": "Tạo người dùng CMS",
+    "cms_user.edit": "Chỉnh sửa người dùng CMS",
+    "analytics.view": "Xem thống kê toàn hệ thống",
+    "analytics.view_own_cp": "Xem thống kê CP được gán"
+  }
+}

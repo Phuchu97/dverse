@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { ChevronDownIcon } from '@radix-ui/react-icons'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useTranslation } from 'react-i18next'
 import { fonts } from '@/config/fonts'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { cn } from '@/lib/utils'
@@ -27,10 +28,11 @@ const appearanceFormSchema = z.object({
 type AppearanceFormValues = z.infer<typeof appearanceFormSchema>
 
 export function AppearanceForm() {
+  const { t } = useTranslation('settings', { keyPrefix: 'appearance' })
+  const { t: tc } = useTranslation('common')
   const { font, setFont } = useFont()
   const { theme, setTheme } = useTheme()
 
-  // This can come from your database or API.
   const defaultValues: Partial<AppearanceFormValues> = {
     theme: theme as 'light' | 'dark',
     font,
@@ -56,7 +58,7 @@ export function AppearanceForm() {
           name='font'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Font</FormLabel>
+              <FormLabel>{t('font')}</FormLabel>
               <div className='relative w-max'>
                 <FormControl>
                   <select
@@ -67,18 +69,16 @@ export function AppearanceForm() {
                     )}
                     {...field}
                   >
-                    {fonts.map((font) => (
-                      <option key={font} value={font}>
-                        {font}
+                    {fonts.map((fontName) => (
+                      <option key={fontName} value={fontName}>
+                        {fontName}
                       </option>
                     ))}
                   </select>
                 </FormControl>
                 <ChevronDownIcon className='absolute inset-e-3 top-2.5 h-4 w-4 opacity-50' />
               </div>
-              <FormDescription className='font-manrope'>
-                Set the font you want to use in the dashboard.
-              </FormDescription>
+              <FormDescription className='font-manrope'>{t('fontDesc')}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -88,10 +88,8 @@ export function AppearanceForm() {
           name='theme'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Theme</FormLabel>
-              <FormDescription>
-                Select the theme for the dashboard.
-              </FormDescription>
+              <FormLabel>{t('theme')}</FormLabel>
+              <FormDescription>{t('themeDesc')}</FormDescription>
               <FormMessage />
               <RadioGroup
                 onValueChange={field.onChange}
@@ -120,7 +118,7 @@ export function AppearanceForm() {
                       </div>
                     </div>
                     <span className='block w-full p-2 text-center font-normal'>
-                      Light
+                      {tc('light')}
                     </span>
                   </FormLabel>
                 </FormItem>
@@ -146,7 +144,7 @@ export function AppearanceForm() {
                       </div>
                     </div>
                     <span className='block w-full p-2 text-center font-normal'>
-                      Dark
+                      {tc('dark')}
                     </span>
                   </FormLabel>
                 </FormItem>
@@ -155,7 +153,7 @@ export function AppearanceForm() {
           )}
         />
 
-        <Button type='submit'>Update preferences</Button>
+        <Button type='submit'>{t('updatePreferences')}</Button>
       </form>
     </Form>
   )

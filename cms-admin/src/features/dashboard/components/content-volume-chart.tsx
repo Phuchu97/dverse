@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Bar,
   BarChart,
@@ -10,7 +12,7 @@ import {
 } from 'recharts'
 import { BezelCard } from '@/components/cms/bezel-card'
 import type { DashboardStats } from '@/lib/api/dashboard'
-import { buildContentVolume } from '../lib/chart-data'
+import { buildContentVolume, formatCount } from '../lib/chart-data'
 import { DashboardChartTooltip } from './dashboard-chart-tooltip'
 
 type Props = {
@@ -18,23 +20,34 @@ type Props = {
 }
 
 export function ContentVolumeChart({ stats }: Props) {
-  const data = stats ? buildContentVolume(stats) : []
+  const { t } = useTranslation('dashboard')
+  const rawData = stats ? buildContentVolume(stats) : []
+  const data = useMemo(
+    () =>
+      rawData.map((item) => ({
+        ...item,
+        name: t(item.labelKey as never),
+      })),
+    [rawData, t]
+  )
 
   return (
     <BezelCard padding='sm' innerClassName='flex h-full flex-col p-5 sm:p-6'>
       <div className='mb-6 space-y-1'>
         <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
-          Catalog overview
+          {t('charts.volume.eyebrow')}
         </p>
-        <h2 className='text-lg font-semibold tracking-tight'>Content volume</h2>
+        <h2 className='text-lg font-semibold tracking-tight'>
+          {t('charts.volume.title')}
+        </h2>
         <p className='text-sm text-muted-foreground'>
-          Relative scale of catalog entities currently in the CMS.
+          {t('charts.volume.description')}
         </p>
       </div>
 
       {data.length === 0 ? (
         <div className='flex flex-1 items-center justify-center py-12 text-sm text-muted-foreground'>
-          No catalog data yet
+          {t('charts.volume.noData')}
         </div>
       ) : (
         <div className='h-[280px] w-full'>
@@ -55,7 +68,7 @@ export function ContentVolumeChart({ stats }: Props) {
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-                tickFormatter={(v) => v.toLocaleString('en-US')}
+                tickFormatter={(v) => formatCount(Number(v))}
               />
               <YAxis
                 type='category'
@@ -71,7 +84,7 @@ export function ContentVolumeChart({ stats }: Props) {
               />
               <Bar dataKey='value' radius={[0, 6, 6, 0]} maxBarSize={22}>
                 {data.map((entry) => (
-                  <Cell key={entry.name} fill={entry.fill} />
+                  <Cell key={entry.key} fill={entry.fill} />
                 ))}
               </Bar>
             </BarChart>

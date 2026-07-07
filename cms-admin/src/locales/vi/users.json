@@ -1,0 +1,131 @@
+{
+  "title": "Danh sách người dùng",
+  "description": "Route cũ — dùng App Users trên sidebar.",
+  "inviteUser": "Mời người dùng",
+  "addUser": "Thêm người dùng",
+  "actionDialog": {
+    "editTitle": "Sửa người dùng",
+    "addTitle": "Thêm người dùng mới",
+    "editDesc": "Cập nhật thông tin người dùng tại đây.",
+    "addDesc": "Tạo người dùng mới tại đây.",
+    "saveHint": "Nhấn lưu khi hoàn tất.",
+    "firstName": "Tên",
+    "lastName": "Họ",
+    "username": "Tên đăng nhập",
+    "email": "Email",
+    "phoneNumber": "Số điện thoại",
+    "role": "Vai trò",
+    "password": "Mật khẩu",
+    "confirmPassword": "Xác nhận mật khẩu",
+    "rolePlaceholder": "Chọn vai trò",
+    "passwordPlaceholder": "vd: S3cur3P@ssw0rd",
+    "placeholders": {
+      "firstName": "John",
+      "lastName": "Doe",
+      "username": "john_doe",
+      "email": "john.doe@gmail.com",
+      "phoneNumber": "+84901234567"
+    },
+    "validation": {
+      "firstNameRequired": "Vui lòng nhập tên.",
+      "lastNameRequired": "Vui lòng nhập họ.",
+      "usernameRequired": "Vui lòng nhập tên đăng nhập.",
+      "phoneRequired": "Vui lòng nhập số điện thoại.",
+      "emailRequired": "Vui lòng nhập email.",
+      "roleRequired": "Vui lòng chọn vai trò.",
+      "passwordRequired": "Vui lòng nhập mật khẩu.",
+      "passwordMinLength": "Mật khẩu phải có ít nhất 8 ký tự.",
+      "passwordLowercase": "Mật khẩu phải có ít nhất một chữ thường.",
+      "passwordNumber": "Mật khẩu phải có ít nhất một chữ số.",
+      "passwordMismatch": "Mật khẩu không khớp."
+    }
+  },
+  "inviteDialog": {
+    "title": "Mời người dùng",
+    "description": "Mời người dùng mới tham gia nhóm bằng email. Gán vai trò để xác định quyền truy cập.",
+    "email": "Email",
+    "emailPlaceholder": "vd: john.doe@gmail.com",
+    "role": "Vai trò",
+    "rolePlaceholder": "Chọn vai trò",
+    "descLabel": "Mô tả (tùy chọn)",
+    "descPlaceholder": "Thêm ghi chú cá nhân vào lời mời (tùy chọn)",
+    "invite": "Mời",
+    "validation": {
+      "emailRequired": "Vui lòng nhập email để mời.",
+      "roleRequired": "Vui lòng chọn vai trò."
+    }
+  },
+  "deleteDialog": {
+    "title": "Xóa người dùng",
+    "confirmPrompt": "Bạn có chắc muốn xóa <strong>{{username}}</strong>?<br/>Thao tác này sẽ xóa vĩnh viễn người dùng có vai trò <strong>{{role}}</strong> khỏi hệ thống. Không thể hoàn tác.",
+    "usernameLabel": "Tên đăng nhập:",
+    "usernamePlaceholder": "Nhập tên đăng nhập để xác nhận xóa.",
+    "warningTitle": "Cảnh báo!",
+    "warningDesc": "Hãy cẩn thận, thao tác này không thể hoàn tác.",
+    "submitted": "Người dùng sau đã bị xóa:"
+  },
+  "multiDelete": {
+    "title": "Xóa {{count}} người dùng",
+    "title_one": "Xóa {{count}} người dùng",
+    "confirmPrompt": "Bạn có chắc muốn xóa các người dùng đã chọn?<br/>Hành động này không thể hoàn tác.",
+    "typeConfirm": "Xác nhận bằng cách gõ \"{{word}}\":",
+    "typeConfirmPlaceholder": "Gõ \"{{word}}\" để xác nhận.",
+    "warningTitle": "Cảnh báo!",
+    "warningDesc": "Hãy cẩn thận, thao tác này không thể hoàn tác.",
+    "typeError": "Vui lòng gõ \"{{word}}\" để xác nhận.",
+    "deleting": "Đang xóa người dùng...",
+    "deleted": "Đã xóa {{count}} người dùng",
+    "deleted_other": "Đã xóa {{count}} người dùng"
+  },
+  "columns": {
+    "selectAll": "Chọn tất cả",
+    "selectRow": "Chọn dòng",
+    "username": "Tên đăng nhập",
+    "name": "Họ tên",
+    "email": "Email",
+    "phoneNumber": "Số điện thoại",
+    "status": "Trạng thái",
+    "role": "Vai trò"
+  },
+  "statuses": {
+    "active": "Hoạt động",
+    "inactive": "Không hoạt động",
+    "invited": "Đã mời",
+    "suspended": "Tạm khóa"
+  },
+  "roles": {
+    "superadmin": "Superadmin",
+    "admin": "Quản trị",
+    "manager": "Quản lý",
+    "cashier": "Thu ngân"
+  },
+  "table": {
+    "filterPlaceholder": "Lọc người dùng...",
+    "statusFilter": "Trạng thái",
+    "roleFilter": "Vai trò"
+  },
+  "bulkActions": {
+    "entityName": "người dùng",
+    "inviteSelected": "Mời người dùng đã chọn",
+    "activateSelected": "Kích hoạt người dùng đã chọn",
+    "deactivateSelected": "Vô hiệu hóa người dùng đã chọn",
+    "deleteSelected": "Xóa người dùng đã chọn",
+    "activating": "Đang kích hoạt người dùng...",
+    "deactivating": "Đang vô hiệu hóa người dùng...",
+    "activated": "Đã kích hoạt {{count}} người dùng",
+    "activated_other": "Đã kích hoạt {{count}} người dùng",
+    "deactivated": "Đã vô hiệu hóa {{count}} người dùng",
+    "deactivated_other": "Đã vô hiệu hóa {{count}} người dùng",
+    "activatingError": "Lỗi khi kích hoạt người dùng",
+    "deactivatingError": "Lỗi khi vô hiệu hóa người dùng",
+    "inviting": "Đang mời người dùng...",
+    "invited": "Đã mời {{count}} người dùng",
+    "invited_other": "Đã mời {{count}} người dùng",
+    "invitingError": "Lỗi khi mời người dùng"
+  },
+  "rowActions": {
+    "openMenu": "Mở menu",
+    "edit": "Sửa",
+    "delete": "Xóa"
+  }
+}

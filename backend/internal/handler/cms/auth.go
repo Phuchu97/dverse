@@ -128,12 +128,16 @@ func (h *AuthHandler) Me(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"message": "user not found"})
 		return
 	}
+	roleName := claims.RoleName
+	if user.Role != nil {
+		roleName = user.Role.Name
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"id":          user.ID,
 		"name":        user.Name,
 		"email":       user.Email,
 		"avatarUrl":   user.AvatarURL,
-		"role":        claims.RoleName,
+		"role":        roleName,
 		"permissions": claims.Permissions,
 		"cpIds":       claims.CPIDs,
 	})

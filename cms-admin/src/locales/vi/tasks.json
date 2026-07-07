@@ -1,0 +1,112 @@
+{
+  "title": "Tasks",
+  "description": "Route demo — ẩn khỏi sidebar.",
+  "import": "Nhập",
+  "create": "Tạo mới",
+  "close": "Đóng",
+  "saveChanges": "Lưu thay đổi",
+  "delete": "Xóa",
+  "mutateDrawer": {
+    "createTitle": "Tạo task",
+    "updateTitle": "Cập nhật task",
+    "createDesc": "Thêm task mới bằng cách điền thông tin cần thiết.",
+    "updateDesc": "Cập nhật task bằng cách điền thông tin cần thiết.",
+    "saveHint": "Nhấn lưu khi hoàn tất.",
+    "title": "Tiêu đề",
+    "titlePlaceholder": "Nhập tiêu đề",
+    "status": "Trạng thái",
+    "statusPlaceholder": "Chọn trạng thái",
+    "label": "Nhãn",
+    "priority": "Ưu tiên",
+    "validation": {
+      "titleRequired": "Vui lòng nhập tiêu đề.",
+      "statusRequired": "Vui lòng chọn trạng thái.",
+      "labelRequired": "Vui lòng chọn nhãn.",
+      "priorityRequired": "Vui lòng chọn mức ưu tiên."
+    },
+    "statuses": {
+      "inProgress": "Đang làm",
+      "backlog": "Backlog",
+      "todo": "Todo",
+      "canceled": "Đã hủy",
+      "done": "Hoàn thành"
+    },
+    "labels": {
+      "documentation": "Tài liệu",
+      "feature": "Tính năng",
+      "bug": "Lỗi"
+    },
+    "priorities": {
+      "high": "Cao",
+      "medium": "Trung bình",
+      "low": "Thấp",
+      "critical": "Khẩn cấp"
+    }
+  },
+  "importDialog": {
+    "title": "Nhập tasks",
+    "description": "Nhập tasks nhanh từ file CSV.",
+    "file": "File",
+    "import": "Nhập",
+    "validation": {
+      "fileRequired": "Vui lòng tải lên file.",
+      "csvOnly": "Vui lòng tải lên định dạng CSV."
+    },
+    "submitted": "Bạn đã nhập file sau:"
+  },
+  "deleteDialog": {
+    "title": "Xóa task này: {{id}}?",
+    "desc": "Bạn sắp xóa task có ID <strong>{{id}}</strong>.<br/>Hành động này không thể hoàn tác.",
+    "submitted": "Task sau đã bị xóa:"
+  },
+  "multiDelete": {
+    "title": "Xóa {{count}} task",
+    "title_one": "Xóa {{count}} task",
+    "confirmPrompt": "Bạn có chắc muốn xóa các task đã chọn?<br/>Hành động này không thể hoàn tác.",
+    "typeConfirm": "Xác nhận bằng cách gõ \"{{word}}\":",
+    "typeConfirmPlaceholder": "Gõ \"{{word}}\" để xác nhận.",
+    "warningTitle": "Cảnh báo!",
+    "warningDesc": "Hãy cẩn thận, thao tác này không thể hoàn tác.",
+    "typeError": "Vui lòng gõ \"{{word}}\" để xác nhận.",
+    "deleting": "Đang xóa tasks...",
+    "deleted": "Đã xóa {{count}} task",
+    "deleted_other": "Đã xóa {{count}} tasks"
+  },
+  "columns": {
+    "selectAll": "Chọn tất cả",
+    "selectRow": "Chọn dòng",
+    "task": "Task",
+    "title": "Tiêu đề",
+    "status": "Trạng thái",
+    "priority": "Ưu tiên"
+  },
+  "table": {
+    "filterPlaceholder": "Lọc theo tiêu đề hoặc ID...",
+    "statusFilter": "Trạng thái",
+    "priorityFilter": "Ưu tiên"
+  },
+  "bulkActions": {
+    "entityName": "task",
+    "updateStatus": "Cập nhật trạng thái",
+    "updatePriority": "Cập nhật ưu tiên",
+    "exportTasks": "Xuất tasks",
+    "deleteSelected": "Xóa tasks đã chọn",
+    "updatingStatus": "Đang cập nhật trạng thái...",
+    "statusUpdated": "Đã cập nhật trạng thái thành \"{{status}}\" cho {{count}} task",
+    "statusUpdated_other": "Đã cập nhật trạng thái thành \"{{status}}\" cho {{count}} tasks",
+    "updatingPriority": "Đang cập nhật ưu tiên...",
+    "priorityUpdated": "Đã cập nhật ưu tiên thành \"{{priority}}\" cho {{count}} task",
+    "priorityUpdated_other": "Đã cập nhật ưu tiên thành \"{{priority}}\" cho {{count}} tasks",
+    "exporting": "Đang xuất tasks...",
+    "exported": "Đã xuất {{count}} task ra CSV",
+    "exported_other": "Đã xuất {{count}} tasks ra CSV"
+  },
+  "rowActions": {
+    "openMenu": "Mở menu",
+    "edit": "Sửa",
+    "makeCopy": "Nhân bản",
+    "favorite": "Yêu thích",
+    "labels": "Nhãn",
+    "delete": "Xóa"
+  }
+}

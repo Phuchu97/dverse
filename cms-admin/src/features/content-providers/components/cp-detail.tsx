@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -18,6 +19,7 @@ type Props = { cpId: string }
 
 export function CPDetail({ cpId }: Props) {
   const containerRef = useGsapEntrance<HTMLDivElement>()
+  const { t } = useTranslation('contentProviders', { keyPrefix: 'detail' })
 
   const { data: cp, isLoading } = useQuery({
     queryKey: ['content-provider', cpId],
@@ -48,7 +50,9 @@ export function CPDetail({ cpId }: Props) {
       </Header>
       <Main ref={containerRef} className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <Button variant='ghost' size='sm' className='w-fit -ms-2' asChild>
-          <Link to='/content-providers'><ArrowLeft className='me-1 h-4 w-4' /> Back</Link>
+          <Link to='/content-providers'>
+            <ArrowLeft className='me-1 h-4 w-4' /> {t('back')}
+          </Link>
         </Button>
         {isLoading ? (
           <Skeleton className='h-48 w-full' />
@@ -58,35 +62,55 @@ export function CPDetail({ cpId }: Props) {
               <h2 className='text-2xl font-bold'>{cp?.name}</h2>
               <Badge>{cp?.status}</Badge>
               {contractWarning && (
-                <Badge variant='destructive'>Contract expiring soon</Badge>
+                <Badge variant='destructive'>{t('contractExpiring')}</Badge>
               )}
             </div>
             <div className='grid gap-4 md:grid-cols-4'>
               <Card>
-                <CardHeader className='pb-2'><CardTitle className='text-sm'>Series</CardTitle></CardHeader>
-                <CardContent className='text-2xl font-bold'>{summary?.seriesCount ?? 0}</CardContent>
+                <CardHeader className='pb-2'>
+                  <CardTitle className='text-sm'>{t('series')}</CardTitle>
+                </CardHeader>
+                <CardContent className='text-2xl font-bold'>
+                  {summary?.seriesCount ?? 0}
+                </CardContent>
               </Card>
               <Card>
-                <CardHeader className='pb-2'><CardTitle className='text-sm'>Chapters</CardTitle></CardHeader>
-                <CardContent className='text-2xl font-bold'>{summary?.chapterCount ?? 0}</CardContent>
+                <CardHeader className='pb-2'>
+                  <CardTitle className='text-sm'>{t('chapters')}</CardTitle>
+                </CardHeader>
+                <CardContent className='text-2xl font-bold'>
+                  {summary?.chapterCount ?? 0}
+                </CardContent>
               </Card>
               <Card>
-                <CardHeader className='pb-2'><CardTitle className='text-sm'>Published</CardTitle></CardHeader>
-                <CardContent className='text-2xl font-bold'>{summary?.publishedCount ?? 0}</CardContent>
+                <CardHeader className='pb-2'>
+                  <CardTitle className='text-sm'>{t('published')}</CardTitle>
+                </CardHeader>
+                <CardContent className='text-2xl font-bold'>
+                  {summary?.publishedCount ?? 0}
+                </CardContent>
               </Card>
               <Card>
-                <CardHeader className='pb-2'><CardTitle className='text-sm'>Storage</CardTitle></CardHeader>
+                <CardHeader className='pb-2'>
+                  <CardTitle className='text-sm'>{t('storage')}</CardTitle>
+                </CardHeader>
                 <CardContent className='text-2xl font-bold'>
                   {storage ? `${Math.round(storage.storageKb / 1024)} MB` : '—'}
                 </CardContent>
               </Card>
             </div>
             <Card>
-              <CardHeader><CardTitle>Contact</CardTitle></CardHeader>
-              <CardContent className='text-muted-foreground space-y-1'>
+              <CardHeader>
+                <CardTitle>{t('contact')}</CardTitle>
+              </CardHeader>
+              <CardContent className='space-y-1 text-muted-foreground'>
                 <p>{cp?.contactEmail || '—'}</p>
                 <p>{cp?.contactPhone || '—'}</p>
-                <p>Revenue share: {cp?.revenueSharePercent ?? '—'}%</p>
+                <p>
+                  {t('revenueShare', {
+                    percent: cp?.revenueSharePercent ?? '—',
+                  })}
+                </p>
               </CardContent>
             </Card>
           </>

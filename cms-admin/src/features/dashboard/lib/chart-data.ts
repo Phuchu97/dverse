@@ -15,9 +15,9 @@ export function buildChapterPipeline(stats: DashboardStats) {
   )
 
   return [
-    { name: 'Published', value: stats.publishedCount, key: 'published' },
-    { name: 'Pending review', value: stats.pendingCount, key: 'pending' },
-    { name: 'In pipeline', value: inPipeline, key: 'pipeline' },
+    { labelKey: 'charts.pipeline.published', key: 'published', value: stats.publishedCount },
+    { labelKey: 'charts.pipeline.pendingReview', key: 'pending', value: stats.pendingCount },
+    { labelKey: 'charts.pipeline.inPipeline', key: 'pipeline', value: inPipeline },
   ]
     .filter((item) => item.value > 0)
     .map((item, index) => ({
@@ -28,11 +28,11 @@ export function buildChapterPipeline(stats: DashboardStats) {
 
 export function buildContentVolume(stats: DashboardStats) {
   return [
-    { name: 'Chapters', value: stats.chapterCount },
-    { name: 'Published', value: stats.publishedCount },
-    { name: 'Series', value: stats.seriesCount },
-    { name: 'App users', value: stats.appUserCount },
-    { name: 'Active CPs', value: stats.cpCount },
+    { labelKey: 'charts.volume.chapters', key: 'chapters', value: stats.chapterCount },
+    { labelKey: 'charts.volume.published', key: 'published', value: stats.publishedCount },
+    { labelKey: 'charts.volume.series', key: 'series', value: stats.seriesCount },
+    { labelKey: 'charts.volume.appUsers', key: 'appUsers', value: stats.appUserCount },
+    { labelKey: 'charts.volume.activeCps', key: 'activeCps', value: stats.cpCount },
   ]
     .filter((item) => item.value > 0)
     .map((item, index) => ({
@@ -47,5 +47,5 @@ export function publishRate(stats: DashboardStats) {
 }
 
 export function formatCount(value: number) {
-  return value.toLocaleString('en-US')
+  return value.toLocaleString('vi-VN')
 }

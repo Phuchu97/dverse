@@ -1,5 +1,6 @@
 import { ChevronLeftIcon, ChevronRightIcon } from '@radix-ui/react-icons'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { resolveMediaUrl } from '@/lib/media-url'
 import { cn } from '@/lib/utils'
@@ -30,6 +31,7 @@ export function ChapterPageReaderView({
   className,
   imageClassName,
 }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'reader' })
   const verticalRef = useRef<HTMLDivElement>(null)
   const horizontalRef = useRef<HTMLDivElement>(null)
   const activePageRef = useRef(0)
@@ -152,7 +154,7 @@ export function ChapterPageReaderView({
   if (!pages.length) {
     return (
       <p className='py-12 text-center text-sm text-muted-foreground'>
-        No pages to preview yet.
+        {t('noPagesYet')}
       </p>
     )
   }
@@ -183,7 +185,7 @@ export function ChapterPageReaderView({
               >
                 <img
                   src={resolveMediaUrl(page.imageUrl)}
-                  alt={`Page ${page.pageNumber ?? index + 1}`}
+                  alt={t('pageAlt', { number: page.pageNumber ?? index + 1 })}
                   className={cn(
                     IMAGE_CLASS,
                     isVertical ? 'scale-100 opacity-100' : 'scale-[0.98] opacity-0',
@@ -217,7 +219,7 @@ export function ChapterPageReaderView({
               )}
               disabled={!canGoPrev}
               onClick={() => scrollHorizontal('prev')}
-              aria-label='Previous page'
+              aria-label={t('previousPage')}
               tabIndex={isHorizontal ? 0 : -1}
             >
               <ChevronLeftIcon className='h-5 w-5' />
@@ -239,7 +241,7 @@ export function ChapterPageReaderView({
                 >
                   <img
                     src={resolveMediaUrl(page.imageUrl)}
-                    alt={`Page ${page.pageNumber ?? index + 1}`}
+                    alt={t('pageAlt', { number: page.pageNumber ?? index + 1 })}
                     className={cn(
                       IMAGE_CLASS,
                       isHorizontal ? 'scale-100 opacity-100' : 'scale-[0.98] opacity-0',
@@ -261,7 +263,7 @@ export function ChapterPageReaderView({
               )}
               disabled={!canGoNext}
               onClick={() => scrollHorizontal('next')}
-              aria-label='Next page'
+              aria-label={t('nextPage')}
               tabIndex={isHorizontal ? 0 : -1}
             >
               <ChevronRightIcon className='h-5 w-5' />
@@ -272,9 +274,7 @@ export function ChapterPageReaderView({
 
       <div className='flex items-center justify-between gap-3 px-2 text-xs text-muted-foreground transition-opacity duration-500'>
         <p className='transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]'>
-          {isVertical
-            ? 'Scroll vertically to browse all pages.'
-            : 'Use arrows or the scrollbar below to move between pages.'}
+          {isVertical ? t('scrollVerticalHint') : t('scrollHorizontalHint')}
         </p>
         <p className='shrink-0 font-mono text-[11px] tabular-nums'>
           {activePage + 1} / {pages.length}

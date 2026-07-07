@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -23,32 +24,34 @@ export function ChapterRejectDialog({
   onConfirm,
   loading,
 }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'dialogs' })
+  const { t: tc } = useTranslation('common')
   const [reason, setReason] = useState('')
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='rounded-2xl sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle>Reject chapter</DialogTitle>
+          <DialogTitle>{t('rejectTitle')}</DialogTitle>
         </DialogHeader>
         <div className='grid gap-2 py-2'>
-          <Label>Reason for revision</Label>
+          <Label>{t('rejectReason')}</Label>
           <Textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder='Specify what needs to change before approval.'
+            placeholder={t('rejectPlaceholder')}
           />
         </div>
         <DialogFooter>
           <Button variant='outline' className='rounded-full' onClick={() => onOpenChange(false)}>
-            Cancel
+            {tc('cancel')}
           </Button>
           <Button
             className='rounded-full'
             disabled={!reason.trim() || loading}
             onClick={() => onConfirm(reason.trim())}
           >
-            Send back to draft
+            {t('sendBackToDraft')}
           </Button>
         </DialogFooter>
       </DialogContent>

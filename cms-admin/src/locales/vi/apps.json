@@ -1,0 +1,11 @@
+{
+  "title": "Tích hợp ứng dụng",
+  "description": "Danh sách ứng dụng để tích hợp.",
+  "filterPlaceholder": "Lọc ứng dụng...",
+  "allApps": "Tất cả ứng dụng",
+  "connected": "Đã kết nối",
+  "notConnected": "Chưa kết nối",
+  "ascending": "Tăng dần",
+  "descending": "Giảm dần",
+  "connect": "Kết nối"
+}

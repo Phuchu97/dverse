@@ -1,4 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import {
   Card,
   CardContent,
@@ -11,19 +12,23 @@ import { UserAuthForm } from './components/user-auth-form'
 
 export function SignIn() {
   const { redirect } = useSearch({ from: '/(auth)/sign-in' })
+  const { t } = useTranslation('auth')
 
   return (
     <AuthSplitShell>
       <Card className='border-0 bg-transparent shadow-none'>
         <CardHeader className='px-0'>
-          <CardTitle className='text-2xl tracking-tight'>Đăng nhập</CardTitle>
+          <CardTitle className='text-2xl tracking-tight'>
+            {t('signIn.title')}
+          </CardTitle>
         </CardHeader>
         <CardContent className='px-0'>
           <UserAuthForm redirectTo={redirect} />
         </CardContent>
         <CardFooter className='px-0'>
           <p className='text-center text-xs text-muted-foreground'>
-            Demo: <span className='font-mono'>admin@dverse.local</span> /{' '}
+            {t('signIn.demoHint')}{' '}
+            <span className='font-mono'>admin@dverse.local</span> /{' '}
             <span className='font-mono'>admin123</span>
           </p>
         </CardFooter>

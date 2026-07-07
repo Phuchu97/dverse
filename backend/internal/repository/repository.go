@@ -48,6 +48,14 @@ func (r *Repository) GetCPIDsForCmsUser(ctx context.Context, cmsUserID string) (
 	return ids, err
 }
 
+func (r *Repository) ListCmsUserIDsByRoleID(ctx context.Context, roleID string) ([]string, error) {
+	var ids []string
+	err := r.db.WithContext(ctx).Model(&models.CmsUser{}).
+		Where("role_id = ?", roleID).
+		Pluck("id", &ids).Error
+	return ids, err
+}
+
 func (r *Repository) ListContentProviders(ctx context.Context, cpFilter []string) ([]models.ContentProvider, error) {
 	var items []models.ContentProvider
 	q := r.db.WithContext(ctx).Order("created_at desc")

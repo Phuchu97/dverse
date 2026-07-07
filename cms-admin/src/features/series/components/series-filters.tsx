@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { ContentProviderCombobox } from '@/components/cms/content-provider-combobox'
 import { Input } from '@/components/ui/input'
@@ -11,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { TaxonomyItem } from '@/lib/api/taxonomy'
-import { CONTENT_FORMATS } from '@/lib/content-format'
+import { CONTENT_FORMATS, getContentFormatLabel } from '@/lib/content-format'
 
 export type SeriesFilters = {
   search: string
@@ -49,32 +50,34 @@ function FilterField({
 }
 
 export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
+  const { t } = useTranslation('series', { keyPrefix: 'filters' })
+  const { t: ts } = useTranslation('series', { keyPrefix: 'status' })
   const set = (patch: Partial<SeriesFilters>) => onChange({ ...filters, ...patch })
 
   return (
     <BezelCard padding='sm' innerClassName='grid gap-5'>
       <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-12'>
-        <FilterField label='Search' className='lg:col-span-5'>
+        <FilterField label={t('search')} className='lg:col-span-5'>
           <Input
             value={filters.search}
             onChange={(e) => set({ search: e.target.value })}
-            placeholder='Title, slug...'
+            placeholder={t('searchPlaceholder')}
             className='h-10'
           />
         </FilterField>
-        <FilterField label='Provider' className='lg:col-span-7'>
+        <FilterField label={t('provider')} className='lg:col-span-7'>
           <ContentProviderCombobox
             value={filters.cpId}
             onChange={(cpId) => set({ cpId })}
             allowAll
-            allLabel='All providers'
-            placeholder='All providers'
+            allLabel={t('allProviders')}
+            placeholder={t('allProviders')}
           />
         </FilterField>
       </div>
 
       <div className='grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5'>
-        <FilterField label='Status'>
+        <FilterField label={t('status')}>
           <Select
             value={filters.status || 'all'}
             onValueChange={(v) => set({ status: v === 'all' ? '' : v })}
@@ -83,16 +86,16 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='all'>All</SelectItem>
-              <SelectItem value='ongoing'>Ongoing</SelectItem>
-              <SelectItem value='completed'>Completed</SelectItem>
-              <SelectItem value='hiatus'>Hiatus</SelectItem>
-              <SelectItem value='upcoming'>Upcoming</SelectItem>
+              <SelectItem value='all'>{t('all')}</SelectItem>
+              <SelectItem value='ongoing'>{ts('ongoing')}</SelectItem>
+              <SelectItem value='completed'>{ts('completed')}</SelectItem>
+              <SelectItem value='hiatus'>{ts('hiatus')}</SelectItem>
+              <SelectItem value='upcoming'>{ts('upcoming')}</SelectItem>
             </SelectContent>
           </Select>
         </FilterField>
 
-        <FilterField label='Format'>
+        <FilterField label={t('format')}>
           <Select
             value={filters.format || 'all'}
             onValueChange={(v) => set({ format: v === 'all' ? '' : v })}
@@ -101,17 +104,17 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='all'>Any format</SelectItem>
+              <SelectItem value='all'>{t('anyFormat')}</SelectItem>
               {CONTENT_FORMATS.map((fmt) => (
                 <SelectItem key={fmt.value} value={fmt.value}>
-                  {fmt.label}
+                  {getContentFormatLabel(fmt.value)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </FilterField>
 
-        <FilterField label='Genre'>
+        <FilterField label={t('genre')}>
           <Select
             value={filters.genreId || 'all'}
             onValueChange={(v) => set({ genreId: v === 'all' ? '' : v })}
@@ -120,7 +123,7 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='all'>All genres</SelectItem>
+              <SelectItem value='all'>{t('allGenres')}</SelectItem>
               {genres.map((g) => (
                 <SelectItem key={g.id} value={g.id}>
                   {g.name}
@@ -130,7 +133,7 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
           </Select>
         </FilterField>
 
-        <FilterField label='Archive'>
+        <FilterField label={t('archive')}>
           <Select
             value={
               filters.isArchived === undefined
@@ -149,14 +152,14 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='all'>All</SelectItem>
-              <SelectItem value='no'>Active</SelectItem>
-              <SelectItem value='yes'>Archived</SelectItem>
+              <SelectItem value='all'>{t('all')}</SelectItem>
+              <SelectItem value='no'>{t('active')}</SelectItem>
+              <SelectItem value='yes'>{t('archived')}</SelectItem>
             </SelectContent>
           </Select>
         </FilterField>
 
-        <FilterField label='Sort' className='col-span-2 sm:col-span-1'>
+        <FilterField label={t('sort')} className='col-span-2 sm:col-span-1'>
           <Select
             value={filters.sort || 'created_desc'}
             onValueChange={(v) => set({ sort: v })}
@@ -165,9 +168,9 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='created_desc'>Newest</SelectItem>
-              <SelectItem value='title_asc'>Title A-Z</SelectItem>
-              <SelectItem value='title_desc'>Title Z-A</SelectItem>
+              <SelectItem value='created_desc'>{t('newest')}</SelectItem>
+              <SelectItem value='title_asc'>{t('titleAsc')}</SelectItem>
+              <SelectItem value='title_desc'>{t('titleDesc')}</SelectItem>
             </SelectContent>
           </Select>
         </FilterField>

@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useAuthStore } from '@/stores/auth-store'
+import { btnPrimaryFull } from '@/lib/button-styles'
 import {
   AuthDivider,
   AuthSplitShell,
@@ -75,7 +76,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthSplitShell title="Đăng nhập" subtitle="Chào mừng trở lại DVERSE">
+    <AuthSplitShell title="Đăng nhập" subtitle="Chào mừng tới DVERSE!">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div>
           <label className="text-sm text-muted">Email</label>
@@ -106,7 +107,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={isSubmitting || oauthLoading}
-          className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-background disabled:opacity-50"
+          className={btnPrimaryFull}
         >
           {isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </button>

@@ -1,0 +1,19 @@
+{
+  "inbox": "Hộp thư",
+  "search": "Tìm kiếm",
+  "searchPlaceholder": "Tìm cuộc trò chuyện...",
+  "youPrefix": "Bạn:",
+  "messageInput": "Nhập tin nhắn...",
+  "chatTextBox": "Ô nhập tin nhắn",
+  "send": "Gửi",
+  "emptyTitle": "Tin nhắn của bạn",
+  "emptyDesc": "Gửi tin nhắn để bắt đầu trò chuyện.",
+  "sendMessage": "Gửi tin nhắn",
+  "newChat": {
+    "title": "Tin nhắn mới",
+    "to": "Đến:",
+    "searchPlaceholder": "Tìm người...",
+    "empty": "Không tìm thấy người dùng.",
+    "chat": "Trò chuyện"
+  }
+}

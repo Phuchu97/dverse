@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { TasksImportDialog } from './tasks-import-dialog'
@@ -6,6 +7,9 @@ import { useTasks } from './tasks-provider'
 
 export function TasksDialogs() {
   const { open, setOpen, currentRow, setCurrentRow } = useTasks()
+  const { t } = useTranslation('tasks', { keyPrefix: 'deleteDialog' })
+  const { t: tt } = useTranslation('tasks')
+
   return (
     <>
       <TasksMutateDrawer
@@ -49,21 +53,19 @@ export function TasksDialogs() {
               setTimeout(() => {
                 setCurrentRow(null)
               }, 500)
-              showSubmittedData(
-                currentRow,
-                'The following task has been deleted:'
-              )
+              showSubmittedData(currentRow, t('submitted'))
             }}
             className='max-w-md'
-            title={`Delete this task: ${currentRow.id} ?`}
+            title={t('title', { id: currentRow.id })}
             desc={
-              <>
-                You are about to delete a task with the ID{' '}
-                <strong>{currentRow.id}</strong>. <br />
-                This action cannot be undone.
-              </>
+              <Trans
+                ns='tasks'
+                i18nKey='deleteDialog.desc'
+                values={{ id: currentRow.id }}
+                components={{ strong: <strong /> }}
+              />
             }
-            confirmText='Delete'
+            confirmText={tt('delete')}
           />
         </>
       )}

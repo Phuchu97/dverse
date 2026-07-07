@@ -155,7 +155,8 @@ func (SearchHistory) TableName() string { return "search_history" }
 type Comment struct {
 	ID        string     `json:"id" gorm:"type:uuid;primaryKey"`
 	UserID    string     `json:"userId" gorm:"column:user_id;type:uuid"`
-	ChapterID string     `json:"chapterId" gorm:"column:chapter_id;type:uuid"`
+	ChapterID *string    `json:"chapterId,omitempty" gorm:"column:chapter_id;type:uuid"`
+	SeriesID  *string    `json:"seriesId,omitempty" gorm:"column:series_id;type:uuid"`
 	ParentID  *string    `json:"parentId,omitempty" gorm:"column:parent_id;type:uuid"`
 	Content   string     `json:"content"`
 	IsDeleted bool       `json:"isDeleted" gorm:"column:is_deleted"`

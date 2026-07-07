@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Columns2, Rows3 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -10,6 +11,8 @@ type Props = {
 }
 
 export function ChapterLayoutModeToggle({ value, onChange, className }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'reader' })
+
   return (
     <div
       className={cn(
@@ -17,7 +20,7 @@ export function ChapterLayoutModeToggle({ value, onChange, className }: Props) {
         className
       )}
       role='group'
-      aria-label='Reading layout'
+      aria-label={t('readingLayout')}
     >
       <span
         aria-hidden='true'
@@ -35,7 +38,7 @@ export function ChapterLayoutModeToggle({ value, onChange, className }: Props) {
           value === 'vertical' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
         )}
         onClick={() => onChange('vertical')}
-        aria-label='Vertical reading'
+        aria-label={t('verticalReading')}
         aria-pressed={value === 'vertical'}
       >
         <Rows3 className='h-4 w-4' />
@@ -48,7 +51,7 @@ export function ChapterLayoutModeToggle({ value, onChange, className }: Props) {
           value === 'horizontal' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
         )}
         onClick={() => onChange('horizontal')}
-        aria-label='Horizontal reading'
+        aria-label={t('horizontalReading')}
         aria-pressed={value === 'horizontal'}
       >
         <Columns2 className='h-4 w-4' />

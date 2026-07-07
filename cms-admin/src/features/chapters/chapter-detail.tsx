@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeftIcon } from '@radix-ui/react-icons'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
@@ -100,6 +101,9 @@ function isDraftDirty(chapter: Chapter, draft: ChapterEditDraft, chapterNumberLo
 }
 
 export function ChapterDetail({ chapterId }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'detail' })
+  const { t: tf } = useTranslation('chapters', { keyPrefix: 'form' })
+  const { t: tu } = useTranslation('chapters', { keyPrefix: 'unlockTypes' })
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [rejectOpen, setRejectOpen] = useState(false)
@@ -145,9 +149,9 @@ export function ChapterDetail({ chapterId }: Props) {
     mutationFn: (data: Record<string, unknown>) => chaptersApi.patch(chapterId, data),
     onSuccess: () => {
       refetch()
-      toast.success('Chapter updated')
+      toast.success(t('updated'))
     },
-    onError: () => toast.error('Could not save changes'),
+    onError: () => toast.error(t('saveFailed')),
   })
 
   const isDirty = useMemo(() => {
@@ -164,6 +168,7 @@ export function ChapterDetail({ chapterId }: Props) {
   const formatLabel = getContentFormatLabel(series?.format ?? chapter.format)
   const editable = canEdit && canEditChapterContent(chapter.status)
   const pageCount = chapter.pages?.length ?? 0
+  const oneshot = isOneshotSeries(series?.type)
 
   const unlockDraft: UnlockDraft = {
     unlockType: draft.unlockType,
@@ -206,7 +211,7 @@ export function ChapterDetail({ chapterId }: Props) {
     if (!chapterNumberLocked) {
       const chapterNumber = parseInt(draft.chapterNumber, 10)
       if (!Number.isInteger(chapterNumber) || chapterNumber < 1) {
-        toast.error('Chapter number must be at least 1')
+        toast.error(t('chapterNumberMin'))
         return
       }
       payload.chapterNumber = chapterNumber
@@ -230,18 +235,18 @@ export function ChapterDetail({ chapterId }: Props) {
         <Button variant='ghost' size='sm' className='w-fit rounded-full' asChild>
           <Link to='/series/$seriesId/chapters' params={{ seriesId: chapter.seriesId }}>
             <ArrowLeftIcon className='me-1 h-4 w-4' />
-            {isOneshotSeries(series?.type) ? 'Back to oneshot' : 'Back to chapters'}
+            {oneshot ? t('backToOneshot') : t('backToChapters')}
           </Link>
         </Button>
 
         <CmsPageHeader
-          eyebrow={
-            isOneshotSeries(series?.type)
-              ? 'Oneshot content'
-              : series?.titleVn ?? 'Chapter'
-          }
-          title={chapter.titleVn || `Chapter ${chapter.chapterNumber}`}
-          description={`${formatLabel} · ${pageCount} pages · Created ${formatChapterDate(chapter.createdAt)}`}
+          eyebrow={oneshot ? t('eyebrowOneshot') : series?.titleVn ?? t('eyebrowChapter')}
+          title={chapter.titleVn || t('titleFallback', { number: chapter.chapterNumber })}
+          description={t('description', {
+            format: formatLabel,
+            count: pageCount,
+            date: formatChapterDate(chapter.createdAt),
+          })}
         />
 
         <ChapterWorkflowPanel
@@ -258,8 +263,7 @@ export function ChapterDetail({ chapterId }: Props) {
 
         {!editable && (
           <BezelCard padding='sm' innerClassName='text-sm text-muted-foreground'>
-            This chapter is {chapter.status === 'scheduled' ? 'scheduled' : 'live'}.
-            Unpublish or unschedule before editing content or metadata.
+            {chapter.status === 'scheduled' ? t('lockedScheduled') : t('lockedLive')}
           </BezelCard>
         )}
 
@@ -271,10 +275,10 @@ export function ChapterDetail({ chapterId }: Props) {
             )}
           >
             <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
-              <h3 className='mb-4 text-sm font-semibold tracking-tight'>Metadata</h3>
+              <h3 className='mb-4 text-sm font-semibold tracking-tight'>{t('metadata')}</h3>
               <div className='grid gap-3 sm:grid-cols-2'>
                 <div className='grid gap-1.5'>
-                  <Label>Title (VN)</Label>
+                  <Label>{tf('titleVn')}</Label>
                   <Input
                     value={draft.titleVn}
                     disabled={!editable}
@@ -284,7 +288,7 @@ export function ChapterDetail({ chapterId }: Props) {
                   />
                 </div>
                 <div className='grid gap-1.5'>
-                  <Label>Title (EN)</Label>
+                  <Label>{tf('titleEn')}</Label>
                   <Input
                     value={draft.titleEn}
                     disabled={!editable}
@@ -294,7 +298,7 @@ export function ChapterDetail({ chapterId }: Props) {
                   />
                 </div>
                 <div className='grid gap-1.5'>
-                  <Label>Chapter #</Label>
+                  <Label>{t('chapterNumber')}</Label>
                   <Input
                     type='number'
                     value={draft.chapterNumber}
@@ -305,7 +309,7 @@ export function ChapterDetail({ chapterId }: Props) {
                   />
                 </div>
                 <div className='grid gap-1.5'>
-                  <Label>Volume</Label>
+                  <Label>{tf('volume')}</Label>
                   <Input
                     type='number'
                     value={draft.volumeNumber}
@@ -316,7 +320,7 @@ export function ChapterDetail({ chapterId }: Props) {
                   />
                 </div>
                 <div className='grid gap-1.5 sm:col-span-2'>
-                  <Label>Format</Label>
+                  <Label>{t('format')}</Label>
                   <p className='flex h-9 items-center text-sm text-muted-foreground'>
                     {formatLabel}
                   </p>
@@ -333,10 +337,14 @@ export function ChapterDetail({ chapterId }: Props) {
               />
             ) : (
               <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
-                <h3 className='mb-2 text-sm font-semibold tracking-tight'>Unlock settings</h3>
-                <p className='text-sm capitalize text-muted-foreground'>
-                  {chapter.unlockType}
-                  {chapter.coinPrice ? ` · ${chapter.coinPrice} coins` : ''}
+                <h3 className='mb-2 text-sm font-semibold tracking-tight'>{t('unlockSettings')}</h3>
+                <p className='text-sm text-muted-foreground'>
+                  {tu(chapter.unlockType as 'free' | 'coin' | 'wff' | 'ticket' | 'locked' | 'vip', {
+                    defaultValue: chapter.unlockType,
+                  })}
+                  {chapter.coinPrice
+                    ? ` · ${t('coinsSuffix', { count: chapter.coinPrice })}`
+                    : ''}
                 </p>
               </BezelCard>
             )}
@@ -344,21 +352,21 @@ export function ChapterDetail({ chapterId }: Props) {
             {isTextFormat && editable && (
               <ChapterTextEditor
                 chapterId={chapterId}
-                allowDocumentImport={isOneshotSeries(series?.type)}
+                allowDocumentImport={oneshot}
               />
             )}
             {isTextFormat && !editable && (
               <BezelCard padding='sm' innerClassName='p-4 text-sm text-muted-foreground'>
-                Text content is locked while the chapter is live or scheduled.
+                {t('textLocked')}
               </BezelCard>
             )}
 
             <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
-              <h3 className='mb-3 text-sm font-semibold tracking-tight'>Publication</h3>
+              <h3 className='mb-3 text-sm font-semibold tracking-tight'>{t('publication')}</h3>
               <dl className='grid gap-3 sm:grid-cols-2'>
                 <div className='rounded-xl bg-muted/30 px-3 py-2.5'>
                   <dt className='text-[11px] font-medium uppercase tracking-wider text-muted-foreground'>
-                    Scheduled at
+                    {t('scheduledAt')}
                   </dt>
                   <dd className='mt-1 font-mono text-sm tabular-nums'>
                     {formatChapterDate(chapter.scheduledAt)}
@@ -366,7 +374,7 @@ export function ChapterDetail({ chapterId }: Props) {
                 </div>
                 <div className='rounded-xl bg-muted/30 px-3 py-2.5'>
                   <dt className='text-[11px] font-medium uppercase tracking-wider text-muted-foreground'>
-                    Published at
+                    {t('publishedAt')}
                   </dt>
                   <dd className='mt-1 font-mono text-sm tabular-nums'>
                     {formatChapterDate(chapter.publishedAt)}
@@ -389,8 +397,8 @@ export function ChapterDetail({ chapterId }: Props) {
             <aside className='lg:col-span-4 lg:sticky lg:top-24 lg:self-start'>
               <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
                 <SeriesImageUploadField
-                  label='Thumbnail'
-                  description='Optional cover for chapter list'
+                  label={tf('thumbnail')}
+                  description={t('thumbnailDesc')}
                   value={draft.thumbnailUrl}
                   onChange={(url) =>
                     setDraft((prev) => ({ ...prev, thumbnailUrl: url }))

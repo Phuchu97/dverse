@@ -39,7 +39,7 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 	chapterHandler := cmshandler.NewChapterHandler(repo, minioStorage)
 	appUserHandler := cmshandler.NewAppUserHandler(repo)
 	cmsUserHandler := cmshandler.NewCmsUserHandler(repo)
-	roleHandler := cmshandler.NewRoleHandler(repo)
+	roleHandler := cmshandler.NewRoleHandler(repo, redisCache)
 	taxonomyHandler := cmshandler.NewTaxonomyHandler(repo)
 	dashboardHandler := cmshandler.NewDashboardHandler(repo)
 	uploadHandler := cmshandler.NewUploadHandler(minioStorage)
@@ -59,7 +59,7 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 		cms.POST("/auth/login", authHandler.Login)
 
 		protected := cms.Group("")
-		protected.Use(middleware.CmsAuth(authSvc, redisCache))
+		protected.Use(middleware.CmsAuth(authSvc, redisCache, repo))
 		{
 			protected.POST("/auth/logout", authHandler.Logout)
 			protected.POST("/auth/logout-all", authHandler.LogoutAll)
@@ -166,8 +166,10 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 
 		app.GET("/home", appHandler.Home)
 		app.GET("/rankings", appHandler.ListRankings)
+		app.GET("/genres", appHandler.ListGenres)
 		app.GET("/series", appHandler.ListSeries)
 		app.GET("/series/:slug", appHandler.GetSeries)
+		app.GET("/comments/series/:seriesId", appHandler.ListSeriesComments)
 		app.GET("/chapters/:id", appHandler.GetChapter)
 		app.GET("/chapters/:id/read", appHandler.ReadChapter)
 		app.GET("/chapters/:id/preview", appHandler.PreviewChapter)
@@ -201,6 +203,7 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 			protected.DELETE("/following/:seriesId", appHandler.UnfollowSeries)
 
 			protected.POST("/chapters/:id/comments", appHandler.CreateComment)
+			protected.POST("/comments/series/:seriesId", appHandler.CreateSeriesComment)
 			protected.PATCH("/comments/:id", appHandler.UpdateComment)
 			protected.DELETE("/comments/:id", appHandler.DeleteComment)
 			protected.POST("/comments/:id/reactions", appHandler.AddReaction)

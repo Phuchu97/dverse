@@ -1,6 +1,13 @@
 import { useRouterState } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
-import { pageBackgroundSrc, resolvePageBackground } from '@/lib/page-backgrounds'
+import { useTheme } from '@/context/theme-provider'
+import {
+  pageBackgroundOpacity,
+  pageBackgroundScrim,
+  pageBackgroundSrc,
+  resolvePageBackground,
+  type ThemeMode,
+} from '@/lib/page-backgrounds'
 
 const POSITION: Record<
   ReturnType<typeof resolvePageBackground>,
@@ -17,8 +24,10 @@ const POSITION: Record<
 
 export function PageBackground() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const { resolvedTheme } = useTheme()
+  const theme: ThemeMode = resolvedTheme === 'light' ? 'light' : 'dark'
   const key = resolvePageBackground(pathname)
-  const src = pageBackgroundSrc(pathname)
+  const src = pageBackgroundSrc(pathname, theme)
 
   return (
     <div
@@ -26,15 +35,21 @@ export function PageBackground() {
       className='pointer-events-none absolute inset-0 z-0 overflow-hidden'
     >
       <img
-        key={key}
+        key={`${key}-${theme}`}
         src={src}
         alt=''
         className={cn(
-          'absolute inset-0 h-full w-full object-cover opacity-[0.45] saturate-[0.95] transition-opacity duration-700 dark:opacity-[0.58]',
+          'absolute inset-0 h-full w-full object-cover transition-opacity duration-700',
+          pageBackgroundOpacity(theme),
           POSITION[key]
         )}
       />
-      <div className='absolute inset-0 bg-gradient-to-br from-background/50 via-background/35 to-background/55' />
+      <div
+        className={cn(
+          'absolute inset-0 bg-gradient-to-br',
+          pageBackgroundScrim(theme)
+        )}
+      />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
@@ -40,8 +41,11 @@ import {
 import { cmsUsersApi, rolesApi, type CmsUser } from '@/lib/api'
 import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
 import { usePermission } from '@/hooks/usePermission'
+import { useRoleLabel } from '@/hooks/use-role-label'
 
 export function CmsUsers() {
+  const { t } = useTranslation('cmsUsers')
+  const { t: tc } = useTranslation('common')
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const queryClient = useQueryClient()
   const canCreate = usePermission('cms_user.create')
@@ -100,7 +104,7 @@ export function CmsUsers() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cms-users'] })
-      toast.success('User saved')
+      toast.success(t('userSaved'))
       setDialogOpen(false)
     },
     onError: (e: Error) => toast.error(e.message),
@@ -117,8 +121,8 @@ export function CmsUsers() {
       <Main ref={containerRef} className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>CMS Users</h2>
-            <p className='text-muted-foreground'>Internal admin accounts.</p>
+            <h2 className='text-2xl font-bold tracking-tight'>{t('title')}</h2>
+            <p className='text-muted-foreground'>{t('description')}</p>
           </div>
           {canCreate && (
             <Button onClick={() => {
@@ -127,7 +131,7 @@ export function CmsUsers() {
               setSelectedCPs([])
               setDialogOpen(true)
             }}>
-              <Plus className='me-2 h-4 w-4' /> Add User
+              <Plus className='me-2 h-4 w-4' /> {t('addUser')}
             </Button>
           )}
         </div>
@@ -139,11 +143,11 @@ export function CmsUsers() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className='text-end'>Actions</TableHead>
+                  <TableHead>{t('columns.name')}</TableHead>
+                  <TableHead>{t('columns.email')}</TableHead>
+                  <TableHead>{t('columns.role')}</TableHead>
+                  <TableHead>{t('columns.status')}</TableHead>
+                  <TableHead className='text-end'>{tc('actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -151,11 +155,13 @@ export function CmsUsers() {
                   <TableRow key={u.id}>
                     <TableCell className='font-medium'>{u.name}</TableCell>
                     <TableCell>{u.email}</TableCell>
-                    <TableCell>{u.role?.name ?? u.roleId}</TableCell>
+                    <TableCell>
+                      <RoleColumnLabel name={u.role?.name ?? u.roleId} />
+                    </TableCell>
                     <TableCell><Badge>{u.status}</Badge></TableCell>
                     <TableCell className='text-end'>
                       {canEdit && (
-                        <Button variant='ghost' size='sm' onClick={() => openEdit(u)}>Edit</Button>
+                        <Button variant='ghost' size='sm' onClick={() => openEdit(u)}>{tc('edit')}</Button>
                       )}
                     </TableCell>
                   </TableRow>
@@ -167,7 +173,7 @@ export function CmsUsers() {
             page={page}
             pageSize={pageSize}
             total={total}
-            label='users'
+            label={t('paginationLabel')}
             onPageChange={setPage}
           />
           </div>
@@ -176,16 +182,16 @@ export function CmsUsers() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className='max-w-lg'>
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit CMS User' : 'New CMS User'}</DialogTitle>
+            <DialogTitle>{editing ? t('dialog.editTitle') : t('dialog.createTitle')}</DialogTitle>
           </DialogHeader>
           <div className='grid gap-3'>
-            <div className='grid gap-1'><Label>Name</Label>
+            <div className='grid gap-1'><Label>{tc('name')}</Label>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-            <div className='grid gap-1'><Label>Email</Label>
+            <div className='grid gap-1'><Label>{tc('email')}</Label>
               <Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-            <div className='grid gap-1'><Label>{editing ? 'New Password (optional)' : 'Password'}</Label>
+            <div className='grid gap-1'><Label>{editing ? t('dialog.newPasswordOptional') : tc('password')}</Label>
               <Input type='password' value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></div>
-            <div className='grid gap-1'><Label>Role</Label>
+            <div className='grid gap-1'><Label>{tc('role')}</Label>
               <Select value={form.roleId} onValueChange={(v) => setForm({ ...form, roleId: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -194,7 +200,7 @@ export function CmsUsers() {
               </Select>
             </div>
             <div className='grid gap-1'>
-              <Label>Assigned CPs</Label>
+              <Label>{t('dialog.assignedCps')}</Label>
               <ContentProviderMultiSelect
                 value={selectedCPs}
                 onChange={setSelectedCPs}
@@ -202,11 +208,16 @@ export function CmsUsers() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant='outline' onClick={() => setDialogOpen(false)}>Cancel</Button>
-            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>Save</Button>
+            <Button variant='outline' onClick={() => setDialogOpen(false)}>{tc('cancel')}</Button>
+            <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>{tc('save')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
   )
+}
+
+function RoleColumnLabel({ name }: { name: string }) {
+  const label = useRoleLabel(name)
+  return <>{label}</>
 }

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { format, isValid } from 'date-fns'
+import { useTranslation } from 'react-i18next'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { chaptersApi } from '@/lib/api'
 
@@ -13,6 +14,8 @@ function formatVersionDate(value: string | undefined) {
 }
 
 export function ChapterVersionPanel({ chapterId }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'version' })
+
   const { data: versions = [], isLoading } = useQuery({
     queryKey: ['chapter-versions', chapterId],
     queryFn: async () => (await chaptersApi.versions(chapterId)).data,
@@ -21,13 +24,11 @@ export function ChapterVersionPanel({ chapterId }: Props) {
 
   return (
     <BezelCard>
-      <h3 className='mb-4 text-sm font-medium'>Version snapshots</h3>
+      <h3 className='mb-4 text-sm font-medium'>{t('title')}</h3>
       {isLoading ? (
-        <p className='text-sm text-muted-foreground'>Loading versions...</p>
+        <p className='text-sm text-muted-foreground'>{t('loading')}</p>
       ) : versions.length === 0 ? (
-        <p className='text-sm text-muted-foreground'>
-          Snapshots are created when a chapter is published or unpublished.
-        </p>
+        <p className='text-sm text-muted-foreground'>{t('empty')}</p>
       ) : (
         <ul className='divide-y divide-border/60'>
           {versions.map((version) => (

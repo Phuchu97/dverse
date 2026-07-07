@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/dverse/backend/internal/models"
 	"github.com/dverse/backend/internal/repository"
@@ -14,6 +15,7 @@ func (h *Handler) Home(c *gin.Context) {
 
 	featured, _ := h.repo.ListFeaturedSeries(ctx, 8)
 	recent, _ := h.repo.ListRecentPublishedSeries(ctx, 12)
+	trending, _ := h.repo.ListTrendingByFavorites(ctx, 12)
 
 	c.JSON(http.StatusOK, gin.H{
 		"blocks": []gin.H{
@@ -33,14 +35,36 @@ func (h *Handler) Home(c *gin.Context) {
 				"id":    "trending",
 				"title": "Đang hot",
 				"type":  "grid",
-				"items": enrichSeriesList(ctx, h.repo, featured),
+				"items": enrichSeriesList(ctx, h.repo, trending),
 			},
 		},
 	})
 }
 
-func enrichSeriesList(ctx context.Context, repo *repository.Repository, series []models.Series) []gin.H {
+func enrichSeriesList(ctx context.Context, repo *repository.Repository, series []models.Series, viewSince ...*time.Time) []gin.H {
 	items := make([]gin.H, 0, len(series))
+	if len(series) == 0 {
+		return items
+	}
+
+	var since *time.Time
+	if len(viewSince) > 0 {
+		since = viewSince[0]
+	}
+
+	ids := make([]string, len(series))
+	for i, s := range series {
+		ids[i] = s.ID
+	}
+	var viewCounts map[string]int64
+	if since != nil {
+		viewCounts, _ = repo.BatchCountSeriesViewsSince(ctx, ids, since)
+	} else {
+		viewCounts, _ = repo.BatchCountSeriesViews(ctx, ids)
+	}
+	favCounts, _ := repo.BatchCountSeriesFavorites(ctx, ids)
+	avgRatings, ratingCounts, _ := repo.BatchGetSeriesAverageRatings(ctx, ids)
+
 	for _, s := range series {
 		item := seriesCardFromModel(s)
 		if latest, err := repo.GetLatestChapterForSeries(ctx, s.ID); err == nil {
@@ -48,6 +72,18 @@ func enrichSeriesList(ctx context.Context, repo *repository.Repository, series [
 				"id":            latest.ID,
 				"chapterNumber": latest.ChapterNumber,
 				"titleVn":       latest.TitleVN,
+			}
+		}
+		if viewCounts != nil {
+			item["viewCount"] = viewCounts[s.ID]
+		}
+		if favCounts != nil {
+			item["favoriteCount"] = favCounts[s.ID]
+		}
+		if avgRatings != nil && ratingCounts != nil {
+			if count := ratingCounts[s.ID]; count > 0 {
+				item["averageRating"] = avgRatings[s.ID]
+				item["ratingCount"] = count
 			}
 		}
 		items = append(items, item)
@@ -67,8 +103,14 @@ func seriesCardFromModel(s models.Series) gin.H {
 		"status":       s.Status,
 		"author":       s.Author,
 	}
+	if s.BannerURL != "" {
+		item["bannerUrl"] = s.BannerURL
+	}
 	if s.SystemRating != nil {
 		item["systemRating"] = *s.SystemRating
+	}
+	if s.SynopsisVN != "" {
+		item["synopsisVn"] = s.SynopsisVN
 	}
 	if len(s.GenreIDs) > 0 {
 		item["genreIds"] = s.GenreIDs

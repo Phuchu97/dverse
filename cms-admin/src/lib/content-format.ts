@@ -1,20 +1,21 @@
+import i18n from '@/lib/i18n'
+
 export const CONTENT_FORMATS = [
-  {
-    value: 'manga',
-    label: 'Truyện tranh',
-    description: 'Upload image pages — vertical or horizontal reading.',
-  },
-  {
-    value: 'light_novel',
-    label: 'Truyện chữ',
-    description: 'Write or paste text for each chapter.',
-  },
+  { value: 'manga', labelKey: 'manga' },
+  { value: 'light_novel', labelKey: 'light_novel' },
 ] as const
 
 export type ContentFormat = (typeof CONTENT_FORMATS)[number]['value']
 
 const IMAGE_FORMATS = new Set(['manga', 'webtoon'])
 const TEXT_FORMATS = new Set(['light_novel', 'text'])
+
+function tw(key: string, defaultValue?: string) {
+  return (i18n.t as (k: string, o?: { defaultValue?: string }) => string)(
+    key,
+    defaultValue ? { defaultValue } : undefined
+  )
+}
 
 export function normalizeContentFormat(value?: string): ContentFormat {
   if (!value || value === 'webtoon') return 'manga'
@@ -25,7 +26,12 @@ export function normalizeContentFormat(value?: string): ContentFormat {
 
 export function getContentFormatLabel(value?: string): string {
   const normalized = normalizeContentFormat(value)
-  return CONTENT_FORMATS.find((f) => f.value === normalized)?.label ?? normalized
+  return tw(`workflow:contentFormat.${normalized}.label`, normalized)
+}
+
+export function getContentFormatDescription(value?: string): string {
+  const normalized = normalizeContentFormat(value)
+  return tw(`workflow:contentFormat.${normalized}.description`, '')
 }
 
 export function isImageContentFormat(value?: string): boolean {

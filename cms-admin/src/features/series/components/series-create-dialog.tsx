@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { BezelCard } from '@/components/cms/bezel-card'
@@ -37,32 +38,28 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { seriesApi } from '@/lib/api'
 import { taxonomyApi } from '@/lib/api/taxonomy'
-import { CONTENT_FORMATS } from '@/lib/content-format'
-import { SERIES_TYPES } from '@/lib/series-type'
+import { CONTENT_FORMATS, getContentFormatDescription, getContentFormatLabel } from '@/lib/content-format'
+import { getSeriesTypeDescription, getSeriesTypeLabel, SERIES_TYPES } from '@/lib/series-type'
 import { cn } from '@/lib/utils'
 import { SeriesImageUploadField } from './series-image-upload-field'
 
-const createSeriesSchema = z.object({
-  contentProviderId: z.string().min(1, 'Select a content provider'),
-  titleVn: z.string().min(1, 'Vietnamese title is required'),
-  titleEn: z.string().optional(),
-  author: z.string().min(1, 'Author is required'),
-  artist: z.string().optional(),
-  publisher: z.string().optional(),
-  synopsisVn: z
-    .string()
-    .min(20, 'Synopsis must be at least 20 characters'),
-  format: z.enum(['manga', 'light_novel']),
-  type: z.enum(['series', 'oneshot']),
-  status: z.enum(['ongoing', 'completed', 'hiatus', 'upcoming']),
-  ageRating: z.string().min(1, 'Age rating is required'),
-  thumbnailUrl: z.string().min(1, 'Thumbnail image is required'),
-  bannerUrl: z.string().min(1, 'Banner image is required'),
-  genreIds: z.array(z.string()).min(1, 'Select at least one genre'),
-  seoSlug: z.string().optional(),
-})
-
-type CreateSeriesForm = z.infer<typeof createSeriesSchema>
+type CreateSeriesForm = {
+  contentProviderId: string
+  titleVn: string
+  titleEn?: string
+  author: string
+  artist?: string
+  publisher?: string
+  synopsisVn: string
+  format: 'manga' | 'light_novel'
+  type: 'series' | 'oneshot'
+  status: 'ongoing' | 'completed' | 'hiatus' | 'upcoming'
+  ageRating: string
+  thumbnailUrl: string
+  bannerUrl: string
+  genreIds: string[]
+  seoSlug?: string
+}
 
 function RequiredMark() {
   return (
@@ -89,6 +86,33 @@ function slugify(text: string) {
 
 export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
   const navigate = useNavigate()
+  const { t } = useTranslation('series', { keyPrefix: 'create' })
+  const { t: ts } = useTranslation('series', { keyPrefix: 'status' })
+  const { t: ta } = useTranslation('series', { keyPrefix: 'ageRating' })
+  const { t: tc } = useTranslation('common')
+
+  const createSeriesSchema = useMemo(
+    () =>
+      z.object({
+        contentProviderId: z.string().min(1, t('validation.cpRequired')),
+        titleVn: z.string().min(1, t('validation.titleVnRequired')),
+        titleEn: z.string().optional(),
+        author: z.string().min(1, t('validation.authorRequired')),
+        artist: z.string().optional(),
+        publisher: z.string().optional(),
+        synopsisVn: z.string().min(20, t('validation.synopsisMin')),
+        format: z.enum(['manga', 'light_novel']),
+        type: z.enum(['series', 'oneshot']),
+        status: z.enum(['ongoing', 'completed', 'hiatus', 'upcoming']),
+        ageRating: z.string().min(1, t('validation.ageRatingRequired')),
+        thumbnailUrl: z.string().min(1, t('validation.thumbnailRequired')),
+        bannerUrl: z.string().min(1, t('validation.bannerRequired')),
+        genreIds: z.array(z.string()).min(1, t('validation.genreRequired')),
+        seoSlug: z.string().optional(),
+      }),
+    [t]
+  )
+
   const form = useForm<CreateSeriesForm>({
     resolver: zodResolver(createSeriesSchema),
     defaultValues: {
@@ -148,7 +172,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
     },
     onSuccess: (res) => {
       const seriesId = res.data.id
-      toast.success('Series created')
+      toast.success(t('created'))
       onCreated()
       onOpenChange(false)
       form.reset()
@@ -157,7 +181,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
         params: { seriesId },
       })
     },
-    onError: () => toast.error('Could not create series'),
+    onError: () => toast.error(t('createFailed')),
   })
 
   const titleVn = form.watch('titleVn')
@@ -168,14 +192,13 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
       <SheetContent className='flex h-full max-h-[100dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl md:max-w-2xl'>
         <SheetHeader className='shrink-0 border-b px-6 py-5 text-start'>
           <span className='mb-2 inline-flex w-fit rounded-full bg-foreground/[0.04] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground'>
-            New catalog entry
+            {t('eyebrow')}
           </span>
           <SheetTitle className='text-2xl font-semibold tracking-tight'>
-            Create series
+            {t('title')}
           </SheetTitle>
           <SheetDescription className='max-w-md leading-relaxed'>
-            Fill in the required metadata and cover assets. You can refine license,
-            related titles, and ratings later from the edit screen.
+            {t('description')}
           </SheetDescription>
         </SheetHeader>
 
@@ -187,14 +210,14 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
               onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
             >
               <section className='grid gap-4'>
-                <h3 className='text-sm font-medium'>Ownership</h3>
+                <h3 className='text-sm font-medium'>{t('ownership')}</h3>
                 <FormField
                   control={form.control}
                   name='contentProviderId'
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Content provider
+                        {t('contentProvider')}
                         <RequiredMark />
                       </FormLabel>
                       <FormControl>
@@ -210,7 +233,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
               </section>
 
               <section className='grid gap-4'>
-                <h3 className='text-sm font-medium'>Titles and credits</h3>
+                <h3 className='text-sm font-medium'>{t('titlesCredits')}</h3>
                 <div className='grid gap-4 sm:grid-cols-2'>
                   <FormField
                     control={form.control}
@@ -218,11 +241,11 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          Title (VN)
+                          {t('fields.titleVn')}
                           <RequiredMark />
                         </FormLabel>
                         <FormControl>
-                          <Input placeholder='Midnight Signal' {...field} />
+                          <Input placeholder={t('titleVnPlaceholder')} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -233,9 +256,9 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                     name='titleEn'
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Title (EN)</FormLabel>
+                        <FormLabel>{t('fields.titleEn')}</FormLabel>
                         <FormControl>
-                          <Input placeholder='Optional English title' {...field} />
+                          <Input placeholder={t('titleEnPlaceholder')} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -249,11 +272,11 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          Author
+                          {t('fields.author')}
                           <RequiredMark />
                         </FormLabel>
                         <FormControl>
-                          <Input placeholder='Writer name' {...field} />
+                          <Input placeholder={t('authorPlaceholder')} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -264,9 +287,9 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                     name='artist'
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Artist</FormLabel>
+                        <FormLabel>{t('fields.artist')}</FormLabel>
                         <FormControl>
-                          <Input placeholder='Illustrator name' {...field} />
+                          <Input placeholder={t('artistPlaceholder')} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -278,9 +301,9 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                   name='publisher'
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Publisher</FormLabel>
+                      <FormLabel>{t('fields.publisher')}</FormLabel>
                       <FormControl>
-                        <Input placeholder='Publishing label' {...field} />
+                        <Input placeholder={t('publisherPlaceholder')} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -289,7 +312,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
               </section>
 
               <section className='grid gap-4'>
-                <h3 className='text-sm font-medium'>Cover assets</h3>
+                <h3 className='text-sm font-medium'>{t('coverAssets')}</h3>
                 <div className='grid gap-6'>
                   <FormField
                     control={form.control}
@@ -298,8 +321,8 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                       <FormItem>
                         <FormControl>
                           <SeriesImageUploadField
-                            label='Thumbnail'
-                            description='Portrait cover, min 400×600px recommended'
+                            label={t('fields.thumbnail')}
+                            description={t('thumbnailDesc')}
                             value={field.value}
                             onChange={field.onChange}
                             aspect='portrait'
@@ -317,8 +340,8 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                       <FormItem>
                         <FormControl>
                           <SeriesImageUploadField
-                            label='Banner'
-                            description='Wide hero image for series page'
+                            label={t('fields.banner')}
+                            description={t('bannerDesc')}
                             value={field.value}
                             onChange={field.onChange}
                             aspect='banner'
@@ -333,14 +356,14 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
               </section>
 
               <section className='grid gap-4'>
-                <h3 className='text-sm font-medium'>Synopsis and classification</h3>
+                <h3 className='text-sm font-medium'>{t('synopsisClassification')}</h3>
                 <FormField
                   control={form.control}
                   name='type'
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Title type
+                        {t('fields.titleType')}
                         <RequiredMark />
                       </FormLabel>
                       <div className='grid gap-3 sm:grid-cols-2'>
@@ -356,9 +379,11 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                                 : 'border-border hover:bg-muted/40'
                             )}
                           >
-                            <p className='text-sm font-medium'>{item.label}</p>
+                            <p className='text-sm font-medium'>
+                              {getSeriesTypeLabel(item.value)}
+                            </p>
                             <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
-                              {item.description}
+                              {getSeriesTypeDescription(item.value)}
                             </p>
                           </button>
                         ))}
@@ -373,7 +398,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Content format
+                        {t('fields.contentFormat')}
                         <RequiredMark />
                       </FormLabel>
                       <div className='grid gap-3 sm:grid-cols-2'>
@@ -389,9 +414,9 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                                 : 'border-border hover:bg-muted/40'
                             )}
                           >
-                            <p className='text-sm font-medium'>{fmt.label}</p>
+                            <p className='text-sm font-medium'>{getContentFormatLabel(fmt.value)}</p>
                             <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
-                              {fmt.description}
+                              {getContentFormatDescription(fmt.value)}
                             </p>
                           </button>
                         ))}
@@ -406,13 +431,13 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Synopsis (VN)
+                        {t('fields.synopsisVn')}
                         <RequiredMark />
                       </FormLabel>
                       <FormControl>
                         <Textarea
                           className='min-h-28 leading-relaxed'
-                          placeholder='Short description readers will see in the catalog...'
+                          placeholder={t('synopsisPlaceholder')}
                           {...field}
                         />
                       </FormControl>
@@ -427,7 +452,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          Status
+                          {t('fields.status')}
                           <RequiredMark />
                         </FormLabel>
                         <Select value={field.value} onValueChange={field.onChange}>
@@ -437,10 +462,10 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value='ongoing'>Ongoing</SelectItem>
-                            <SelectItem value='completed'>Completed</SelectItem>
-                            <SelectItem value='hiatus'>Hiatus</SelectItem>
-                            <SelectItem value='upcoming'>Upcoming</SelectItem>
+                            <SelectItem value='ongoing'>{ts('ongoing')}</SelectItem>
+                            <SelectItem value='completed'>{ts('completed')}</SelectItem>
+                            <SelectItem value='hiatus'>{ts('hiatus')}</SelectItem>
+                            <SelectItem value='upcoming'>{ts('upcoming')}</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -453,20 +478,20 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          Age rating
+                          {t('fields.ageRating')}
                           <RequiredMark />
                         </FormLabel>
                         <Select value={field.value} onValueChange={field.onChange}>
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder='Select rating' />
+                              <SelectValue placeholder={ta('placeholder')} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value='all'>All ages</SelectItem>
-                            <SelectItem value='13+'>13+</SelectItem>
-                            <SelectItem value='16+'>16+</SelectItem>
-                            <SelectItem value='18+'>18+</SelectItem>
+                            <SelectItem value='all'>{ta('all')}</SelectItem>
+                            <SelectItem value='13+'>{ta('13+')}</SelectItem>
+                            <SelectItem value='16+'>{ta('16+')}</SelectItem>
+                            <SelectItem value='18+'>{ta('18+')}</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -479,12 +504,10 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
               <section className='grid gap-3'>
                 <div>
                   <h3 className='text-sm font-medium'>
-                    Genres
+                    {t('genres')}
                     <RequiredMark />
                   </h3>
-                  <p className='text-xs text-muted-foreground'>
-                    Select at least one genre for catalog filtering.
-                  </p>
+                  <p className='text-xs text-muted-foreground'>{t('genresHint')}</p>
                 </div>
                 <FormField
                   control={form.control}
@@ -518,7 +541,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                           })}
                           {!genres.length && (
                             <p className='col-span-full text-sm text-muted-foreground'>
-                              No genres configured yet.
+                              {t('noGenres')}
                             </p>
                           )}
                         </div>
@@ -530,18 +553,20 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
               </section>
 
               <section className='grid gap-4'>
-                <h3 className='text-sm font-medium'>SEO</h3>
+                <h3 className='text-sm font-medium'>{t('seo')}</h3>
                 <FormField
                   control={form.control}
                   name='seoSlug'
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>URL slug</FormLabel>
+                      <FormLabel>{t('fields.urlSlug')}</FormLabel>
                       <FormControl>
-                        <Input placeholder='auto-generated from title if empty' {...field} />
+                        <Input placeholder={t('slugPlaceholder')} {...field} />
                       </FormControl>
                       <FormDescription>
-                        Preview: /series/{seoSlug || slugify(titleVn) || 'your-slug'}
+                        {t('slugPreview', {
+                          slug: seoSlug || slugify(titleVn) || t('yourSlug'),
+                        })}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -559,7 +584,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
             className='rounded-full'
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {tc('cancel')}
           </Button>
           <Button
             type='submit'
@@ -567,7 +592,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
             className='group rounded-full px-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
             disabled={createMutation.isPending}
           >
-            {createMutation.isPending ? 'Creating...' : 'Create series'}
+            {createMutation.isPending ? t('creating') : t('submit')}
           </Button>
         </SheetFooter>
       </SheetContent>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -32,15 +33,21 @@ export function ChapterUnlockForm({
   disabled,
   contentFormat = 'light_novel',
 }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'unlock' })
+  const { t: tf } = useTranslation('chapters', { keyPrefix: 'form' })
+  const { t: tu } = useTranslation('chapters', { keyPrefix: 'unlockTypes' })
+  const { t: ts } = useTranslation('chapters', { keyPrefix: 'specialTags' })
+
   const showPreviewPages = contentFormat === 'manga'
   const showPreviewPercent =
     contentFormat === 'light_novel' && draft.unlockType !== 'free'
+
   return (
     <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
-      <h4 className='mb-3 text-sm font-semibold tracking-tight'>Unlock and preview</h4>
+      <h4 className='mb-3 text-sm font-semibold tracking-tight'>{t('title')}</h4>
       <div className='grid gap-3 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label>Unlock type</Label>
+          <Label>{t('unlockType')}</Label>
           <Select
             value={draft.unlockType}
             onValueChange={(v) =>
@@ -55,18 +62,18 @@ export function ChapterUnlockForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='free'>Free</SelectItem>
-              <SelectItem value='coin'>Coin</SelectItem>
-              <SelectItem value='wff'>Wait-for-free</SelectItem>
-              <SelectItem value='ticket'>Ticket</SelectItem>
-              <SelectItem value='locked'>Locked</SelectItem>
-              <SelectItem value='vip'>VIP</SelectItem>
+              <SelectItem value='free'>{tu('free')}</SelectItem>
+              <SelectItem value='coin'>{tu('coinShort')}</SelectItem>
+              <SelectItem value='wff'>{tu('wff')}</SelectItem>
+              <SelectItem value='ticket'>{tu('ticket')}</SelectItem>
+              <SelectItem value='locked'>{tu('locked')}</SelectItem>
+              <SelectItem value='vip'>{tu('vip')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         {draft.unlockType === 'coin' && (
           <div className='grid gap-2'>
-            <Label>Coin price</Label>
+            <Label>{tf('coinPrice')}</Label>
             <Input
               type='number'
               className='w-full'
@@ -78,7 +85,7 @@ export function ChapterUnlockForm({
         )}
         {draft.unlockType === 'wff' && (
           <div className='grid gap-2'>
-            <Label>WFF days</Label>
+            <Label>{t('wffDays')}</Label>
             <Input
               type='number'
               className='w-full'
@@ -90,7 +97,7 @@ export function ChapterUnlockForm({
         )}
         {showPreviewPages && (
           <div className='grid gap-2'>
-            <Label>Preview pages</Label>
+            <Label>{tf('previewPages')}</Label>
             <Input
               type='number'
               className='w-full'
@@ -102,7 +109,7 @@ export function ChapterUnlockForm({
         )}
         {showPreviewPercent && (
           <div className='grid gap-2'>
-            <Label>Preview %</Label>
+            <Label>{tf('previewPercent')}</Label>
             <Input
               type='number'
               step='1'
@@ -116,7 +123,7 @@ export function ChapterUnlockForm({
           </div>
         )}
         <div className='grid gap-2'>
-          <Label>Special tag</Label>
+          <Label>{tf('specialTag')}</Label>
           <Select
             value={draft.specialTag || 'none'}
             onValueChange={(v) => onChange({ specialTag: v === 'none' ? '' : v })}
@@ -126,11 +133,11 @@ export function ChapterUnlockForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='none'>None</SelectItem>
-              <SelectItem value='vip'>VIP</SelectItem>
-              <SelectItem value='bonus'>Bonus</SelectItem>
-              <SelectItem value='event'>Event</SelectItem>
-              <SelectItem value='finale'>Finale</SelectItem>
+              <SelectItem value='none'>{ts('none')}</SelectItem>
+              <SelectItem value='vip'>{ts('vip')}</SelectItem>
+              <SelectItem value='bonus'>{ts('bonus')}</SelectItem>
+              <SelectItem value='event'>{ts('event')}</SelectItem>
+              <SelectItem value='finale'>{ts('finale')}</SelectItem>
             </SelectContent>
           </Select>
         </div>

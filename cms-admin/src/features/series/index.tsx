@@ -8,6 +8,7 @@ import {
   TrashIcon,
 } from '@radix-ui/react-icons'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { CmsEmptyState } from '@/components/cms/cms-empty-state'
@@ -54,6 +55,8 @@ import { SeriesFiltersPanel, type SeriesFilters } from './components/series-filt
 const route = getRouteApi('/_authenticated/series/')
 
 export function SeriesList() {
+  const { t } = useTranslation('series')
+  const { t: tc } = useTranslation('common')
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const routeNavigate = route.useNavigate()
   const queryClient = useQueryClient()
@@ -157,7 +160,7 @@ export function SeriesList() {
     mutationFn: (id: string) => seriesApi.duplicate(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['series'] })
-      toast.success('Series duplicated')
+      toast.success(t('seriesDuplicated'))
     },
   })
 
@@ -171,7 +174,7 @@ export function SeriesList() {
     mutationFn: (id: string) => seriesApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['series'] })
-      toast.success('Series removed')
+      toast.success(t('seriesRemoved'))
       setDeleteTarget(null)
     },
   })
@@ -218,9 +221,9 @@ export function SeriesList() {
       </Header>
       <Main ref={containerRef} className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'>
         <CmsPageHeader
-          eyebrow='Catalog'
-          title='Series'
-          description='Manage titles, metadata, licensing, and chapter pipelines across content providers.'
+          eyebrow={t('eyebrow')}
+          title={t('title')}
+          description={t('description')}
           actions={
             <>
               <Button
@@ -228,7 +231,7 @@ export function SeriesList() {
                 className='rounded-full transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
                 onClick={() => exportMutation.mutate()}
               >
-                <DownloadIcon className='me-2 h-4 w-4' /> Export
+                <DownloadIcon className='me-2 h-4 w-4' /> {tc('export')}
               </Button>
               {canCreate && (
                 <Button
@@ -237,7 +240,7 @@ export function SeriesList() {
                   disabled={!cps.length}
                 >
                   <PlusIcon className='me-2 h-4 w-4' />
-                  Add series
+                  {t('addSeries')}
                   <span className='ms-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/10 transition-[transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-px'>
                     <ArrowRightIcon className='h-3.5 w-3.5' />
                   </span>
@@ -258,12 +261,12 @@ export function SeriesList() {
         ) : items.length === 0 ? (
           <CmsEmptyState
             illustration='emptySeries'
-            title='Chưa có series nào'
-            description='Điều chỉnh bộ lọc hoặc tạo series đầu tiên để bắt đầu xây catalog truyện.'
+            title={t('empty.title')}
+            description={t('empty.description')}
             action={
               canCreate ? (
                 <Button className='rounded-full' onClick={() => setCreateOpen(true)}>
-                  Tạo series đầu tiên
+                  {t('empty.action')}
                 </Button>
               ) : undefined
             }
@@ -273,13 +276,13 @@ export function SeriesList() {
             <Table data-stagger-rows>
               <TableHeader>
                 <TableRow className='hover:bg-transparent'>
-                  <TableHead className='w-[3.5rem]'>Cover</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Provider</TableHead>
-                  <TableHead>Format</TableHead>
-                  <TableHead>Genre</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className='text-end'>Actions</TableHead>
+                  <TableHead className='w-[3.5rem]'>{t('columns.cover')}</TableHead>
+                  <TableHead>{t('columns.title')}</TableHead>
+                  <TableHead>{t('columns.provider')}</TableHead>
+                  <TableHead>{t('columns.format')}</TableHead>
+                  <TableHead>{t('columns.genre')}</TableHead>
+                  <TableHead>{t('columns.status')}</TableHead>
+                  <TableHead className='text-end'>{tc('actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -349,7 +352,7 @@ export function SeriesList() {
                         {canViewChapters && (
                           <Button variant='outline' size='sm' className='rounded-full' asChild>
                             <Link to='/series/$seriesId/chapters' params={{ seriesId: s.id }}>
-                              {isOneshotSeries(s.type) ? 'Content' : 'Chapters'}
+                              {isOneshotSeries(s.type) ? t('content') : t('chaptersLink')}
                             </Link>
                           </Button>
                         )}
@@ -373,7 +376,7 @@ export function SeriesList() {
                               })
                             }
                           >
-                            {s.isArchived ? 'Unarchive' : 'Archive'}
+                            {s.isArchived ? t('actions.unarchive') : t('actions.archive')}
                           </Button>
                         )}
                         {canDelete && (
@@ -401,7 +404,7 @@ export function SeriesList() {
           page={pagination.pageIndex + 1}
           pageSize={pagination.pageSize}
           total={total}
-          label='series'
+            label={t('paginationLabel')}
           onPageChange={(nextPage) =>
             onPaginationChange({
               ...pagination,
@@ -420,19 +423,18 @@ export function SeriesList() {
       <AlertDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
         <AlertDialogContent className='rounded-2xl'>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove series</AlertDialogTitle>
+            <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Soft-delete &quot;{deleteTarget?.title}&quot;? Chapters remain in storage but
-              the series will disappear from active lists.
+              {t('deleteDialog.description')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className='rounded-full'>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className='rounded-full'>{tc('cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className='rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90'
               onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
             >
-              Delete
+              {t('remove')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

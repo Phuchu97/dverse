@@ -1,34 +1,122 @@
-:root {
-  --dverse-accent: #40c4d4;
-  --dverse-accent-hover: #35aab8;
-  --dverse-accent-muted: color-mix(in srgb, var(--dverse-accent) 18%, transparent);
+/**
+ * DVERSE — Ink & Paper
+ * Warm neutrals + lagoon brand + ember editorial.
+ * @see docs/design/color-system.md
+ */
 
-  --background: #f8fafb;
-  --foreground: #0c1117;
-  --card: #ffffff;
-  --card-foreground: #0c1117;
-  --muted: #64748b;
-  --muted-foreground: #94a3b8;
-  --border: color-mix(in srgb, var(--foreground) 8%, transparent);
+:root {
+  /* ── Neutrals (warm paper & ink) ── */
+  --dverse-ink: #1c1b19;
+  --dverse-ink-muted: #5c5752;
+  --dverse-ink-faint: #8c8680;
+
+  --background: #f2ede6;
+  --foreground: var(--dverse-ink);
+  --card: #faf7f2;
+  --card-foreground: var(--dverse-ink);
+  --muted: var(--dverse-ink-muted);
+  --muted-foreground: var(--dverse-ink-faint);
+  --border: color-mix(in srgb, var(--dverse-ink) 9%, transparent);
   --ring: var(--dverse-accent);
 
+  /* ── Brand lagoon (logo DVERSE — deepened for UI) ── */
+  --dverse-accent: #1d6974;
+  --dverse-accent-hover: #185a63;
+  --dverse-accent-bright: #2896a3;
+  --dverse-accent-muted: color-mix(in srgb, var(--dverse-accent) 14%, transparent);
+  --dverse-accent-subtle: color-mix(in srgb, var(--dverse-accent) 7%, transparent);
+  --dverse-on-accent: #f5f9f9;
+
+  /* ── Editorial ember (hot / trending only) ── */
+  --dverse-warm: #c2563a;
+  --dverse-warm-hover: #a84830;
+  --dverse-warm-muted: color-mix(in srgb, var(--dverse-warm) 16%, transparent);
+
+  /* ── Semantic icon roles ── */
+  --icon-default: var(--dverse-ink-faint);
+  --icon-active: var(--dverse-accent);
+  --icon-hot: var(--dverse-warm);
+
+  --danger: #c93d42;
+
+  /* ── Buttons (ink stamp — không fill cyan) ── */
+  --btn-primary-bg: #1c1b19;
+  --btn-primary-fg: #faf7f2;
+  --btn-primary-hover: #2f2d2a;
+  --btn-secondary-bg: #faf7f2;
+  --btn-secondary-hover: #f0ebe3;
+
+  /* ── Rating stars ── */
+  --dverse-star: #c9a227;
+  --dverse-star-muted: color-mix(in srgb, var(--dverse-star) 28%, var(--dverse-ink-faint));
+
+  /* Radius scale */
   --radius-sm: 0.375rem;
   --radius-md: 0.625rem;
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+
+  /* Shadows — tint theo mực ấm, không xám Tailwind default */
+  --shadow-soft: 0 16px 40px -20px color-mix(in srgb, var(--dverse-ink) 14%, transparent);
+  --shadow-lift: 0 20px 48px -20px color-mix(in srgb, var(--dverse-ink) 20%, transparent);
+  --shadow-accent: 0 8px 28px -10px color-mix(in srgb, var(--dverse-accent-bright) 40%, transparent);
+  --shadow-inner-edge: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
 
   --header-height: 3.5rem;
   --bottom-nav-height: 4rem;
+  --site-max-width: 1180px;
+
+  /* ── Paper surface (luôn sáng — bình luận, đọc chữ trên nền tối) ── */
+  --dverse-paper: #faf7f2;
+  --dverse-paper-ink: #1c1b19;
+  --dverse-paper-muted: #5c5752;
+  --dverse-paper-faint: #8c8680;
+  --dverse-paper-border: color-mix(in srgb, #1c1b19 10%, transparent);
+  --dverse-paper-input: #ffffff;
 }
 
 .dark {
-  --background: #0c1117;
-  --foreground: #e8edf2;
-  --card: #141b24;
-  --card-foreground: #e8edf2;
-  --muted: #8b9aab;
-  --muted-foreground: #6b7c8f;
-  --border: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --dverse-ink: #e8e4dc;
+  --dverse-ink-muted: #a8a29c;
+  --dverse-ink-faint: #78736d;
+
+  --background: #141312;
+  --foreground: var(--dverse-ink);
+  --card: #1c1b19;
+  --card-foreground: var(--dverse-ink);
+  --muted: var(--dverse-ink-muted);
+  --muted-foreground: var(--dverse-ink-faint);
+  --border: color-mix(in srgb, var(--dverse-ink) 12%, transparent);
+
+  --dverse-accent: #52b8c4;
+  --dverse-accent-hover: #6ecbd5;
+  --dverse-accent-bright: #6ecbd5;
+  --dverse-accent-muted: color-mix(in srgb, var(--dverse-accent) 16%, transparent);
+  --dverse-accent-subtle: color-mix(in srgb, var(--dverse-accent) 9%, transparent);
+  --dverse-on-accent: #0f1314;
+
+  --dverse-warm: #e07a5a;
+  --dverse-warm-hover: #eb9175;
+  --dverse-warm-muted: color-mix(in srgb, var(--dverse-warm) 18%, transparent);
+
+  --icon-default: var(--dverse-ink-faint);
+  --icon-active: var(--dverse-accent);
+  --icon-hot: var(--dverse-warm);
+
+  --danger: #e8555a;
+
+  --btn-primary-bg: #e8e4dc;
+  --btn-primary-fg: #141312;
+  --btn-primary-hover: #f5f1ea;
+  --btn-secondary-bg: #1c1b19;
+  --btn-secondary-hover: #252422;
+
+  --dverse-star: #e8c547;
+  --dverse-star-muted: color-mix(in srgb, var(--dverse-star) 22%, var(--dverse-ink-faint));
+
+  --shadow-soft: 0 16px 40px -20px color-mix(in srgb, #000000 50%, transparent);
+  --shadow-lift: 0 20px 48px -20px color-mix(in srgb, #000000 62%, transparent);
 }
 
 @theme inline {
@@ -41,11 +129,38 @@
   --color-border: var(--border);
   --color-accent: var(--dverse-accent);
   --color-accent-hover: var(--dverse-accent-hover);
+  --color-accent-bright: var(--dverse-accent-bright);
   --color-accent-muted: var(--dverse-accent-muted);
+  --color-accent-subtle: var(--dverse-accent-subtle);
+  --color-on-accent: var(--dverse-on-accent);
+  --color-warm: var(--dverse-warm);
+  --color-warm-hover: var(--dverse-warm-hover);
+  --color-warm-muted: var(--dverse-warm-muted);
+  --color-icon-default: var(--icon-default);
+  --color-icon-active: var(--icon-active);
+  --color-icon-hot: var(--icon-hot);
+  --color-danger: var(--danger);
+  --color-btn-primary: var(--btn-primary-bg);
+  --color-btn-primary-fg: var(--btn-primary-fg);
+  --color-btn-primary-hover: var(--btn-primary-hover);
+  --color-btn-secondary: var(--btn-secondary-bg);
+  --color-btn-secondary-hover: var(--btn-secondary-hover);
+  --color-star: var(--dverse-star);
+  --color-star-muted: var(--dverse-star-muted);
+  --color-paper: var(--dverse-paper);
+  --color-paper-ink: var(--dverse-paper-ink);
+  --color-paper-muted: var(--dverse-paper-muted);
+  --color-paper-faint: var(--dverse-paper-faint);
+  --color-paper-border: var(--dverse-paper-border);
+  --color-paper-input: var(--dverse-paper-input);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --shadow-soft: var(--shadow-soft);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-accent: var(--shadow-accent);
 }

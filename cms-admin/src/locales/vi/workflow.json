@@ -1,0 +1,43 @@
+{
+  "status": {
+    "draft": "Bản nháp",
+    "pending_review": "Chờ duyệt",
+    "approved": "Đã duyệt",
+    "scheduled": "Đã lên lịch",
+    "published": "Đã xuất bản",
+    "hidden": "Ẩn",
+    "ongoing": "Đang ra",
+    "completed": "Hoàn thành",
+    "hiatus": "Tạm dừng",
+    "upcoming": "Sắp ra",
+    "active": "Hoạt động",
+    "inactive": "Ngừng",
+    "suspended": "Tạm ngưng",
+    "banned": "Bị cấm",
+    "merged": "Đã gộp"
+  },
+  "actions": {
+    "submit": "Gửi duyệt",
+    "approve": "Duyệt",
+    "reject": "Từ chối",
+    "publish": "Xuất bản ngay",
+    "schedule": "Lên lịch",
+    "unschedule": "Hủy lịch",
+    "unpublish": "Gỡ xuất bản"
+  },
+  "steps": {
+    "draft": { "label": "Bản nháp", "hint": "Upload nội dung và cấu hình metadata" },
+    "pending_review": { "label": "Chờ duyệt", "hint": "Đang chờ moderator phê duyệt" },
+    "approved": { "label": "Đã duyệt", "hint": "Sẵn sàng xuất bản hoặc lên lịch" },
+    "live": { "label": "Đang live", "hint": "Hiển thị với độc giả" },
+    "scheduledBranch": "Đã xếp hàng chờ xuất bản tự động"
+  },
+  "seriesType": {
+    "series": { "label": "Series", "description": "Truyện nhiều chapter, có pipeline đầy đủ." },
+    "oneshot": { "label": "Oneshot", "description": "Truyện ngắn — đúng 1 chapter, không có danh sách tập." }
+  },
+  "contentFormat": {
+    "manga": { "label": "Truyện tranh", "description": "Upload ảnh trang — đọc dọc hoặc ngang." },
+    "light_novel": { "label": "Truyện chữ", "description": "Viết hoặc dán nội dung text cho mỗi chapter." }
+  }
+}

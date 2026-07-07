@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { ArrowLeftIcon, PlusIcon, UploadIcon } from '@radix-ui/react-icons'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
@@ -33,6 +34,9 @@ import { SeriesBulkImportDialog } from '@/features/series/components/series-bulk
 import { ChapterSortableTable } from './components/chapter-sortable-table'
 
 export function Chapters() {
+  const { t } = useTranslation('chapters', { keyPrefix: 'pipeline' })
+  const { t: tChapters } = useTranslation('chapters')
+  const { t: tc } = useTranslation('common')
   const { seriesId } = useParams({ from: '/_authenticated/series/$seriesId/chapters/' })
   const navigate = useNavigate()
   const containerRef = useGsapEntrance<HTMLDivElement>()
@@ -85,9 +89,9 @@ export function Chapters() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chapters', seriesId] })
       setDeleteTarget(null)
-      toast.success('Chapter removed')
+      toast.success(t('removed'))
     },
-    onError: () => toast.error('Could not remove chapter'),
+    onError: () => toast.error(t('removeFailed')),
   })
 
   if (oneshot && (isLoading || soleChapter)) {
@@ -108,21 +112,25 @@ export function Chapters() {
       >
         <Button variant='ghost' size='sm' className='w-fit rounded-full' asChild>
           <Link to='/series/$seriesId/edit' params={{ seriesId }}>
-            <ArrowLeftIcon className='me-1 h-4 w-4' /> Back to series
+            <ArrowLeftIcon className='me-1 h-4 w-4' /> {t('backToSeries')}
           </Link>
         </Button>
 
         <CmsPageHeader
-          eyebrow={oneshot ? 'Oneshot' : 'Chapter pipeline'}
-          title={series?.titleVn ?? 'Chapters'}
+          eyebrow={oneshot ? t('eyebrowOneshot') : t('eyebrowSeries')}
+          title={series?.titleVn ?? tc('chapters')}
           thumbnailUrl={series?.thumbnailUrl}
           thumbnailAlt={series?.titleVn}
           description={
             summary
-              ? `${getContentFormatLabel(series?.format)} · ${summary.publishedCount} published · ${summary.chapterCount} total · ${(summary.storageKb / 1024).toFixed(1)} MB media`
+              ? t('summaryPublished', {
+                  published: summary.publishedCount,
+                  total: summary.chapterCount,
+                  mb: (summary.storageKb / 1024).toFixed(1),
+                })
               : series?.format
-                ? `${getContentFormatLabel(series.format)} · Upload pages or text, then submit for review.`
-                : 'Upload pages, run review workflow, and publish to readers.'
+                ? `${getContentFormatLabel(series.format)} · ${t('uploadHint')}`
+                : t('uploadHint')
           }
           actions={
             !oneshot && chapterTotal > 0 && canUpload ? (
@@ -135,12 +143,12 @@ export function Chapters() {
                     onClick={() => setBulkImportOpen(true)}
                   >
                     <UploadIcon className='me-2 h-4 w-4' />
-                    Import EPUB / PDF
+                    {t('importEpub')}
                   </Button>
                 )}
                 <Button className='group rounded-full px-6 transition-[transform,opacity] duration-300 active:scale-[0.98]' asChild>
                   <Link to='/series/$seriesId/chapters/new' params={{ seriesId }}>
-                    <PlusIcon className='me-2 h-4 w-4' /> New chapter
+                    <PlusIcon className='me-2 h-4 w-4' /> {t('newChapter')}
                   </Link>
                 </Button>
               </>
@@ -153,12 +161,10 @@ export function Chapters() {
         ) : chapterTotal === 0 ? (
           <BezelCard innerClassName='flex min-h-52 flex-col items-start justify-center gap-3 px-6 py-8'>
             <p className='text-lg font-medium'>
-              {oneshot ? 'Oneshot content is not ready yet' : 'No chapters in this series yet'}
+              {oneshot ? t('emptyOneshotTitle') : t('emptySeriesTitle')}
             </p>
             <p className='max-w-md text-sm leading-relaxed text-muted-foreground'>
-              {oneshot
-                ? 'Initialize the single chapter slot, then upload pages or write text.'
-                : 'Create the first chapter, upload pages or text, then submit for review when ready.'}
+              {oneshot ? t('emptyOneshotDesc') : t('emptySeriesDesc')}
             </p>
             <div className='flex flex-wrap gap-2'>
               {canUpload && (
@@ -169,7 +175,7 @@ export function Chapters() {
                     search={oneshot && soleChapter ? { chapterId: soleChapter.id } : undefined}
                   >
                     <PlusIcon className='me-2 h-4 w-4' />
-                    {oneshot ? 'Set up chapter' : 'Create first chapter'}
+                    {oneshot ? t('setupChapter') : t('createFirstChapter')}
                   </Link>
                 </Button>
               )}
@@ -181,7 +187,7 @@ export function Chapters() {
                   onClick={() => setBulkImportOpen(true)}
                 >
                   <UploadIcon className='me-2 h-4 w-4' />
-                  Import EPUB / PDF
+                  {t('importEpub')}
                 </Button>
               )}
             </div>
@@ -212,7 +218,7 @@ export function Chapters() {
               page={page}
               pageSize={pageSize}
               total={chapterTotal}
-              label='chapters'
+              label={tChapters('paginationLabel')}
               onPageChange={setPage}
             />
           </div>
@@ -234,19 +240,20 @@ export function Chapters() {
       <AlertDialog open={!!deleteTarget && canDelete} onOpenChange={() => setDeleteTarget(null)}>
         <AlertDialogContent className='rounded-2xl'>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove chapter</AlertDialogTitle>
+            <AlertDialogTitle>{tChapters('pipeline.removeDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Soft-delete chapter #{deleteTarget?.chapterNumber}? It will disappear from
-              active lists but can be recovered from storage if needed.
+              {tChapters('pipeline.removeDialog.description', {
+                number: deleteTarget?.chapterNumber,
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className='rounded-full'>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className='rounded-full'>{tc('cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className='rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90'
               onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
             >
-              Delete
+              {tc('delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

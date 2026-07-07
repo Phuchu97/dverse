@@ -1,14 +1,38 @@
+import { pageScrimLight } from '@/lib/overlays'
+
 export const PAGE_BACKGROUNDS = {
-  dashboard: '/illustrations/backgrounds/dverse-bg-dashboard.png',
-  contentProviders: '/illustrations/backgrounds/dverse-bg-content-providers.png',
-  series: '/illustrations/backgrounds/dverse-bg-series.png',
-  chapters: '/illustrations/backgrounds/dverse-bg-chapters.png',
-  appUsers: '/illustrations/backgrounds/dverse-bg-app-users.png',
-  cmsUsers: '/illustrations/backgrounds/dverse-bg-cms-users.png',
-  roles: '/illustrations/backgrounds/dverse-bg-roles.png',
+  dashboard: {
+    dark: '/illustrations/backgrounds/dverse-bg-dashboard.png',
+    light: '/illustrations/backgrounds/dverse-bg-dashboard-light.png',
+  },
+  contentProviders: {
+    dark: '/illustrations/backgrounds/dverse-bg-content-providers.png',
+    light: '/illustrations/backgrounds/dverse-bg-dashboard-light.png',
+  },
+  series: {
+    dark: '/illustrations/backgrounds/dverse-bg-series.png',
+    light: '/illustrations/backgrounds/dverse-bg-dashboard-light.png',
+  },
+  chapters: {
+    dark: '/illustrations/backgrounds/dverse-bg-chapters.png',
+    light: '/illustrations/backgrounds/dverse-bg-dashboard-light.png',
+  },
+  appUsers: {
+    dark: '/illustrations/backgrounds/dverse-bg-app-users.png',
+    light: '/illustrations/backgrounds/dverse-bg-dashboard-light.png',
+  },
+  cmsUsers: {
+    dark: '/illustrations/backgrounds/dverse-bg-cms-users.png',
+    light: '/illustrations/backgrounds/dverse-bg-dashboard-light.png',
+  },
+  roles: {
+    dark: '/illustrations/backgrounds/dverse-bg-roles.png',
+    light: '/illustrations/backgrounds/dverse-bg-dashboard-light.png',
+  },
 } as const
 
 export type PageBackgroundKey = keyof typeof PAGE_BACKGROUNDS
+export type ThemeMode = 'light' | 'dark'
 
 /** Longest-prefix match for nested routes (e.g. /series/$id/edit → series). */
 export function resolvePageBackground(pathname: string): PageBackgroundKey {
@@ -22,6 +46,19 @@ export function resolvePageBackground(pathname: string): PageBackgroundKey {
   return 'dashboard'
 }
 
-export function pageBackgroundSrc(pathname: string): string {
-  return PAGE_BACKGROUNDS[resolvePageBackground(pathname)]
+export function pageBackgroundSrc(pathname: string, theme: ThemeMode = 'dark'): string {
+  const key = resolvePageBackground(pathname)
+  return PAGE_BACKGROUNDS[key][theme]
+}
+
+export function pageBackgroundOpacity(theme: ThemeMode): string {
+  return theme === 'light'
+    ? 'opacity-[0.18] saturate-[0.5]'
+    : 'opacity-[0.58] saturate-[0.95]'
+}
+
+export function pageBackgroundScrim(theme: ThemeMode): string {
+  return theme === 'light'
+    ? pageScrimLight
+    : 'from-background/50 via-background/35 to-background/55'
 }

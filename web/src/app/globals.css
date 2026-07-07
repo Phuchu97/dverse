@@ -1,14 +1,253 @@
 @import "tailwindcss";
 @import "../styles/theme.css";
 
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  input[type='button']:not(:disabled),
+  input[type='submit']:not(:disabled),
+  input[type='reset']:not(:disabled),
+  [data-slot='button']:not(:disabled),
+  [data-slot$='-trigger']:not(:disabled),
+  [data-slot='switch']:not(:disabled),
+  [data-slot='checkbox']:not(:disabled),
+  [data-slot='radio-group-item']:not(:disabled),
+  [data-slot='sidebar-menu-button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input[type='button']:disabled,
+  input[type='submit']:disabled,
+  input[type='reset']:disabled,
+  [role='button'][aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@keyframes chapter-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nav-menu-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nav-search-expand {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panel-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheet-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes genre-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes genre-dropdown-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+@keyframes genre-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @layer utilities {
   .scrollbar-thin {
     scrollbar-width: thin;
+  }
+
+  .chapter-page-enter {
+    animation: chapter-page-in 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .nav-menu-reveal {
+    animation: nav-menu-reveal 0.45s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .nav-search-expand {
+    animation: nav-search-expand 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  /* Skeleton shimmer sweep — dùng qua <Skeleton>, không tự chế pulse */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--foreground) 7%, transparent),
+      transparent
+    );
+    animation: shimmer-sweep 1.8s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+  }
+
+  .overlay-enter {
+    animation: overlay-fade-in 0.25s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .panel-enter {
+    animation: panel-pop-in 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .sheet-enter {
+    animation: sheet-slide-up 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .toast-enter {
+    animation: toast-in 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .genre-dropdown-enter {
+    animation: genre-dropdown-in 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+    transform-origin: top left;
+  }
+
+  .genre-dropdown-exit {
+    animation: genre-dropdown-out 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
+    transform-origin: top left;
+  }
+
+  .genre-item-enter {
+    animation: genre-item-in 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton::after,
+    .chapter-page-enter,
+    .nav-menu-reveal,
+    .nav-search-expand,
+    .overlay-enter,
+    .panel-enter,
+    .sheet-enter,
+    .toast-enter {
+      animation: none;
+    }
+
+    .genre-dropdown-enter,
+    .genre-dropdown-exit,
+    .genre-item-enter {
+      animation: none;
+    }
+  }
+
+  /* Card truyện — con trỏ pointer trên toàn bộ vùng hover (ảnh, overlay, CTA) */
+  .series-card-link,
+  .series-card-link * {
+    cursor: pointer;
   }
 }

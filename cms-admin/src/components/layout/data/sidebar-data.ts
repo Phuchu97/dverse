@@ -12,7 +12,67 @@ import {
 import { Logo } from '@/assets/logo'
 import { type SidebarData } from '../types'
 
-export const sidebarData: SidebarData = {
+type NavItemConfig =
+  | {
+      titleKey: string
+      url: string
+      icon?: React.ElementType
+      badge?: string
+      permission?: string | string[]
+      items?: never
+    }
+  | {
+      titleKey: string
+      icon?: React.ElementType
+      badge?: string
+      permission?: string | string[]
+      url?: never
+      items: {
+        titleKey: string
+        url: string
+        icon?: React.ElementType
+        badge?: string
+        permission?: string | string[]
+      }[]
+    }
+
+export type SidebarNavGroupConfig = {
+  titleKey: string
+  items: NavItemConfig[]
+}
+
+export const sidebarNavConfig: SidebarNavGroupConfig[] = [
+  {
+    titleKey: 'groups.content',
+    items: [
+      { titleKey: 'nav.dashboard', url: '/', icon: BarChart3 },
+      {
+        titleKey: 'nav.contentProviders',
+        url: '/content-providers',
+        icon: Building2,
+      },
+      { titleKey: 'nav.series', url: '/series', icon: BookOpen },
+      { titleKey: 'nav.chapters', url: '/chapters', icon: FileText },
+      { titleKey: 'nav.appUsers', url: '/app-users', icon: Smartphone },
+      { titleKey: 'nav.cmsUsers', url: '/cms-users', icon: Users },
+      { titleKey: 'nav.roles', url: '/roles', icon: Shield },
+    ],
+  },
+  {
+    titleKey: 'groups.system',
+    items: [
+      {
+        titleKey: 'nav.settings',
+        icon: Settings,
+        items: [
+          { titleKey: 'nav.profile', url: '/settings', icon: UserCog },
+        ],
+      },
+    ],
+  },
+]
+
+export const sidebarStaticData: Pick<SidebarData, 'user' | 'teams'> = {
   user: {
     name: 'DVERSE Admin',
     email: 'admin@dverse.local',
@@ -23,32 +83,6 @@ export const sidebarData: SidebarData = {
       name: 'DVERSE CMS',
       logo: Logo,
       plan: 'Phase 1',
-    },
-  ],
-  navGroups: [
-    {
-      title: 'Content',
-      items: [
-        { title: 'Dashboard', url: '/', icon: BarChart3 },
-        { title: 'Content Providers', url: '/content-providers', icon: Building2 },
-        { title: 'Series', url: '/series', icon: BookOpen },
-        { title: 'Chapters', url: '/chapters', icon: FileText },
-        { title: 'App Users', url: '/app-users', icon: Smartphone },
-        { title: 'CMS Users', url: '/cms-users', icon: Users },
-        { title: 'Roles', url: '/roles', icon: Shield },
-      ],
-    },
-    {
-      title: 'System',
-      items: [
-        {
-          title: 'Settings',
-          icon: Settings,
-          items: [
-            { title: 'Profile', url: '/settings', icon: UserCog },
-          ],
-        },
-      ],
     },
   ],
 }

@@ -1,4 +1,5 @@
 import { ChevronLeftIcon, ChevronRightIcon } from '@radix-ui/react-icons'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { cn, getPageNumbers } from '@/lib/utils'
 
@@ -15,10 +16,12 @@ export function CmsTablePagination({
   page,
   pageSize,
   total,
-  label = 'items',
+  label,
   onPageChange,
   className,
 }: Props) {
+  const { t } = useTranslation('components', { keyPrefix: 'cmsTablePagination' })
+  const resolvedLabel = label ?? t('defaultLabel')
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const pageNumbers = getPageNumbers(page, pageCount)
 
@@ -32,15 +35,11 @@ export function CmsTablePagination({
       )}
     >
       <p className='text-sm text-muted-foreground'>
-        <span className='font-mono tabular-nums'>{total.toLocaleString()}</span>
-        {' '}
-        {label}
+        <span className='font-mono tabular-nums'>{total.toLocaleString()}</span>{' '}
+        {resolvedLabel}
       </p>
 
-      <nav
-        aria-label='Pagination'
-        className='flex items-center gap-1'
-      >
+      <nav aria-label='Pagination' className='flex items-center gap-1'>
         <Button
           type='button'
           variant='outline'
@@ -48,7 +47,7 @@ export function CmsTablePagination({
           className='h-8 w-8 shrink-0 rounded-full transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          aria-label='Previous page'
+          aria-label={t('prevPage')}
         >
           <ChevronLeftIcon className='h-4 w-4' />
         </Button>
@@ -71,10 +70,11 @@ export function CmsTablePagination({
                 size='icon'
                 className={cn(
                   'h-8 min-w-8 rounded-full px-2 font-mono text-sm tabular-nums transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]',
-                  page !== pageNumber && 'border-transparent bg-transparent hover:bg-foreground/[0.06]'
+                  page !== pageNumber &&
+                    'border-transparent bg-transparent hover:bg-foreground/[0.06]'
                 )}
-                onClick={() => onPageChange(pageNumber)}
-                aria-label={`Page ${pageNumber}`}
+                onClick={() => onPageChange(Number(pageNumber))}
+                aria-label={t('page', { page: pageNumber })}
                 aria-current={page === pageNumber ? 'page' : undefined}
               >
                 {pageNumber}
@@ -90,7 +90,7 @@ export function CmsTablePagination({
           className='h-8 w-8 shrink-0 rounded-full transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
           disabled={page >= pageCount}
           onClick={() => onPageChange(page + 1)}
-          aria-label='Next page'
+          aria-label={t('nextPage')}
         >
           <ChevronRightIcon className='h-4 w-4' />
         </Button>

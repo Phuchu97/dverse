@@ -2,12 +2,17 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
+import { BookMarked, CheckCircle2, CloudDownload, Heart, Library } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
-import { resolveMediaUrl } from '@/lib/api/client'
 import { SeriesCardCompact } from '@/components/series/series-card'
+import { CoverImage } from '@/components/ui/cover-image'
+import { ListRowSkeleton } from '@/components/ui/skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import { PageTransition } from '@/lib/gsap/PageTransition'
+import { CONTENT_SHELL } from '@/lib/layout'
+import { cn } from '@/lib/utils'
 import { useIsAuthenticated } from '@/stores/auth-store'
 
 const tabs = [
@@ -31,12 +36,12 @@ function ProgressCard({
   return (
     <Link
       href={href}
-      className="block rounded-lg bg-card/78 p-3 ring-1 ring-border/50 transition-colors hover:ring-accent/30"
+      className="block rounded-lg bg-card/78 p-3 ring-1 ring-border/50 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:ring-accent/30 active:scale-[0.99]"
     >
       <div className="flex gap-3">
         <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded-md">
-          <Image
-            src={resolveMediaUrl(series.thumbnailUrl)}
+          <CoverImage
+            src={series.thumbnailUrl}
             alt={series.titleVn}
             fill
             sizes="48px"
@@ -56,11 +61,13 @@ function ProgressCard({
       <div className="mt-2">
         <div className="h-1 overflow-hidden rounded-full bg-background">
           <div
-            className="h-full rounded-full bg-accent transition-all"
+            className="h-full rounded-full bg-btn-primary transition-all"
             style={{ width: `${Math.min(100, percent)}%` }}
           />
         </div>
-        <p className="mt-1 text-right text-[10px] font-mono text-muted">{Math.round(percent)}%</p>
+        <p className="mt-1 text-right font-mono text-[10px] tabular-nums text-muted">
+          {Math.round(percent)}%
+        </p>
       </div>
     </Link>
   )
@@ -90,34 +97,40 @@ export default function LibraryPage() {
 
   if (!isAuth) {
     return (
-      <PageTransition className="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold">Thư viện cá nhân</h1>
-        <p className="mt-2 text-sm text-muted">Đăng nhập để xem truyện đang đọc và yêu thích.</p>
-        <Link
-          href="/dang-nhap"
-          className="mt-6 rounded-full bg-accent px-6 py-2 text-sm font-medium text-background"
-        >
-          Đăng nhập
-        </Link>
+      <PageTransition className={cn(CONTENT_SHELL, 'flex flex-1 items-center py-16')}>
+        <EmptyState
+          icon={Library}
+          title="Thư viện cá nhân"
+          description="Đăng nhập để xem truyện đang đọc, yêu thích và đã hoàn thành — đồng bộ trên mọi thiết bị."
+          action={{ label: 'Đăng nhập', href: '/dang-nhap' }}
+          className="w-full"
+        />
       </PageTransition>
     )
   }
 
   return (
-    <PageTransition className="mx-auto w-full max-w-4xl px-4 py-6">
-      <h1 className="text-2xl font-bold">Thư viện</h1>
+    <PageTransition className={cn(CONTENT_SHELL, 'py-6')}>
+      <h1 className="text-2xl font-bold tracking-tight">Thư viện</h1>
 
-      <div className="mt-6 flex gap-2 overflow-x-auto border-b border-border pb-px">
+      <div
+        className="mt-6 flex gap-2 overflow-x-auto border-b border-border pb-px"
+        role="tablist"
+        aria-label="Danh mục thư viện"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
+            role="tab"
+            aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`shrink-0 border-b-2 px-4 py-2 text-sm transition-colors ${
+            className={cn(
+              'shrink-0 border-b-2 px-4 py-2 text-sm transition-colors duration-300',
               tab === t.id
                 ? 'border-accent text-accent'
                 : 'border-transparent text-muted hover:text-foreground'
-            }`}
+            )}
           >
             {t.label}
           </button>
@@ -127,9 +140,20 @@ export default function LibraryPage() {
       <div className="mt-6">
         {tab === 'reading' && (
           <div className="space-y-3">
-            {readingQuery.isLoading && <p className="text-sm text-muted">Đang tải...</p>}
+            {readingQuery.isLoading && <ListRowSkeleton count={4} />}
+            {readingQuery.isError && (
+              <ErrorState
+                onRetry={() => readingQuery.refetch()}
+                retrying={readingQuery.isRefetching}
+              />
+            )}
             {readingQuery.data?.items.length === 0 && (
-              <p className="text-sm text-muted">Chưa có truyện đang đọc.</p>
+              <EmptyState
+                icon={BookMarked}
+                title="Chưa có truyện đang đọc"
+                description="Bắt đầu đọc một truyện — tiến độ sẽ tự lưu tại đây."
+                action={{ label: 'Khám phá truyện', href: '/' }}
+              />
             )}
             {readingQuery.data?.items.map((item) =>
               item.series ? (
@@ -146,9 +170,26 @@ export default function LibraryPage() {
 
         {tab === 'favorites' && (
           <div className="grid gap-3 sm:grid-cols-2">
-            {favoritesQuery.isLoading && <p className="text-sm text-muted">Đang tải...</p>}
+            {favoritesQuery.isLoading && (
+              <div className="sm:col-span-2">
+                <ListRowSkeleton count={4} />
+              </div>
+            )}
+            {favoritesQuery.isError && (
+              <ErrorState
+                className="sm:col-span-2"
+                onRetry={() => favoritesQuery.refetch()}
+                retrying={favoritesQuery.isRefetching}
+              />
+            )}
             {favoritesQuery.data?.items.length === 0 && (
-              <p className="text-sm text-muted">Chưa có truyện yêu thích.</p>
+              <EmptyState
+                icon={Heart}
+                title="Chưa có truyện yêu thích"
+                description="Nhấn nút yêu thích trên trang truyện để lưu vào đây."
+                action={{ label: 'Tìm truyện hay', href: '/bang-xep-hang' }}
+                className="sm:col-span-2"
+              />
             )}
             {favoritesQuery.data?.items.map((item) => (
               <SeriesCardCompact key={item.id} series={item} />
@@ -158,9 +199,25 @@ export default function LibraryPage() {
 
         {tab === 'completed' && (
           <div className="grid gap-3 sm:grid-cols-2">
-            {completedQuery.isLoading && <p className="text-sm text-muted">Đang tải...</p>}
+            {completedQuery.isLoading && (
+              <div className="sm:col-span-2">
+                <ListRowSkeleton count={4} />
+              </div>
+            )}
+            {completedQuery.isError && (
+              <ErrorState
+                className="sm:col-span-2"
+                onRetry={() => completedQuery.refetch()}
+                retrying={completedQuery.isRefetching}
+              />
+            )}
             {completedQuery.data?.items.length === 0 && (
-              <p className="text-sm text-muted">Chưa có truyện đã hoàn thành.</p>
+              <EmptyState
+                icon={CheckCircle2}
+                title="Chưa hoàn thành truyện nào"
+                description="Đọc hết chương cuối của một truyện để nó xuất hiện tại đây."
+                className="sm:col-span-2"
+              />
             )}
             {completedQuery.data?.items.map((item) => (
               <SeriesCardCompact key={item.id} series={item} />
@@ -169,10 +226,11 @@ export default function LibraryPage() {
         )}
 
         {tab === 'downloads' && (
-          <div className="rounded-lg bg-card/78 p-6 text-center ring-1 ring-border">
-            <p className="font-medium">Sắp ra mắt</p>
-            <p className="mt-1 text-sm text-muted">Tải offline qua PWA sẽ có trong bản cập nhật sau.</p>
-          </div>
+          <EmptyState
+            icon={CloudDownload}
+            title="Tải offline sắp ra mắt"
+            description="Đọc không cần mạng qua PWA sẽ có trong bản cập nhật tới. Theo dõi truyện để nhận thông báo."
+          />
         )}
       </div>
     </PageTransition>

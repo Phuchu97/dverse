@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { EyeOpenIcon, Pencil1Icon } from '@radix-ui/react-icons'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { Button } from '@/components/ui/button'
 import { chaptersApi } from '@/lib/api'
 import { isTextContentFormat } from '@/lib/content-format'
 import { resolveMediaUrl } from '@/lib/media-url'
+import { overlayImageScrim, overlayPanel } from '@/lib/overlays'
 import { cn } from '@/lib/utils'
 import { ChapterPageEditor } from './chapter-page-editor'
 import { ChapterReaderPreviewModal } from './chapter-reader-preview-modal'
@@ -23,6 +25,8 @@ export function ChapterReaderContentPanel({
   editable = false,
   onUpdated,
 }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'reader' })
+  const { t: td } = useTranslation('chapters', { keyPrefix: 'detail' })
   const [mode, setMode] = useState<PanelMode>('preview')
   const [previewOpen, setPreviewOpen] = useState(false)
 
@@ -53,7 +57,9 @@ export function ChapterReaderContentPanel({
     chapter.previewPagesCount > 0 &&
     pageCount > chapter.previewPagesCount
 
-  const title = chapter?.titleVn || `Chapter ${chapter?.chapterNumber ?? ''}`
+  const title =
+    chapter?.titleVn ||
+    td('titleFallback', { number: chapter?.chapterNumber ?? '' })
 
   return (
     <>
@@ -61,17 +67,17 @@ export function ChapterReaderContentPanel({
         <div className='mb-4 flex flex-wrap items-start justify-between gap-3'>
           <div className='space-y-1'>
             <span className='inline-flex rounded-full bg-foreground/[0.04] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground'>
-              {mode === 'preview' ? 'Preview mode' : 'Edit mode'}
+              {mode === 'preview' ? t('previewMode') : t('editMode')}
             </span>
-            <h4 className='text-sm font-semibold tracking-tight'>Reader preview</h4>
+            <h4 className='text-sm font-semibold tracking-tight'>{t('title')}</h4>
             <p className='max-w-md text-xs leading-relaxed text-muted-foreground'>
               {mode === 'preview'
                 ? isTextFormat
-                  ? 'Open a scrollable text preview as readers will see it.'
-                  : 'Open the full reader preview with vertical or horizontal page flow.'
+                  ? t('textPreviewHint')
+                  : t('imagePreviewHint')
                 : isTextFormat
-                  ? 'Text chapters are edited in the text editor above.'
-                  : 'Upload, reorder, and remove pages. Changes save immediately.'}
+                  ? t('textEditHint')
+                  : t('imageEditHint')}
             </p>
           </div>
           <div className='flex flex-wrap items-center gap-2'>
@@ -84,7 +90,7 @@ export function ChapterReaderContentPanel({
                 onClick={() => setMode((current) => (current === 'edit' ? 'preview' : 'edit'))}
               >
                 <Pencil1Icon className='me-1.5 h-3.5 w-3.5' />
-                {mode === 'edit' ? 'Done editing' : 'Edit pages'}
+                {mode === 'edit' ? t('doneEditing') : t('editPages')}
               </Button>
             )}
           </div>
@@ -92,12 +98,15 @@ export function ChapterReaderContentPanel({
 
         {readerPreviewCapped && mode === 'preview' && (
           <p className='mb-3 text-[11px] uppercase tracking-wider text-muted-foreground'>
-            Readers see {chapter?.previewPagesCount} of {pageCount} pages
+            {t('readersSeePages', {
+              preview: chapter?.previewPagesCount,
+              total: pageCount,
+            })}
           </p>
         )}
 
         {isLoading ? (
-          <p className='text-sm text-muted-foreground'>Loading preview...</p>
+          <p className='text-sm text-muted-foreground'>{t('loadingPreview')}</p>
         ) : mode === 'edit' && editable && !isTextFormat ? (
           <ChapterPageEditor chapterId={chapterId} onUpdated={onUpdated} />
         ) : (
@@ -119,9 +128,9 @@ export function ChapterReaderContentPanel({
                     <EyeOpenIcon className='h-5 w-5 text-foreground/80' />
                   </span>
                   <div>
-                    <p className='text-sm font-medium'>View text preview</p>
+                    <p className='text-sm font-medium'>{t('viewTextPreview')}</p>
                     <p className='mt-1 text-xs text-muted-foreground'>
-                      Click to open the reader preview modal
+                      {t('clickOpenModal')}
                     </p>
                   </div>
                 </div>
@@ -129,28 +138,26 @@ export function ChapterReaderContentPanel({
                 <>
                   <img
                     src={resolveMediaUrl(firstPage.imageUrl)}
-                    alt='Chapter preview cover'
+                    alt={t('previewCoverAlt')}
                     className='h-[220px] w-full object-cover object-top opacity-80 blur-[1px] transition-[opacity,transform] duration-700 group-hover:scale-[1.02] group-hover:opacity-90'
                   />
-                  <div className='absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/45 px-6 py-10 text-center backdrop-blur-[2px] transition-colors duration-500 group-hover:bg-background/35'>
-                    <span className='flex h-12 w-12 items-center justify-center rounded-full bg-background/80 ring-1 ring-foreground/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-transform duration-500 group-hover:scale-105'>
+                  <div className={cn('absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 py-10 text-center transition-colors duration-500', overlayImageScrim)}>
+                    <span className={cn('flex h-12 w-12 items-center justify-center rounded-full ring-1 ring-foreground/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-transform duration-500 group-hover:scale-105', overlayPanel)}>
                       <EyeOpenIcon className='h-5 w-5' />
                     </span>
                     <div>
-                      <p className='text-sm font-medium'>Open reader preview</p>
+                      <p className='text-sm font-medium'>{t('openReaderPreview')}</p>
                       <p className='mt-1 text-xs text-muted-foreground'>
-                        {pageCount} page{pageCount === 1 ? '' : 's'} · vertical or horizontal view
+                        {t('pageCountView', { count: pageCount })}
                       </p>
                     </div>
                   </div>
                 </>
               ) : (
                 <div className='flex min-h-[220px] flex-col items-center justify-center gap-2 px-6 py-10 text-center'>
-                  <p className='text-sm font-medium text-muted-foreground'>No preview content yet</p>
+                  <p className='text-sm font-medium text-muted-foreground'>{t('noPreviewYet')}</p>
                   {editable && (
-                    <p className='text-xs text-muted-foreground'>
-                      Use Edit pages to upload chapter images
-                    </p>
+                    <p className='text-xs text-muted-foreground'>{t('uploadToPreview')}</p>
                   )}
                 </div>
               )}

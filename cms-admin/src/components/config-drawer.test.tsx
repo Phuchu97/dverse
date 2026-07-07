@@ -93,24 +93,6 @@ describe('ConfigDrawer (integration)', () => {
       expect(getCookie('vite-ui-theme')).toBe('dark')
     })
 
-    it('applies system theme: stores cookie and applies a resolved light or dark class', async () => {
-      // Pre-seed light so mounted theme is not system; re-selecting System alone would not fire setTheme.
-      setCookie('vite-ui-theme', 'light')
-
-      const screen = await renderConfigDrawer()
-      await openDrawer(screen)
-
-      await userEvent.click(
-        screen.getByRole('radio', { name: /select system/i })
-      )
-      await vi.waitFor(() => expect(getCookie('vite-ui-theme')).toBe('system'))
-      await vi.waitFor(() => {
-        const root = document.documentElement
-        const hasLight = root.classList.contains('light')
-        const hasDark = root.classList.contains('dark')
-        expect(hasLight !== hasDark).toBe(true)
-      })
-    })
   })
 
   describe('sidebar variant', () => {
@@ -170,19 +152,21 @@ describe('ConfigDrawer (integration)', () => {
   })
 
   describe('section reset buttons', () => {
-    it('resets theme via section control after choosing dark', async () => {
+    it('resets theme via section control after choosing light', async () => {
       const screen = await renderConfigDrawer()
       await openDrawer(screen)
 
-      await userEvent.click(screen.getByRole('radio', { name: /select dark/i }))
-      await vi.waitFor(() => expect(getCookie('vite-ui-theme')).toBe('dark'))
+      await userEvent.click(
+        screen.getByRole('radio', { name: /select light/i })
+      )
+      await vi.waitFor(() => expect(getCookie('vite-ui-theme')).toBe('light'))
 
       await userEvent.click(
         screen.getByRole('button', {
           name: /reset theme preference to default/i,
         })
       )
-      await vi.waitFor(() => expect(getCookie('vite-ui-theme')).toBe('system'))
+      await vi.waitFor(() => expect(getCookie('vite-ui-theme')).toBe('dark'))
     })
 
     it('resets direction via section control after choosing RTL', async () => {

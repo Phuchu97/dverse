@@ -1,0 +1,32 @@
+{
+  "forbidden": {
+    "title": "Không có quyền truy cập",
+    "description": "Tài khoản của bạn không có quyền cần thiết để xem trang hoặc thực hiện thao tác này.",
+    "backToDashboard": "Về Tổng quan"
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang",
+    "description": "Trang bạn đang tìm không tồn tại hoặc đã bị xóa."
+  },
+  "unauthorized": {
+    "title": "Chưa đăng nhập",
+    "description": "Vui lòng đăng nhập với tài khoản phù hợp để truy cập tài nguyên này."
+  },
+  "general": {
+    "title": "Rất tiếc! Đã xảy ra lỗi :')",
+    "description": "Chúng tôi xin lỗi vì sự bất tiện.<br/>Vui lòng thử lại sau."
+  },
+  "maintenance": {
+    "title": "Website đang bảo trì!",
+    "description": "Trang web hiện không khả dụng.<br/>Chúng tôi sẽ sớm trở lại.",
+    "learnMore": "Tìm hiểu thêm"
+  },
+  "api": {
+    "forbidden": "Không có quyền truy cập",
+    "notFound": "Không tìm thấy",
+    "permissionDenied": "Bị từ chối quyền",
+    "invalidCredentials": "Email hoặc mật khẩu không đúng",
+    "sessionExpired": "Phiên đăng nhập đã hết hạn",
+    "unauthorized": "Chưa được xác thực"
+  }
+}

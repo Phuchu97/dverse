@@ -20,8 +20,9 @@ import { CSS } from '@dnd-kit/utilities'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeftIcon, UploadIcon } from '@radix-ui/react-icons'
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { BezelCard } from '@/components/cms/bezel-card'
@@ -72,25 +73,20 @@ import {
 import { cn } from '@/lib/utils'
 import { CircleHelp, Columns2, GripVerticalIcon, Rows3, Trash2 } from 'lucide-react'
 
-const chapterFormSchema = z.object({
-  chapterNumber: z.number().int().min(1, 'Chapter order is required'),
-  titleVn: z.string().min(1, 'Vietnamese title is required'),
-  titleEn: z.string().optional(),
-  volumeNumber: z.number().int().optional().nullable(),
-  thumbnailUrl: z.string().optional(),
-  unlockType: z.enum(['free', 'coin', 'wff', 'ticket', 'locked', 'vip']),
-  coinPrice: z.number().min(0).optional(),
-  wffDays: z.number().int().optional().nullable(),
-  previewPagesCount: z.number().int().optional().nullable(),
-  previewPercent: z.number().optional().nullable(),
-  specialTag: z.string().optional(),
-  scheduledAt: z.string().optional(),
-})
-
-const SCHEDULE_PUBLISH_HINT =
-  'Scheduling is applied after the chapter is approved, from the chapter detail page.'
-
-type ChapterFormValues = z.infer<typeof chapterFormSchema>
+type ChapterFormValues = {
+  chapterNumber: number
+  titleVn: string
+  titleEn?: string
+  volumeNumber?: number | null
+  thumbnailUrl?: string
+  unlockType: 'free' | 'coin' | 'wff' | 'ticket' | 'locked' | 'vip'
+  coinPrice?: number
+  wffDays?: number | null
+  previewPagesCount?: number | null
+  previewPercent?: number | null
+  specialTag?: string
+  scheduledAt?: string
+}
 
 type Props = {
   seriesId: string
@@ -133,6 +129,7 @@ function SortableUploadItem({
   layoutMode: 'vertical' | 'horizontal'
   onRemove: (id: string) => void
 }) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'create' })
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
     id: item.id,
   })
@@ -167,7 +164,7 @@ function SortableUploadItem({
           size='icon'
           className='h-8 w-8 rounded-full text-muted-foreground hover:text-destructive'
           onClick={() => onRemove(item.id)}
-          aria-label='Remove image'
+          aria-label={t('removeImage')}
         >
           <Trash2 className='h-4 w-4' />
         </Button>
@@ -188,6 +185,13 @@ function SortableUploadItem({
 }
 
 export function ChapterCreate({ seriesId, existingChapterId }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'create' })
+  const { t: tf } = useTranslation('chapters', { keyPrefix: 'form' })
+  const { t: tu } = useTranslation('chapters', { keyPrefix: 'unlockTypes' })
+  const { t: ts } = useTranslation('chapters', { keyPrefix: 'specialTags' })
+  const { t: tt } = useTranslation('chapters', { keyPrefix: 'toast' })
+  const { t: tr } = useTranslation('chapters', { keyPrefix: 'reader' })
+  const { t: tc } = useTranslation('common')
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -231,6 +235,25 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
   const format = series?.format ?? 'manga'
   const isImageFormat = isImageContentFormat(format)
   const isTextFormat = isTextContentFormat(format)
+
+  const chapterFormSchema = useMemo(
+    () =>
+      z.object({
+        chapterNumber: z.number().int().min(1, tf('chapterOrderRequired')),
+        titleVn: z.string().min(1, tf('titleVnRequired')),
+        titleEn: z.string().optional(),
+        volumeNumber: z.number().int().optional().nullable(),
+        thumbnailUrl: z.string().optional(),
+        unlockType: z.enum(['free', 'coin', 'wff', 'ticket', 'locked', 'vip']),
+        coinPrice: z.number().min(0).optional(),
+        wffDays: z.number().int().optional().nullable(),
+        previewPagesCount: z.number().int().optional().nullable(),
+        previewPercent: z.number().optional().nullable(),
+        specialTag: z.string().optional(),
+        scheduledAt: z.string().optional(),
+      }),
+    [tf]
+  )
 
   const form = useForm<ChapterFormValues>({
     resolver: zodResolver(chapterFormSchema),
@@ -334,7 +357,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
         if (uploaded < imageFiles.length) {
           throw new Error(
             warnings[0] ??
-              `Only ${uploaded} of ${imageFiles.length} pages were uploaded`
+              t('uploadPartial', { uploaded, total: imageFiles.length })
           )
         }
         if (warnings.length > 0) {
@@ -353,15 +376,13 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
     },
     onSuccess: (chapterId, { submitForReview }) => {
       toast.success(
-        submitForReview
-          ? 'Chapter saved and submitted for review'
-          : 'Chapter saved as draft'
+        submitForReview ? t('savedAndSubmitted') : t('savedAsDraft')
       )
       navigate({ to: '/chapters/$chapterId', params: { chapterId } })
     },
     onError: (error: unknown) => {
       const message =
-        error instanceof Error ? error.message : 'Could not save chapter'
+        error instanceof Error ? error.message : t('saveFailed')
       toast.error(message)
     },
   })
@@ -369,7 +390,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
   const addImageFiles = (files: FileList | File[]) => {
     const list = Array.from(files).filter((f) => f.type.startsWith('image/'))
     if (!list.length) {
-      toast.error('Please select image files')
+      toast.error(tt('selectImages'))
       return
     }
     setImageFiles((prev) => [
@@ -407,23 +428,21 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
         ? await importOneshotDocument(file)
         : await file.text()
       setTextContent(text)
-      toast.success(`Imported ${file.name}`)
+      toast.success(tt('importSuccess', { name: file.name }))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Import failed')
+      toast.error(error instanceof Error ? error.message : tt('importFailed'))
     }
   }
 
   const onSubmit = (values: ChapterFormValues, submitForReview: boolean) => {
     if (submitForReview && !hasContent) {
       toast.error(
-        isImageFormat
-          ? 'Upload at least one page before submitting'
-          : 'Enter text content before submitting'
+        isImageFormat ? t('uploadBeforeSubmit') : t('textBeforeSubmit')
       )
       return
     }
     if (!values.titleVn.trim()) {
-      form.setError('titleVn', { message: 'Vietnamese title is required' })
+      form.setError('titleVn', { message: tf('titleVnRequired') })
       return
     }
     saveMutation.mutate({ values, submitForReview })
@@ -455,24 +474,27 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
         <Button variant='ghost' size='sm' className='w-fit rounded-full' asChild>
           <Link to='/series/$seriesId/chapters' params={{ seriesId }}>
             <ArrowLeftIcon className='me-1 h-4 w-4' />
-            Back to chapters
+            {t('backToChapters')}
           </Link>
         </Button>
 
         <CmsPageHeader
-          eyebrow={oneshot ? 'Oneshot' : 'New chapter'}
-          title={isCompleting ? 'Complete chapter content' : 'Create chapter'}
+          eyebrow={oneshot ? t('eyebrowOneshot') : t('eyebrowNew')}
+          title={isCompleting ? t('titleComplete') : t('titleCreate')}
           description={
             series
-              ? `${series.titleVn} · ${getContentFormatLabel(format)} · Fill in chapter details, upload content, then save.`
-              : 'Enter chapter metadata and content before saving.'
+              ? t('descriptionWithSeries', {
+                  title: series.titleVn,
+                  format: getContentFormatLabel(format),
+                })
+              : t('descriptionDefault')
           }
         />
 
         <Form {...form}>
           <form className='space-y-6'>
             <BezelCard>
-              <StepBadge step={1} label='Chapter information' />
+              <StepBadge step={1} label={t('stepInfo')} />
               <div className='grid gap-4 sm:grid-cols-2'>
                 <FormField
                   control={form.control}
@@ -480,7 +502,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Chapter order
+                        {tf('chapterOrder')}
                         <RequiredMark />
                       </FormLabel>
                       <FormControl>
@@ -501,7 +523,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   name='volumeNumber'
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Volume</FormLabel>
+                      <FormLabel>{tf('volume')}</FormLabel>
                       <FormControl>
                         <Input
                           type='number'
@@ -524,11 +546,11 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   render={({ field }) => (
                     <FormItem className='sm:col-span-2'>
                       <FormLabel>
-                        Title (VN)
+                        {tf('titleVn')}
                         <RequiredMark />
                       </FormLabel>
                       <FormControl>
-                        <Input placeholder='e.g. Chương 12 — Lối thoát' {...field} />
+                        <Input placeholder={tf('titleVnPlaceholder')} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -539,9 +561,9 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   name='titleEn'
                   render={({ field }) => (
                     <FormItem className='sm:col-span-2'>
-                      <FormLabel>Title (EN)</FormLabel>
+                      <FormLabel>{tf('titleEn')}</FormLabel>
                       <FormControl>
-                        <Input placeholder='Optional English title' {...field} />
+                        <Input placeholder={tf('titleEnPlaceholder')} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -555,8 +577,8 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                       <FormItem className='sm:col-span-2'>
                         <FormControl>
                           <SeriesImageUploadField
-                            label='Thumbnail'
-                            description='Optional cover image for this chapter in the chapter list'
+                            label={tf('thumbnail')}
+                            description={tf('thumbnailDescCreate')}
                             value={field.value ?? ''}
                             onChange={field.onChange}
                             aspect='portrait'
@@ -574,13 +596,12 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
             <BezelCard>
               <StepBadge
                 step={2}
-                label={isImageFormat ? 'Upload pages' : 'Chapter text'}
+                label={isImageFormat ? t('stepUploadPages') : t('stepChapterText')}
               />
               {isImageFormat ? (
                 <div className='space-y-4'>
                   <p className='text-xs text-muted-foreground'>
-                    <span className='text-destructive'>*</span> Content is required before
-                    submitting for review.
+                    <span className='text-destructive'>*</span> {t('contentRequiredHint')}
                   </p>
                   <div
                     role='button'
@@ -599,9 +620,9 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                     }}
                   >
                     <UploadIcon className='mx-auto mb-2 h-8 w-8 text-muted-foreground' />
-                    <p className='text-sm font-medium'>Drag & drop images or click to browse</p>
+                    <p className='text-sm font-medium'>{t('dragDropImages')}</p>
                     <p className='mt-1 text-xs text-muted-foreground'>
-                      Pages upload when you save the chapter
+                      {t('pagesUploadOnSave')}
                     </p>
                   </div>
                   <input
@@ -631,7 +652,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                         <div className='space-y-3'>
                           <div className='flex items-center justify-between gap-3'>
                             <p className='text-xs text-muted-foreground'>
-                              Reader preview mode
+                              {t('readerPreviewMode')}
                             </p>
                             <div className='inline-flex rounded-full bg-muted/40 p-1'>
                               <Button
@@ -640,7 +661,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                                 size='icon'
                                 className='h-8 w-8 rounded-full'
                                 onClick={() => setPreviewLayoutMode('vertical')}
-                                aria-label='Vertical preview'
+                                aria-label={tr('verticalReading')}
                               >
                                 <Rows3 className='h-4 w-4' />
                               </Button>
@@ -650,7 +671,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                                 size='icon'
                                 className='h-8 w-8 rounded-full'
                                 onClick={() => setPreviewLayoutMode('horizontal')}
-                                aria-label='Horizontal preview'
+                                aria-label={tr('horizontalReading')}
                               >
                                 <Columns2 className='h-4 w-4' />
                               </Button>
@@ -689,8 +710,9 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   )}
                   {isCompleting && (existingChapter?.pages?.length ?? 0) > 0 && (
                     <p className='text-xs text-muted-foreground'>
-                      {existingChapter?.pages?.length} existing page(s) will be kept. New
-                      uploads are appended.
+                      {t('existingPagesKept', {
+                        count: existingChapter?.pages?.length ?? 0,
+                      })}
                     </p>
                   )}
                 </div>
@@ -698,12 +720,10 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                 <div className='space-y-3'>
                   <div className='flex items-center justify-between'>
                     <p className='text-xs text-muted-foreground'>
-                      {oneshot
-                        ? 'Paste or import document (.txt, .docx)'
-                        : 'Paste chapter text, or import a .txt file'}
+                      {oneshot ? t('pasteOrImportOneshot') : t('pasteOrImportTxt')}
                     </p>
                     <label className='cursor-pointer text-xs text-primary hover:underline'>
-                      Import file
+                      {t('importFile')}
                       <input
                         type='file'
                         accept={oneshot ? ONESHOT_DOCUMENT_ACCEPT : '.txt,text/plain'}
@@ -718,14 +738,14 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                     className='min-h-[280px] font-mono text-sm leading-relaxed'
                     value={textContent}
                     onChange={(e) => setTextContent(e.target.value)}
-                    placeholder='# Chapter title&#10;&#10;Paragraph text...'
+                    placeholder={t('textPlaceholder')}
                   />
                 </div>
               )}
             </BezelCard>
 
             <BezelCard>
-              <StepBadge step={3} label='Access & publish settings' />
+              <StepBadge step={3} label={t('stepAccess')} />
               <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
                 <FormField
                   control={form.control}
@@ -733,7 +753,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Access type
+                        {tf('accessType')}
                         <RequiredMark />
                       </FormLabel>
                       <Select value={field.value} onValueChange={field.onChange}>
@@ -743,12 +763,12 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value='free'>Free</SelectItem>
-                          <SelectItem value='coin'>Coin (paid)</SelectItem>
-                          <SelectItem value='wff'>Wait-for-free</SelectItem>
-                          <SelectItem value='ticket'>Ticket</SelectItem>
-                          <SelectItem value='locked'>Locked</SelectItem>
-                          <SelectItem value='vip'>VIP</SelectItem>
+                          <SelectItem value='free'>{tu('free')}</SelectItem>
+                          <SelectItem value='coin'>{tu('coin')}</SelectItem>
+                          <SelectItem value='wff'>{tu('wff')}</SelectItem>
+                          <SelectItem value='ticket'>{tu('ticket')}</SelectItem>
+                          <SelectItem value='locked'>{tu('locked')}</SelectItem>
+                          <SelectItem value='vip'>{tu('vip')}</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -761,7 +781,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                     name='coinPrice'
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Coin price</FormLabel>
+                        <FormLabel>{tf('coinPrice')}</FormLabel>
                         <FormControl>
                           <Input
                             type='number'
@@ -784,7 +804,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                     name='wffDays'
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Wait-for-free days</FormLabel>
+                        <FormLabel>{tf('wffDays')}</FormLabel>
                         <FormControl>
                           <Input
                             type='number'
@@ -809,7 +829,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                     name='previewPagesCount'
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Preview pages</FormLabel>
+                        <FormLabel>{tf('previewPages')}</FormLabel>
                         <FormControl>
                           <Input
                             type='number'
@@ -834,7 +854,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                     name='previewPercent'
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Preview %</FormLabel>
+                        <FormLabel>{tf('previewPercent')}</FormLabel>
                         <FormControl>
                           <Input
                             type='number'
@@ -860,7 +880,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   name='specialTag'
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Special tag</FormLabel>
+                      <FormLabel>{tf('specialTag')}</FormLabel>
                       <Select
                         value={field.value || 'none'}
                         onValueChange={(v) => field.onChange(v === 'none' ? '' : v)}
@@ -871,11 +891,11 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value='none'>None</SelectItem>
-                          <SelectItem value='vip'>VIP</SelectItem>
-                          <SelectItem value='bonus'>Bonus</SelectItem>
-                          <SelectItem value='event'>Event</SelectItem>
-                          <SelectItem value='finale'>Finale</SelectItem>
+                          <SelectItem value='none'>{ts('none')}</SelectItem>
+                          <SelectItem value='vip'>{ts('vip')}</SelectItem>
+                          <SelectItem value='bonus'>{ts('bonus')}</SelectItem>
+                          <SelectItem value='event'>{ts('event')}</SelectItem>
+                          <SelectItem value='finale'>{ts('finale')}</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -888,19 +908,19 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   render={({ field }) => (
                     <FormItem>
                       <div className='flex items-center gap-1.5'>
-                        <FormLabel className='mb-0'>Schedule publish (optional)</FormLabel>
+                        <FormLabel className='mb-0'>{tf('schedulePublish')}</FormLabel>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <button
                               type='button'
                               className='inline-flex shrink-0 rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
-                              aria-label='Schedule publish help'
+                              aria-label={tf('schedulePublishAria')}
                             >
                               <CircleHelp className='h-3.5 w-3.5' />
                             </button>
                           </TooltipTrigger>
                           <TooltipContent side='top' className='max-w-[240px] text-pretty'>
-                            {SCHEDULE_PUBLISH_HINT}
+                            {tf('schedulePublishHelp')}
                           </TooltipContent>
                         </Tooltip>
                       </div>
@@ -916,11 +936,8 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
 
             <BezelCard innerClassName='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
               <div>
-                <StepBadge step={4} label='Save chapter' />
-                <p className='text-sm text-muted-foreground'>
-                  Save as draft to continue editing later, or submit for review when
-                  content is ready.
-                </p>
+                <StepBadge step={4} label={t('stepSave')} />
+                <p className='text-sm text-muted-foreground'>{t('saveHint')}</p>
               </div>
               <div className='flex flex-wrap gap-2'>
                 <Button
@@ -930,7 +947,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   disabled={saveMutation.isPending}
                   onClick={() => navigate({ to: '/series/$seriesId/chapters', params: { seriesId } })}
                 >
-                  Cancel
+                  {tc('cancel')}
                 </Button>
                 <Button
                   type='button'
@@ -939,7 +956,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   disabled={saveMutation.isPending}
                   onClick={form.handleSubmit((values) => onSubmit(values, false))}
                 >
-                  Save draft
+                  {t('saveDraft')}
                 </Button>
                 <Button
                   type='button'
@@ -947,7 +964,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   disabled={saveMutation.isPending}
                   onClick={form.handleSubmit((values) => onSubmit(values, true))}
                 >
-                  Save & submit for review
+                  {t('saveAndSubmit')}
                 </Button>
               </div>
             </BezelCard>

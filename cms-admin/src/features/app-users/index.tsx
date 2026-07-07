@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -35,6 +36,8 @@ import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
 import { usePermission } from '@/hooks/usePermission'
 
 export function AppUsers() {
+  const { t } = useTranslation('appUsers')
+  const { t: tc } = useTranslation('common')
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const queryClient = useQueryClient()
   const canBan = usePermission('user.ban')
@@ -60,7 +63,7 @@ export function AppUsers() {
     mutationFn: (id: string) => appUsersApi.ban(id, 'Violated terms'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['app-users'] })
-      toast.success('User banned')
+      toast.success(t('userBanned'))
     },
   })
 
@@ -77,14 +80,14 @@ export function AppUsers() {
       </Header>
       <Main ref={containerRef} className='flex flex-1 flex-col gap-4 sm:gap-6'>
         <div>
-          <h2 className='text-2xl font-bold tracking-tight'>App Users</h2>
-          <p className='text-muted-foreground'>End-user accounts and moderation.</p>
+          <h2 className='text-2xl font-bold tracking-tight'>{t('title')}</h2>
+          <p className='text-muted-foreground'>{t('description')}</p>
         </div>
 
         <BezelCard padding='sm' innerClassName='grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_12rem]'>
           <div className='grid gap-1.5'>
             <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
-              Search
+              {tc('search')}
             </Label>
             <Input
               value={search}
@@ -92,13 +95,13 @@ export function AppUsers() {
                 setSearch(e.target.value)
                 setPage(1)
               }}
-              placeholder='Nickname, email, or phone'
+              placeholder={t('searchPlaceholder')}
               className='h-10'
             />
           </div>
           <div className='grid gap-1.5'>
             <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
-              Status
+              {tc('status')}
             </Label>
             <Select
               value={statusFilter || 'all'}
@@ -108,10 +111,10 @@ export function AppUsers() {
               }}
             >
               <SelectTrigger className='h-10 w-full'>
-                <SelectValue placeholder='All statuses' />
+                <SelectValue placeholder={tc('allStatuses')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>All statuses</SelectItem>
+                <SelectItem value='all'>{tc('allStatuses')}</SelectItem>
                 <SelectItem value='active'>Active</SelectItem>
                 <SelectItem value='banned'>Banned</SelectItem>
                 <SelectItem value='merged'>Merged</SelectItem>
@@ -128,11 +131,11 @@ export function AppUsers() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nickname</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Source</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className='text-end'>Actions</TableHead>
+                  <TableHead>{t('columns.nickname')}</TableHead>
+                  <TableHead>{t('columns.email')}</TableHead>
+                  <TableHead>{t('columns.source')}</TableHead>
+                  <TableHead>{t('columns.status')}</TableHead>
+                  <TableHead className='text-end'>{tc('actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -154,7 +157,7 @@ export function AppUsers() {
                           onClick={() => banMutation.mutate(u.id)}
                           disabled={banMutation.isPending}
                         >
-                          <Ban className='me-1 h-4 w-4' /> Ban
+                          <Ban className='me-1 h-4 w-4' /> {tc('ban')}
                         </Button>
                       )}
                     </TableCell>
@@ -167,7 +170,7 @@ export function AppUsers() {
             page={page}
             pageSize={pageSize}
             total={total}
-            label='users'
+            label={t('paginationLabel')}
             onPageChange={setPage}
           />
           </div>

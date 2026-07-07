@@ -1,0 +1,123 @@
+{
+  "title": "Cài đặt",
+  "description": "Quản lý tài khoản và tùy chọn hiển thị.",
+  "nav": {
+    "profile": "Hồ sơ",
+    "account": "Tài khoản",
+    "appearance": "Giao diện",
+    "notifications": "Thông báo",
+    "display": "Hiển thị",
+    "mobilePlaceholder": "Chọn mục"
+  },
+  "profile": {
+    "title": "Hồ sơ",
+    "description": "Thông tin hiển thị với người khác trên hệ thống.",
+    "username": "Tên người dùng",
+    "usernamePlaceholder": "shadcn",
+    "usernameDesc": "Tên hiển thị công khai. Có thể là tên thật hoặc bí danh. Chỉ đổi được mỗi 30 ngày.",
+    "email": "Email",
+    "emailPlaceholder": "Chọn email đã xác minh để hiển thị",
+    "emailDesc": "Quản lý email đã xác minh trong",
+    "emailSettings": "cài đặt email",
+    "bio": "Giới thiệu",
+    "bioPlaceholder": "Giới thiệu ngắn về bạn",
+    "bioDesc": "Bạn có thể @mention người dùng và tổ chức khác để liên kết.",
+    "urls": "URLs",
+    "urlsDesc": "Thêm liên kết website, blog hoặc mạng xã hội.",
+    "addUrl": "Thêm URL",
+    "updateProfile": "Cập nhật hồ sơ",
+    "validation": {
+      "usernameRequired": "Vui lòng nhập tên người dùng.",
+      "usernameMin": "Tên người dùng phải có ít nhất 2 ký tự.",
+      "usernameMax": "Tên người dùng không được quá 30 ký tự.",
+      "emailRequired": "Vui lòng chọn email để hiển thị.",
+      "urlInvalid": "Vui lòng nhập URL hợp lệ."
+    }
+  },
+  "account": {
+    "title": "Tài khoản",
+    "description": "Cập nhật cài đặt tài khoản. Chọn ngôn ngữ và múi giờ ưa thích.",
+    "name": "Tên",
+    "namePlaceholder": "Tên của bạn",
+    "nameDesc": "Tên hiển thị trên hồ sơ và trong email.",
+    "dob": "Ngày sinh",
+    "dobDesc": "Ngày sinh dùng để tính tuổi.",
+    "language": "Ngôn ngữ",
+    "selectLanguage": "Chọn ngôn ngữ",
+    "searchLanguage": "Tìm ngôn ngữ...",
+    "noLanguage": "Không tìm thấy ngôn ngữ.",
+    "languageDesc": "Ngôn ngữ hiển thị trên dashboard.",
+    "updateAccount": "Cập nhật tài khoản",
+    "languages": {
+      "en": "Tiếng Anh",
+      "fr": "Tiếng Pháp",
+      "de": "Tiếng Đức",
+      "es": "Tiếng Tây Ban Nha",
+      "pt": "Tiếng Bồ Đào Nha",
+      "ru": "Tiếng Nga",
+      "ja": "Tiếng Nhật",
+      "ko": "Tiếng Hàn",
+      "zh": "Tiếng Trung"
+    },
+    "validation": {
+      "nameRequired": "Vui lòng nhập tên.",
+      "nameMin": "Tên phải có ít nhất 2 ký tự.",
+      "nameMax": "Tên không được quá 30 ký tự.",
+      "dobRequired": "Vui lòng chọn ngày sinh.",
+      "languageRequired": "Vui lòng chọn ngôn ngữ."
+    }
+  },
+  "appearance": {
+    "title": "Giao diện",
+    "description": "Tùy chỉnh giao diện ứng dụng. Tự động chuyển giữa sáng và tối.",
+    "font": "Phông chữ",
+    "fontDesc": "Chọn phông chữ hiển thị trên dashboard.",
+    "theme": "Giao diện",
+    "themeDesc": "Chọn giao diện cho dashboard.",
+    "light": "Sáng",
+    "dark": "Tối",
+    "updatePreferences": "Cập nhật tùy chọn"
+  },
+  "notifications": {
+    "title": "Thông báo",
+    "description": "Cấu hình cách nhận thông báo.",
+    "notifyAbout": "Thông báo cho tôi về...",
+    "allMessages": "Tất cả tin nhắn mới",
+    "directAndMentions": "Tin nhắn trực tiếp và mentions",
+    "nothing": "Không có gì",
+    "emailSection": "Thông báo email",
+    "communication": "Email giao tiếp",
+    "communicationDesc": "Nhận email về hoạt động tài khoản.",
+    "marketing": "Email marketing",
+    "marketingDesc": "Nhận email về sản phẩm, tính năng mới và hơn thế.",
+    "social": "Email xã hội",
+    "socialDesc": "Nhận email về lời mời kết bạn, theo dõi và hơn thế.",
+    "security": "Email bảo mật",
+    "securityDesc": "Nhận email về hoạt động và bảo mật tài khoản.",
+    "mobileSettings": "Dùng cài đặt khác cho thiết bị di động",
+    "mobileSettingsDesc": "Quản lý thông báo di động trong trang",
+    "mobileSettingsLink": "cài đặt di động",
+    "updateNotifications": "Cập nhật thông báo",
+    "validation": {
+      "typeRequired": "Vui lòng chọn loại thông báo."
+    }
+  },
+  "display": {
+    "title": "Hiển thị",
+    "description": "Bật/tắt các mục hiển thị trên ứng dụng.",
+    "sidebar": "Sidebar",
+    "sidebarDesc": "Chọn mục hiển thị trên sidebar.",
+    "updateDisplay": "Cập nhật hiển thị",
+    "items": {
+      "recents": "Gần đây",
+      "home": "Trang chủ",
+      "applications": "Ứng dụng",
+      "desktop": "Desktop",
+      "downloads": "Tải xuống",
+      "documents": "Tài liệu"
+    },
+    "validation": {
+      "minOne": "Bạn phải chọn ít nhất một mục."
+    }
+  }
+}

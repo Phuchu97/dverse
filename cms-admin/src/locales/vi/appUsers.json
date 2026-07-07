@@ -1,0 +1,13 @@
+{
+  "title": "Người dùng App",
+  "description": "Tài khoản người dùng cuối và kiểm duyệt.",
+  "searchPlaceholder": "Biệt danh, email hoặc số điện thoại",
+  "userBanned": "Đã cấm người dùng",
+  "columns": {
+    "nickname": "Biệt danh",
+    "email": "Email",
+    "source": "Nguồn",
+    "status": "Trạng thái"
+  },
+  "paginationLabel": "người dùng"
+}

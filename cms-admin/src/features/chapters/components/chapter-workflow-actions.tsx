@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/stores/auth-store'
 import type { Chapter } from '@/lib/api'
 import {
-  ACTION_LABELS,
+  getActionLabel,
   getPermittedActions,
   type ChapterWorkflowAction,
 } from '../lib/chapter-workflow'
@@ -58,7 +58,7 @@ export function ChapterWorkflowActions({
           disabled={loading}
           onClick={() => handle(action)}
         >
-          {compact ? ACTION_LABELS[action].split(' ')[0] : ACTION_LABELS[action]}
+          {compact ? getActionLabel(action).split(' ')[0] : getActionLabel(action)}
         </Button>
       ))}
     </div>

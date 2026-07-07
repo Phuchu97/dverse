@@ -1,28 +1,40 @@
+/**
+ * DVERSE CMS — Ink & Paper (aligned with web)
+ * @see docs/design/color-system.md
+ */
+
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+
+  --background: #f2ede6;
+  --foreground: #1c1b19;
+  --card: #faf7f2;
+  --card-foreground: #1c1b19;
+  --popover: #faf7f2;
+  --popover-foreground: #1c1b19;
+
+  --primary: #1d6974;
+  --primary-foreground: #f5f9f9;
+
+  --secondary: #eae4db;
+  --secondary-foreground: #1c1b19;
+
+  --muted: #eae4db;
+  --muted-foreground: #8c8680;
+
+  --accent: #eae4db;
+  --accent-foreground: #1c1b19;
+
+  --destructive: #c93d42;
+  --border: color-mix(in srgb, #1c1b19 9%, transparent);
+  --input: color-mix(in srgb, #1c1b19 9%, transparent);
+  --ring: #2896a3;
+
+  --chart-1: #1d6974;
+  --chart-2: #2896a3;
+  --chart-3: #c2563a;
+  --chart-4: #5c5752;
+  --chart-5: #8c8680;
 
   --sidebar: var(--background);
   --sidebar-foreground: var(--foreground);
@@ -35,29 +47,35 @@
 }
 
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.14 0.04 259.21);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
+  --background: #141312;
+  --foreground: #e8e4dc;
+  --card: #1c1b19;
+  --card-foreground: #e8e4dc;
+  --popover: #1c1b19;
+  --popover-foreground: #e8e4dc;
+
+  --primary: #52b8c4;
+  --primary-foreground: #0f1314;
+
+  --secondary: #252422;
+  --secondary-foreground: #e8e4dc;
+
+  --muted: #252422;
+  --muted-foreground: #78736d;
+
+  --accent: #252422;
+  --accent-foreground: #e8e4dc;
+
+  --destructive: #e8555a;
+  --border: color-mix(in srgb, #e8e4dc 12%, transparent);
+  --input: color-mix(in srgb, #e8e4dc 15%, transparent);
+  --ring: #52b8c4;
+
+  --chart-1: #52b8c4;
+  --chart-2: #6ecbd5;
+  --chart-3: #e07a5a;
+  --chart-4: #a8a29c;
+  --chart-5: #78736d;
 }
 
 @theme inline {

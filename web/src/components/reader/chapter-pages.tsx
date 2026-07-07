@@ -40,7 +40,7 @@ function LazyPage({ page, maxWidth }: { page: ChapterPage; maxWidth: number }) {
         />
       ) : (
         <div
-          className="mx-auto animate-pulse bg-card"
+          className="skeleton mx-auto"
           style={{
             maxWidth,
             aspectRatio: page.width && page.height ? `${page.width}/${page.height}` : '2/3',
@@ -104,14 +104,16 @@ function PageTracker({
 export function NovelReader({
   content,
   fontSize = 18,
+  lineHeight = 1.8,
 }: {
   content: string
   fontSize?: number
+  lineHeight?: number
 }) {
   return (
     <article
-      className={cn('mx-auto max-w-2xl px-4 py-8 leading-relaxed text-foreground/90')}
-      style={{ fontSize }}
+      className={cn('mx-auto max-w-2xl px-4 py-8 text-current opacity-95')}
+      style={{ fontSize, lineHeight }}
     >
       {content.split('\n').map((para, i) =>
         para.trim() ? (

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,8 @@ type Props = {
 }
 
 export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
+  const { t } = useTranslation('contentProviders')
+  const { t: tc } = useTranslation('common')
   const [name, setName] = useState(cp?.name ?? '')
   const [contactEmail, setContactEmail] = useState(cp?.contactEmail ?? '')
   const [contactPhone, setContactPhone] = useState(cp?.contactPhone ?? '')
@@ -56,46 +59,46 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
       return contentProvidersApi.create(payload)
     },
     onSuccess: () => {
-      toast.success(cp ? 'CP updated' : 'CP created')
+      toast.success(cp ? t('dialog.updated') : t('dialog.created'))
       onSaved()
       onOpenChange(false)
     },
-    onError: () => toast.error('Save failed'),
+    onError: () => toast.error(tc('saveFailed')),
   })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='max-w-lg'>
         <DialogHeader>
-          <DialogTitle>{cp ? 'Edit Content Provider' : 'New Content Provider'}</DialogTitle>
+          <DialogTitle>{cp ? t('dialog.editTitle') : t('dialog.createTitle')}</DialogTitle>
         </DialogHeader>
         <div className='grid gap-4 py-2'>
           <div className='grid gap-2'>
-            <Label>Name</Label>
+            <Label>{tc('name')}</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className='grid gap-2'>
-            <Label>Contact Email</Label>
+            <Label>{t('dialog.contactEmail')}</Label>
             <Input value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
           </div>
           <div className='grid gap-2'>
-            <Label>Contact Phone</Label>
+            <Label>{t('dialog.contactPhone')}</Label>
             <Input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
           </div>
           <div className='grid gap-2'>
-            <Label>Logo URL</Label>
+            <Label>{t('dialog.logoUrl')}</Label>
             <Input value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} />
           </div>
           <div className='grid gap-2'>
-            <Label>Revenue Share %</Label>
+            <Label>{t('dialog.revenueShare')}</Label>
             <Input type='number' value={revenueShare} onChange={(e) => setRevenueShare(e.target.value)} />
           </div>
           <div className='grid gap-2'>
-            <Label>Specialty Tags (comma-separated)</Label>
+            <Label>{t('dialog.specialtyTags')}</Label>
             <Input value={tags} onChange={(e) => setTags(e.target.value)} />
           </div>
           <div className='grid gap-2'>
-            <Label>Status</Label>
+            <Label>{tc('status')}</Label>
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -107,9 +110,9 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
           </div>
         </div>
         <DialogFooter>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>{tc('cancel')}</Button>
           <Button onClick={() => saveMutation.mutate()} disabled={!name || saveMutation.isPending}>
-            Save
+            {tc('save')}
           </Button>
         </DialogFooter>
       </DialogContent>

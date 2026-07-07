@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Cell,
   Pie,
@@ -15,24 +17,36 @@ type Props = {
 }
 
 export function ChapterPipelineChart({ stats }: Props) {
-  const data = stats ? buildChapterPipeline(stats) : []
+  const { t } = useTranslation('dashboard')
+  const { t: tc } = useTranslation('common')
+  const rawData = stats ? buildChapterPipeline(stats) : []
+  const data = useMemo(
+    () =>
+      rawData.map((item) => ({
+        ...item,
+        name: t(item.labelKey as never),
+      })),
+    [rawData, t]
+  )
   const total = stats?.chapterCount ?? 0
 
   return (
     <BezelCard padding='sm' innerClassName='flex h-full flex-col p-5 sm:p-6'>
       <div className='mb-6 space-y-1'>
         <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
-          Chapter pipeline
+          {t('charts.pipeline.eyebrow')}
         </p>
-        <h2 className='text-lg font-semibold tracking-tight'>Publication status</h2>
+        <h2 className='text-lg font-semibold tracking-tight'>
+          {t('charts.pipeline.title')}
+        </h2>
         <p className='text-sm text-muted-foreground'>
-          How chapters are distributed across live, review, and in-progress states.
+          {t('charts.pipeline.description')}
         </p>
       </div>
 
       {data.length === 0 ? (
         <div className='flex flex-1 items-center justify-center py-12 text-sm text-muted-foreground'>
-          No chapter data yet
+          {t('charts.pipeline.noData')}
         </div>
       ) : (
         <>
@@ -61,7 +75,9 @@ export function ChapterPipelineChart({ stats }: Props) {
               <span className='font-mono text-2xl font-semibold tabular-nums'>
                 {formatCount(total)}
               </span>
-              <span className='text-[11px] text-muted-foreground'>chapters</span>
+              <span className='text-[11px] text-muted-foreground'>
+                {tc('chaptersUnit')}
+              </span>
             </div>
           </div>
 
@@ -78,7 +94,9 @@ export function ChapterPipelineChart({ stats }: Props) {
                       className='size-2.5 shrink-0 rounded-full'
                       style={{ backgroundColor: item.fill }}
                     />
-                    <span className='truncate text-muted-foreground'>{item.name}</span>
+                    <span className='truncate text-muted-foreground'>
+                      {item.name}
+                    </span>
                   </div>
                   <div className='flex items-baseline gap-2 font-mono tabular-nums'>
                     <span className='font-medium'>{formatCount(item.value)}</span>

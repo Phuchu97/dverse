@@ -22,10 +22,27 @@
     overflow: unset !important;
   }
 
-  /* Cursor pointer for buttons */
+  /* Cursor pointer for interactive controls */
   button:not(:disabled),
-  [role='button']:not(:disabled) {
+  [role='button']:not([aria-disabled='true']),
+  input[type='button']:not(:disabled),
+  input[type='submit']:not(:disabled),
+  input[type='reset']:not(:disabled),
+  [data-slot='button']:not(:disabled),
+  [data-slot$='-trigger']:not(:disabled),
+  [data-slot='switch']:not(:disabled),
+  [data-slot='checkbox']:not(:disabled),
+  [data-slot='radio-group-item']:not(:disabled),
+  [data-slot='sidebar-menu-button']:not(:disabled) {
     cursor: pointer;
+  }
+
+  button:disabled,
+  input[type='button']:disabled,
+  input[type='submit']:disabled,
+  input[type='reset']:disabled,
+  [role='button'][aria-disabled='true'] {
+    cursor: not-allowed;
   }
 
   /* Prevent focus zoom on mobile devices */

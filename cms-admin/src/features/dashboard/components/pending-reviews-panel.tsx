@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { CmsEmptyState } from '@/components/cms/cms-empty-state'
 import { StatusPill } from '@/components/cms/status-pill'
@@ -19,17 +20,20 @@ type Props = {
 }
 
 export function PendingReviewsPanel({ items, loading }: Props) {
+  const { t } = useTranslation('dashboard')
+  const { t: tc } = useTranslation('common')
+
   return (
     <BezelCard padding='sm' innerClassName='p-0'>
       <div className='border-b border-border/40 px-5 py-5 sm:px-6'>
         <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
-          Moderation queue
+          {t('pendingReviews.eyebrow')}
         </p>
         <h2 className='mt-1 text-lg font-semibold tracking-tight'>
-          Pending chapter reviews
+          {t('pendingReviews.title')}
         </h2>
         <p className='mt-1 text-sm text-muted-foreground'>
-          Chapters submitted by editors and waiting for approval.
+          {t('pendingReviews.description')}
         </p>
       </div>
 
@@ -41,8 +45,8 @@ export function PendingReviewsPanel({ items, loading }: Props) {
         <div className='px-4 py-2'>
           <CmsEmptyState
             illustration='emptyChapters'
-            title='Không có chapter chờ duyệt'
-            description='Khi editor submit chapter mới, chúng sẽ xuất hiện ở đây để bạn review.'
+            title={t('pendingReviews.emptyTitle')}
+            description={t('pendingReviews.emptyDescription')}
             layout='vertical'
             plain
           />
@@ -52,9 +56,9 @@ export function PendingReviewsPanel({ items, loading }: Props) {
           <Table>
             <TableHeader>
               <TableRow className='hover:bg-transparent'>
-                <TableHead>Chapter</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className='text-end'>Action</TableHead>
+                <TableHead>{t('pendingReviews.chapterColumn')}</TableHead>
+                <TableHead>{tc('status')}</TableHead>
+                <TableHead className='text-end'>{tc('action')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -79,7 +83,7 @@ export function PendingReviewsPanel({ items, loading }: Props) {
                       params={{ chapterId: ch.id }}
                       className='text-sm text-primary hover:underline'
                     >
-                      Review
+                      {t('pendingReviews.review')}
                     </Link>
                   </TableCell>
                 </TableRow>

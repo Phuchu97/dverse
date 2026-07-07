@@ -1,9 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
+import { btnPrimaryFull } from '@/lib/button-styles'
+import { overlayModal } from '@/lib/overlays'
+import { cn } from '@/lib/utils'
 
 const REASONS = [
   { value: 'spam', label: 'Spam / quảng cáo' },
@@ -24,6 +27,15 @@ export function ReportDialog({ open, onClose, entityType, entityId }: ReportDial
   const [reason, setReason] = useState<string>(REASONS[0].value)
   const [description, setDescription] = useState('')
   const [done, setDone] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -47,8 +59,19 @@ export function ReportDialog({ open, onClose, entityType, entityId }: ReportDial
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-xl bg-card p-5 ring-1 ring-border">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Báo cáo vi phạm"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+    >
+      <button
+        type="button"
+        aria-label="Đóng"
+        onClick={onClose}
+        className={cn('overlay-enter absolute inset-0', overlayModal)}
+      />
+      <div className="panel-enter relative w-full max-w-md rounded-2xl bg-card p-5 shadow-lift ring-1 ring-border">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold">Báo cáo vi phạm</h3>
           <button type="button" onClick={onClose} className="text-muted hover:text-foreground">
@@ -96,7 +119,7 @@ export function ReportDialog({ open, onClose, entityType, entityId }: ReportDial
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="w-full rounded-lg bg-accent py-2 text-sm font-medium text-background disabled:opacity-50"
+              className={btnPrimaryFull}
             >
               {mutation.isPending ? 'Đang gửi...' : 'Gửi báo cáo'}
             </button>

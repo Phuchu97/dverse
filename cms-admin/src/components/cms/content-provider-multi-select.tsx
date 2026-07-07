@@ -1,6 +1,7 @@
 import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons'
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,8 +29,10 @@ export function ContentProviderMultiSelect({
   value,
   onChange,
   disabled = false,
-  placeholder = 'Select content providers',
+  placeholder,
 }: Props) {
+  const { t } = useTranslation('components', { keyPrefix: 'contentProviderMultiSelect' })
+  const { t: tc } = useTranslation('common')
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -106,12 +109,14 @@ export function ContentProviderMultiSelect({
     onChange(value.includes(id) ? value.filter((item) => item !== id) : [...value, id])
   }
 
+  const resolvedPlaceholder = placeholder ?? t('placeholder')
+
   const triggerLabel =
     value.length === 0
-      ? placeholder
+      ? resolvedPlaceholder
       : value.length === 1
-        ? (labelById.get(value[0]) ?? '1 provider selected')
-        : `${value.length} providers selected`
+        ? (labelById.get(value[0]) ?? t('oneSelected'))
+        : t('manySelected', { count: value.length })
 
   return (
     <div className='grid gap-2'>
@@ -138,15 +143,15 @@ export function ContentProviderMultiSelect({
         >
           <Command shouldFilter={false}>
             <CommandInput
-              placeholder='Search providers...'
+              placeholder={t('searchPlaceholder')}
               value={search}
               onValueChange={setSearch}
             />
             <CommandList className='max-h-56'>
               {isLoading || (isFetching && listedItems.length === 0) ? (
-                <CommandEmpty>Loading providers...</CommandEmpty>
+                <CommandEmpty>{t('loading')}</CommandEmpty>
               ) : listedItems.length === 0 ? (
-                <CommandEmpty>No providers found.</CommandEmpty>
+                <CommandEmpty>{t('empty')}</CommandEmpty>
               ) : (
                 <CommandGroup>
                   {listedItems.map((cp) => {
@@ -180,7 +185,7 @@ export function ContentProviderMultiSelect({
                   disabled={isFetchingNextPage}
                   onClick={() => fetchNextPage()}
                 >
-                  {isFetchingNextPage ? 'Loading...' : 'Load more'}
+                  {isFetchingNextPage ? tc('loading') : t('loadMore')}
                 </Button>
               </div>
             )}
@@ -192,7 +197,7 @@ export function ContentProviderMultiSelect({
         <div className='flex flex-wrap gap-1.5'>
           {value.map((id) => (
             <Badge key={id} variant='secondary' className='rounded-full font-normal'>
-              {labelById.get(id) ?? 'Loading...'}
+              {labelById.get(id) ?? tc('loading')}
             </Badge>
           ))}
         </div>

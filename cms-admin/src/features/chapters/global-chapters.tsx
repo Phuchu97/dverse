@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { CmsEmptyState } from '@/components/cms/cms-empty-state'
@@ -42,17 +43,20 @@ import { ChapterUploadSheet } from './components/chapter-upload-sheet'
 import { ChapterWorkflowActions } from './components/chapter-workflow-actions'
 import type { ChapterWorkflowAction } from './lib/chapter-workflow'
 
-const QUEUE_TABS = [
-  { value: '', label: 'All' },
-  { value: 'pending_review', label: 'Pending review' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'scheduled', label: 'Scheduled' },
-  { value: 'published', label: 'Published' },
-  { value: 'hidden', label: 'Hidden' },
-  { value: 'draft', label: 'Draft' },
+const QUEUE_TAB_VALUES = [
+  '',
+  'pending_review',
+  'approved',
+  'scheduled',
+  'published',
+  'hidden',
+  'draft',
 ] as const
 
 export function GlobalChapters() {
+  const { t } = useTranslation('chapters', { keyPrefix: 'global' })
+  const { t: tChapters } = useTranslation('chapters')
+  const { t: tc } = useTranslation('common')
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
@@ -66,6 +70,18 @@ export function GlobalChapters() {
   const [scheduleChapter, setScheduleChapter] = useState<Chapter | null>(null)
   const [actionChapterId, setActionChapterId] = useState<string | null>(null)
   const canUpload = usePermission('chapter.upload')
+
+  const queueTabs = useMemo(
+    () =>
+      QUEUE_TAB_VALUES.map((value) => ({
+        value,
+        label:
+          value === ''
+            ? t('tabs.all')
+            : t(`tabs.${value}`, { defaultValue: value.replace(/_/g, ' ') }),
+      })),
+    [t]
+  )
 
   const { data: cps = [] } = useQuery({
     queryKey: ['content-providers'],
@@ -119,7 +135,7 @@ export function GlobalChapters() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chapters-global'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard-pending'] })
-      toast.success('Updated')
+      toast.success(t('updated'))
       setActionChapterId(null)
       setRejectChapter(null)
       setScheduleChapter(null)
@@ -130,7 +146,7 @@ export function GlobalChapters() {
           ? (error as { response?: { data?: { message?: string } } }).response?.data
               ?.message
           : undefined
-      toast.error(message ?? 'Could not update chapter')
+      toast.error(message ?? t('updateFailed'))
     },
   })
 
@@ -161,13 +177,13 @@ export function GlobalChapters() {
         className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
       >
         <CmsPageHeader
-          eyebrow='Operations'
-          title='Chapter review queue'
-          description='Moderate chapters across all series — submit, approve, schedule, and publish from one pipeline.'
+          eyebrow={t('eyebrow')}
+          title={t('title')}
+          description={t('description')}
         />
 
         <div className='flex flex-wrap gap-2'>
-          {QUEUE_TABS.map((tab) => (
+          {queueTabs.map((tab) => (
             <Button
               key={tab.value || 'all'}
               size='sm'
@@ -186,18 +202,18 @@ export function GlobalChapters() {
         <BezelCard padding='sm' innerClassName='grid gap-4 md:grid-cols-2 lg:grid-cols-4'>
           <div className='grid gap-1.5 lg:col-span-2'>
             <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
-              Search
+              {tc('search')}
             </Label>
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder='Title or chapter number'
+              placeholder={t('searchPlaceholder')}
               className='h-10'
             />
           </div>
           <div className='grid gap-1.5'>
             <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
-              Format
+              {t('format')}
             </Label>
             <Select
               value={formatFilter || 'all'}
@@ -207,10 +223,10 @@ export function GlobalChapters() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>All formats</SelectItem>
+                <SelectItem value='all'>{t('allFormats')}</SelectItem>
                 {CONTENT_FORMATS.map((fmt) => (
                   <SelectItem key={fmt.value} value={fmt.value}>
-                    {fmt.label}
+                    {getContentFormatLabel(fmt.value)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -218,7 +234,7 @@ export function GlobalChapters() {
           </div>
           <div className='grid gap-1.5'>
             <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
-              Provider
+              {t('provider')}
             </Label>
             <Select
               value={cpFilter || 'all'}
@@ -228,7 +244,7 @@ export function GlobalChapters() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>All providers</SelectItem>
+                <SelectItem value='all'>{t('allProviders')}</SelectItem>
                 {cps.map((cp) => (
                   <SelectItem key={cp.id} value={cp.id}>
                     {cp.name}
@@ -244,19 +260,19 @@ export function GlobalChapters() {
         ) : items.length === 0 ? (
           <CmsEmptyState
             illustration='emptyChapters'
-            title='No chapters in this queue'
-            description='Adjust filters or wait for editors to submit chapters for review.'
+            title={t('emptyTitle')}
+            description={t('emptyDescription')}
           />
         ) : (
           <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
             <Table data-stagger-rows>
               <TableHeader>
                 <TableRow className='hover:bg-transparent'>
-                  <TableHead className='w-14'>#</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Format</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className='text-end'>Actions</TableHead>
+                  <TableHead className='w-14'>{t('columns.number')}</TableHead>
+                  <TableHead>{t('columns.title')}</TableHead>
+                  <TableHead>{t('columns.format')}</TableHead>
+                  <TableHead>{t('columns.status')}</TableHead>
+                  <TableHead className='text-end'>{tc('actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -325,7 +341,7 @@ export function GlobalChapters() {
           page={page}
           pageSize={25}
           total={total}
-          label='chapters'
+          label={tChapters('paginationLabel')}
           onPageChange={setPage}
         />
       </Main>

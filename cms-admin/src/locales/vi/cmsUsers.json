@@ -1,0 +1,19 @@
+{
+  "title": "Người dùng CMS",
+  "description": "Tài khoản quản trị nội bộ.",
+  "addUser": "Thêm người dùng",
+  "userSaved": "Đã lưu người dùng",
+  "dialog": {
+    "createTitle": "Tạo người dùng CMS",
+    "editTitle": "Sửa người dùng CMS",
+    "newPasswordOptional": "Mật khẩu mới (tùy chọn)",
+    "assignedCps": "CP được gán"
+  },
+  "columns": {
+    "name": "Tên",
+    "email": "Email",
+    "role": "Vai trò",
+    "status": "Trạng thái"
+  },
+  "paginationLabel": "người dùng"
+}

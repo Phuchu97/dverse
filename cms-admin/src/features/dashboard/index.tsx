@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -20,6 +21,8 @@ import { PendingReviewsPanel } from './components/pending-reviews-panel'
 
 export function Dashboard() {
   const containerRef = useGsapEntrance<HTMLDivElement>()
+  const { t } = useTranslation('dashboard')
+  const { t: tc } = useTranslation('common')
   const cpIds = useAuthStore((s) => s.auth.user?.cpIds)
   const scopedCpId = cpIds?.[0]
 
@@ -66,9 +69,9 @@ export function Dashboard() {
         className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
       >
         <CmsPageHeader
-          eyebrow='Operations'
-          title='Dashboard'
-          description='Catalog health, publication pipeline, and moderation queue at a glance.'
+          eyebrow={t('eyebrow')}
+          title={t('title')}
+          description={t('description')}
           actions={
             <Button
               variant='outline'
@@ -76,7 +79,7 @@ export function Dashboard() {
               size='sm'
               onClick={exportCpCsv}
             >
-              <Download className='me-2 h-4 w-4' /> Export CP CSV
+              <Download className='me-2 h-4 w-4' /> {t('exportCpCsv')}
             </Button>
           }
         />
@@ -86,19 +89,31 @@ export function Dashboard() {
         {scopedCpId && cpStats && (
           <BezelCard padding='sm' innerClassName='flex flex-wrap gap-x-8 gap-y-2 px-5 py-4 text-sm'>
             <span className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
-              Your CP scope
+              {t('cpScope')}
             </span>
             <span>
-              Series <strong className='font-mono tabular-nums'>{formatCount(cpStats.seriesCount)}</strong>
+              {tc('series')}{' '}
+              <strong className='font-mono tabular-nums'>
+                {formatCount(cpStats.seriesCount)}
+              </strong>
             </span>
             <span>
-              Chapters <strong className='font-mono tabular-nums'>{formatCount(cpStats.chapterCount)}</strong>
+              {tc('chapters')}{' '}
+              <strong className='font-mono tabular-nums'>
+                {formatCount(cpStats.chapterCount)}
+              </strong>
             </span>
             <span>
-              Published <strong className='font-mono tabular-nums'>{formatCount(cpStats.publishedCount)}</strong>
+              {tc('published')}{' '}
+              <strong className='font-mono tabular-nums'>
+                {formatCount(cpStats.publishedCount)}
+              </strong>
             </span>
             <span>
-              Pending <strong className='font-mono tabular-nums'>{formatCount(cpStats.pendingCount)}</strong>
+              {tc('pending')}{' '}
+              <strong className='font-mono tabular-nums'>
+                {formatCount(cpStats.pendingCount)}
+              </strong>
             </span>
           </BezelCard>
         )}

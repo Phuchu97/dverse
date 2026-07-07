@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,8 @@ type Props = {
 }
 
 export function ChapterUploadSheet({ chapter, open, onOpenChange, onUpdated }: Props) {
+  const { t } = useTranslation('chapters', { keyPrefix: 'uploadSheet' })
+  const { t: tt } = useTranslation('chapters', { keyPrefix: 'toast' })
   const fileRef = useRef<HTMLInputElement>(null)
   const [pages, setPages] = useState(chapter?.pages ?? [])
 
@@ -30,7 +33,7 @@ export function ChapterUploadSheet({ chapter, open, onOpenChange, onUpdated }: P
       if (res.data.warnings?.length) toast.warning(res.data.warnings.join('; '))
       setPages((p) => [...p, ...res.data.pages])
       onUpdated()
-      toast.success('Uploaded')
+      toast.success(tt('uploaded'))
     },
   })
 
@@ -55,7 +58,7 @@ export function ChapterUploadSheet({ chapter, open, onOpenChange, onUpdated }: P
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className='w-full sm:max-w-xl overflow-y-auto'>
         <SheetHeader>
-          <SheetTitle>Chapter {chapter.chapterNumber} — Upload</SheetTitle>
+          <SheetTitle>{t('title', { number: chapter.chapterNumber })}</SheetTitle>
         </SheetHeader>
         <div className='mt-4 space-y-4'>
           <div
@@ -68,7 +71,7 @@ export function ChapterUploadSheet({ chapter, open, onOpenChange, onUpdated }: P
             }}
           >
             <Upload className='mx-auto h-8 w-8 text-muted-foreground mb-2' />
-            <p className='text-sm text-muted-foreground'>Drag & drop images or click to upload</p>
+            <p className='text-sm text-muted-foreground'>{t('dragDrop')}</p>
           </div>
           <input
             ref={fileRef}
@@ -78,7 +81,7 @@ export function ChapterUploadSheet({ chapter, open, onOpenChange, onUpdated }: P
             className='hidden'
             onChange={(e) => e.target.files?.length && uploadMutation.mutate(Array.from(e.target.files))}
           />
-          {uploadMutation.isPending && <p className='text-sm'>Uploading...</p>}
+          {uploadMutation.isPending && <p className='text-sm'>{t('uploading')}</p>}
           <PageReorderList
             pages={displayPages}
             onReorder={(ids) => reorderMutation.mutate(ids)}
@@ -86,7 +89,9 @@ export function ChapterUploadSheet({ chapter, open, onOpenChange, onUpdated }: P
           />
           <ChapterPreviewPanel chapterId={chapter.id} />
         </div>
-        <Button className='mt-4' variant='outline' onClick={() => onOpenChange(false)}>Close</Button>
+        <Button className='mt-4' variant='outline' onClick={() => onOpenChange(false)}>
+          {t('close')}
+        </Button>
       </SheetContent>
     </Sheet>
   )

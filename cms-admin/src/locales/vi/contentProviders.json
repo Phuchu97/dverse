@@ -1,0 +1,34 @@
+{
+  "title": "Nhà cung cấp nội dung",
+  "description": "Quản lý nhà xuất bản và đối tác.",
+  "addCp": "Thêm CP",
+  "exportStarted": "Đang xuất file",
+  "columns": {
+    "name": "Tên",
+    "contact": "Liên hệ",
+    "status": "Trạng thái",
+    "created": "Ngày tạo"
+  },
+  "dialog": {
+    "createTitle": "Tạo nhà cung cấp nội dung",
+    "editTitle": "Sửa nhà cung cấp nội dung",
+    "contactEmail": "Email liên hệ",
+    "contactPhone": "Số điện thoại",
+    "logoUrl": "URL logo",
+    "revenueShare": "Tỷ lệ chia doanh thu (%)",
+    "specialtyTags": "Thẻ chuyên môn (phân cách bằng dấu phẩy)",
+    "created": "Đã tạo CP",
+    "updated": "Đã cập nhật CP"
+  },
+  "paginationLabel": "nhà cung cấp",
+  "detail": {
+    "back": "Quay lại",
+    "contractExpiring": "Hợp đồng sắp hết hạn",
+    "series": "Series",
+    "chapters": "Chapters",
+    "published": "Đã xuất bản",
+    "storage": "Dung lượng",
+    "contact": "Liên hệ",
+    "revenueShare": "Tỷ lệ chia doanh thu: {{percent}}%"
+  }
+}

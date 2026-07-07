@@ -3,28 +3,31 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
+import { MessageSquare } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
 import {
-  ChapterControl,
   saveLocalProgress,
   useChapterKeyboardNav,
-  useReaderControlBar,
-} from '@/components/reader/chapter-control'
+  useReaderPrefs,
+  readerSurfaceStyle,
+} from '@/lib/reader'
+import { btnPrimarySm } from '@/lib/button-styles'
 import { ChapterPages, NovelReader } from '@/components/reader/chapter-pages'
 import { ChapterBottomBar } from '@/components/reader/chapter-bottom-bar'
 import { ReaderProgressBar } from '@/components/reader/reader-progress-bar'
+import { ReaderSettingsPanel } from '@/components/reader/reader-settings-panel'
 import { EndChapterCta } from '@/components/reader/end-chapter-cta'
-import { useAuthStore } from '@/stores/auth-store'
-import { useIsAuthenticated } from '@/stores/auth-store'
-import { CommentSection } from '@/components/social/comments'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ErrorState } from '@/components/ui/error-state'
+import { CommentPanel } from '@/components/social/comments'
+import { useAuthStore, useIsAuthenticated } from '@/stores/auth-store'
 
 export function ChapterReaderView({ chapterId }: { chapterId: string }) {
   const user = useAuthStore((s) => s.user)
   const isAuth = useIsAuthenticated()
-  const controlVisible = useReaderControlBar()
-  const [maxWidth, setMaxWidth] = useState(800)
-  const [fontSize, setFontSize] = useState(18)
+  const { prefs, update } = useReaderPrefs()
   const [showSettings, setShowSettings] = useState(false)
+  const [commentsOpen, setCommentsOpen] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
 
   const metaQuery = useQuery({
@@ -78,17 +81,24 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
 
   if (metaQuery.isLoading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 py-8">
+        <Skeleton className="mx-auto h-6 w-64 max-w-full" />
+        <Skeleton className="mt-6 h-[60vh] w-full" />
+        <Skeleton className="h-[40vh] w-full" />
       </div>
     )
   }
 
   if (metaQuery.isError || !metaQuery.data) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-4">
-        <p className="text-muted">Không tìm thấy chương này.</p>
-        <Link href="/" className="text-accent hover:underline">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-4">
+        <ErrorState
+          title="Không tìm thấy chương này"
+          description="Chương có thể đã bị gỡ hoặc đường dẫn không đúng."
+          onRetry={() => metaQuery.refetch()}
+          retrying={metaQuery.isRefetching}
+        />
+        <Link href="/" className="text-sm text-accent hover:underline">
           Về trang chủ
         </Link>
       </div>
@@ -98,52 +108,15 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
   const chapter = metaQuery.data
   const isPreview = metaQuery.data.unlockType !== 'free'
   const format = chapter.format
+  const isNovel = format === 'light_novel' || format === 'text'
   const totalPages = readQuery.data?.pages?.length ?? 0
   const nextChapter = chapters[idx + 1]
+  const surfaceStyle = readerSurfaceStyle(prefs.theme)
 
   return (
-    <div className="min-h-dvh bg-background pt-12">
-      <ChapterControl
-        chapter={chapter}
-        prevId={prevId}
-        nextId={nextId}
-        visible={controlVisible}
-        onToggleSettings={() => setShowSettings((s) => !s)}
-      />
-
+    <div className="min-h-dvh bg-background" style={surfaceStyle}>
       {totalPages > 0 && (
         <ReaderProgressBar currentPage={currentPage} totalPages={totalPages} />
-      )}
-
-      {showSettings && (
-        <div className="fixed inset-x-0 top-12 z-30 border-b border-border bg-card/95 p-4 backdrop-blur-md">
-          <div className="mx-auto flex max-w-md flex-col gap-3">
-            {format !== 'light_novel' && format !== 'text' && (
-              <label className="flex items-center justify-between text-sm">
-                Chiều rộng ảnh
-                <input
-                  type="range"
-                  min={400}
-                  max={1200}
-                  value={maxWidth}
-                  onChange={(e) => setMaxWidth(Number(e.target.value))}
-                />
-              </label>
-            )}
-            {(format === 'light_novel' || format === 'text') && (
-              <label className="flex items-center justify-between text-sm">
-                Cỡ chữ
-                <input
-                  type="range"
-                  min={14}
-                  max={28}
-                  value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value))}
-                />
-              </label>
-            )}
-          </div>
-        </div>
       )}
 
       {isPreview && (
@@ -157,30 +130,44 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
       )}
 
       {readQuery.isLoading && (
-        <div className="flex flex-col gap-2 p-4">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 p-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="mx-auto h-[60vh] w-full max-w-2xl animate-pulse bg-card" />
+            <Skeleton key={i} className="h-[60vh] w-full" />
           ))}
+        </div>
+      )}
+
+      {readQuery.isError && (
+        <div className="mx-auto max-w-md px-4 py-16">
+          <ErrorState
+            title="Không tải được nội dung chương"
+            onRetry={() => readQuery.refetch()}
+            retrying={readQuery.isRefetching}
+          />
         </div>
       )}
 
       {readQuery.data?.pages && readQuery.data.pages.length > 0 && (
         <ChapterPages
           pages={readQuery.data.pages}
-          maxWidth={maxWidth}
+          maxWidth={prefs.maxWidth}
           onPageVisible={handleProgress}
         />
       )}
 
       {readQuery.data?.textContent && (
-        <NovelReader content={readQuery.data.textContent} fontSize={fontSize} />
+        <NovelReader
+          content={readQuery.data.textContent}
+          fontSize={prefs.fontSize}
+          lineHeight={prefs.lineHeight}
+        />
       )}
 
       {readQuery.data?.file && (
         <div className="flex justify-center p-8">
           <a
             href={readQuery.data.file.fileUrl}
-            className="rounded-full bg-accent px-6 py-2 text-sm font-medium text-background"
+            className={btnPrimarySm}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -204,9 +191,28 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
         prevId={prevId}
         nextId={nextId}
         onToggleSettings={() => setShowSettings((s) => !s)}
+        extraActions={[
+          {
+            icon: MessageSquare,
+            label: 'Bình luận',
+            onClick: () => setCommentsOpen(true),
+          },
+        ]}
       />
 
-      <CommentSection chapterId={chapterId} />
+      <ReaderSettingsPanel
+        open={showSettings}
+        onClose={() => setShowSettings(false)}
+        prefs={prefs}
+        onChange={update}
+        mode={isNovel ? 'novel' : 'comic'}
+      />
+
+      <CommentPanel
+        chapterId={chapterId}
+        open={commentsOpen}
+        onClose={() => setCommentsOpen(false)}
+      />
     </div>
   )
 }
