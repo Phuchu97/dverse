@@ -81,11 +81,12 @@ export function ContentProviderCombobox({
         <Button
           type='button'
           variant='outline'
+          size='lg'
           role='combobox'
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            'h-10 w-full justify-between rounded-md font-normal',
+            'w-full justify-between rounded-md px-3 font-normal',
             !value && 'text-muted-foreground'
           )}
         >

@@ -100,7 +100,11 @@ type seriesRequest struct {
 	TitleEN            string   `json:"titleEn"`
 	Slug               string   `json:"slug"`
 	Author             string   `json:"author"`
+	AuthorID           *string  `json:"authorId"`
 	Artist             string   `json:"artist"`
+	Publisher          string   `json:"publisher"`
+	PublisherID        *string  `json:"publisherId"`
+	OriginCountryID    *string  `json:"originCountryId"`
 	SynopsisVN         string   `json:"synopsisVn"`
 	SynopsisEN         string   `json:"synopsisEn"`
 	ThumbnailURL       string   `json:"thumbnailUrl"`
@@ -113,6 +117,7 @@ type seriesRequest struct {
 	GenreIDs           []string `json:"genreIds"`
 	TropeIDs           []string `json:"tropeIds"`
 	MoodIDs            []string `json:"moodIds"`
+	TranslatorIDs      []string `json:"translatorIds"`
 	SeoSlug            string   `json:"seoSlug"`
 	SeoMetaDescription string   `json:"seoMetaDescription"`
 }
@@ -164,7 +169,11 @@ func (h *SeriesHandler) Create(c *gin.Context) {
 		TitleEN:            req.TitleEN,
 		Slug:               slug,
 		Author:             req.Author,
+		AuthorID:           req.AuthorID,
 		Artist:             req.Artist,
+		Publisher:          req.Publisher,
+		PublisherID:        req.PublisherID,
+		OriginCountryID:    req.OriginCountryID,
 		SynopsisVN:         req.SynopsisVN,
 		SynopsisEN:         req.SynopsisEN,
 		ThumbnailURL:       req.ThumbnailURL,
@@ -177,10 +186,12 @@ func (h *SeriesHandler) Create(c *gin.Context) {
 		GenreIDs:           req.GenreIDs,
 		TropeIDs:           req.TropeIDs,
 		MoodIDs:            req.MoodIDs,
+		TranslatorIDs:      req.TranslatorIDs,
 		SeoSlug:            req.SeoSlug,
 		SeoMetaDescription: req.SeoMetaDescription,
 		CommentEnabled:     true,
 	}
+	_ = h.repo.ResolveSeriesMetadataNames(c.Request.Context(), s)
 	if err := h.repo.CreateSeries(c.Request.Context(), s); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
@@ -230,6 +241,18 @@ func (h *SeriesHandler) Update(c *gin.Context) {
 	if req.Author != "" {
 		s.Author = req.Author
 	}
+	if req.AuthorID != nil {
+		s.AuthorID = req.AuthorID
+	}
+	if req.Publisher != "" {
+		s.Publisher = req.Publisher
+	}
+	if req.PublisherID != nil {
+		s.PublisherID = req.PublisherID
+	}
+	if req.OriginCountryID != nil {
+		s.OriginCountryID = req.OriginCountryID
+	}
 	if req.SynopsisVN != "" {
 		s.SynopsisVN = req.SynopsisVN
 	}
@@ -248,6 +271,10 @@ func (h *SeriesHandler) Update(c *gin.Context) {
 	if req.MoodIDs != nil {
 		s.MoodIDs = req.MoodIDs
 	}
+	if req.TranslatorIDs != nil {
+		s.TranslatorIDs = req.TranslatorIDs
+	}
+	_ = h.repo.ResolveSeriesMetadataNames(c.Request.Context(), s)
 	if err := h.repo.UpdateSeries(c.Request.Context(), s); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return

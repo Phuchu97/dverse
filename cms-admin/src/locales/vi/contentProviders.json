@@ -2,6 +2,7 @@
   "title": "Nhà cung cấp nội dung",
   "description": "Quản lý nhà xuất bản và đối tác.",
   "addCp": "Thêm CP",
+  "viewDetail": "Xem chi tiết",
   "exportStarted": "Đang xuất file",
   "columns": {
     "name": "Tên",
@@ -10,25 +11,83 @@
     "created": "Ngày tạo"
   },
   "dialog": {
+    "eyebrow": "Đối tác nội dung",
     "createTitle": "Tạo nhà cung cấp nội dung",
     "editTitle": "Sửa nhà cung cấp nội dung",
+    "description": "Thiết lập thông tin liên hệ, thanh toán và hợp đồng cho đối tác.",
     "contactEmail": "Email liên hệ",
     "contactPhone": "Số điện thoại",
-    "logoUrl": "URL logo",
+    "logo": "Logo",
+    "logoHint": "PNG, JPG hoặc WebP. Khuyến nghị ảnh vuông, tối thiểu 256×256px.",
     "revenueShare": "Tỷ lệ chia doanh thu (%)",
-    "specialtyTags": "Thẻ chuyên môn (phân cách bằng dấu phẩy)",
     "created": "Đã tạo CP",
-    "updated": "Đã cập nhật CP"
+    "updated": "Đã cập nhật CP",
+    "sections": {
+      "profile": "Thông tin chung",
+      "bank": "Thông tin ngân hàng",
+      "contract": "Hợp đồng"
+    },
+    "bankHint": "Dùng để chuyển khoản doanh thu chia sẻ. Tên chủ tài khoản phải khớp với hợp đồng.",
+    "bankName": "Tên ngân hàng",
+    "bankNamePlaceholder": "VD: Vietcombank, Techcombank",
+    "bankBranch": "Chi nhánh",
+    "bankBranchPlaceholder": "Tùy chọn",
+    "accountNumber": "Số tài khoản",
+    "accountHolder": "Chủ tài khoản",
+    "accountHolderPlaceholder": "Viết hoa, không dấu",
+    "contractHint": "Tải lên bản scan hoặc file hợp đồng đã ký. Không bắt buộc khi tạo mới.",
+    "contractFile": "File hợp đồng",
+    "contractFileHint": "PDF, DOC hoặc DOCX — tối đa theo giới hạn upload hệ thống.",
+    "contractExpireAt": "Ngày hết hạn hợp đồng",
+    "contractExpirePlaceholder": "Chọn ngày",
+    "validation": {
+      "nameRequired": "Vui lòng nhập tên nhà cung cấp",
+      "emailInvalid": "Email không hợp lệ"
+    }
+  },
+  "documentUpload": {
+    "upload": "Tải file lên",
+    "replace": "Thay file",
+    "remove": "Gỡ file",
+    "uploading": "Đang tải lên…",
+    "uploadFailed": "Không thể tải file lên",
+    "uploadedFile": "File đã tải",
+    "ready": "Sẵn sàng lưu",
+    "empty": "Chưa có file hợp đồng"
+  },
+  "contractPreview": {
+    "title": "Xem hợp đồng",
+    "noContract": "Chưa có file hợp đồng.",
+    "docHint": "File Word không xem trực tiếp được trên trình duyệt. Tải xuống để mở.",
+    "download": "Tải xuống",
+    "close": "Đóng"
   },
   "paginationLabel": "nhà cung cấp",
   "detail": {
-    "back": "Quay lại",
+    "back": "Quay lại danh sách",
+    "edit": "Chỉnh sửa",
+    "viewContract": "Xem hợp đồng",
     "contractExpiring": "Hợp đồng sắp hết hạn",
+    "contractExpired": "Hợp đồng đã hết hạn",
+    "noContract": "Chưa có hợp đồng",
+    "contractUntil": "Hết hạn {{date}}",
     "series": "Series",
-    "chapters": "Chapters",
+    "chapters": "Chương",
     "published": "Đã xuất bản",
+    "pending": "Chờ duyệt",
     "storage": "Dung lượng",
+    "overview": "Tổng quan",
     "contact": "Liên hệ",
-    "revenueShare": "Tỷ lệ chia doanh thu: {{percent}}%"
+    "bank": "Thông tin ngân hàng",
+    "contract": "Hợp đồng",
+    "revenueShare": "Tỷ lệ chia doanh thu",
+    "email": "Email",
+    "phone": "Điện thoại",
+    "bankName": "Ngân hàng",
+    "bankBranch": "Chi nhánh",
+    "accountNumber": "Số tài khoản",
+    "accountHolder": "Chủ tài khoản",
+    "memberSince": "Tham gia từ {{date}}",
+    "noBankInfo": "Chưa có thông tin ngân hàng"
   }
 }

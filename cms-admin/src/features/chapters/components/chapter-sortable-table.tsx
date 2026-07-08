@@ -22,6 +22,7 @@ import {
   UploadIcon,
 } from '@radix-ui/react-icons'
 import { Link } from '@tanstack/react-router'
+import { Eye } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -158,22 +159,28 @@ function SortableChapterRow({
       </TableCell>
       <TableCell className='py-3 text-end'>
         <div className='flex flex-wrap justify-end gap-1 opacity-90 transition-opacity group-hover:opacity-100'>
-          <Button variant='outline' size='sm' className='rounded-full' asChild>
-            <Link to='/chapters/$chapterId' params={{ chapterId: chapter.id }}>
-              {t('open')}
+          <Button variant='ghost' size='icon' className='h-8 w-8' asChild>
+            <Link
+              to='/chapters/$chapterId'
+              params={{ chapterId: chapter.id }}
+              title={t('open')}
+            >
+              <Eye className='h-4 w-4' />
+              <span className='sr-only'>{t('open')}</span>
             </Link>
           </Button>
           {!isTextContentFormat(chapter.format) &&
             canUpload &&
             canEditChapterContent(chapter.status) && (
-            <Button variant='ghost' size='sm' className='rounded-full' asChild>
+            <Button variant='ghost' size='icon' className='h-8 w-8' asChild>
               <Link
                 to='/series/$seriesId/chapters/new'
                 params={{ seriesId }}
                 search={{ chapterId: chapter.id }}
+                title={t('upload')}
               >
-                <UploadIcon className='me-1.5 h-3.5 w-3.5' />
-                {t('upload')}
+                <UploadIcon className='h-4 w-4' />
+                <span className='sr-only'>{t('upload')}</span>
               </Link>
             </Button>
           )}
@@ -356,9 +363,6 @@ export function ChapterSortableTable({
       <div className='flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-4 py-3'>
         <div className='space-y-1'>
           <p className='text-sm font-medium'>{isOneshot ? t('content') : t('chapterList')}</p>
-          {canReorder && (
-            <p className='text-xs text-muted-foreground'>{t('reorderHint')}</p>
-          )}
           {showSelect && selectedIds.size > 0 && (
             <p className='font-mono text-xs tabular-nums text-muted-foreground'>
               {t('selectedCount', { count: selectedPublishable.length })}

@@ -38,6 +38,8 @@
   },
   "contentFormat": {
     "manga": { "label": "Truyện tranh", "description": "Upload ảnh trang — đọc dọc hoặc ngang." },
-    "light_novel": { "label": "Truyện chữ", "description": "Viết hoặc dán nội dung text cho mỗi chapter." }
+    "webtoon": { "label": "Webtoon", "description": "Truyện tranh dọc, tối ưu cho cuộn màn hình." },
+    "light_novel": { "label": "Light novel", "description": "Viết hoặc dán nội dung text cho mỗi chapter." },
+    "novel": { "label": "Tiểu thuyết", "description": "Truyện chữ dài, định dạng văn bản thuần." }
   }
 }

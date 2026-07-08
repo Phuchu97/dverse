@@ -1,12 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { Eye, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { BezelCard } from '@/components/cms/bezel-card'
+import {
+  CmsDataTable,
+  CmsDataTableFilterField,
+  CmsDataTableFilterPanel,
+} from '@/components/cms/cms-data-table'
 import { CmsEmptyState } from '@/components/cms/cms-empty-state'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
-import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
 import { StatusPill } from '@/components/cms/status-pill'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -16,8 +20,6 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Select,
   SelectContent,
@@ -199,151 +201,152 @@ export function GlobalChapters() {
           ))}
         </div>
 
-        <BezelCard padding='sm' innerClassName='grid gap-4 md:grid-cols-2 lg:grid-cols-4'>
-          <div className='grid gap-1.5 lg:col-span-2'>
-            <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
-              {tc('search')}
-            </Label>
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('searchPlaceholder')}
-              className='h-10'
+        <CmsDataTable
+          filterPanel={
+            <CmsDataTableFilterPanel className='md:grid-cols-2 lg:grid-cols-4'>
+              <CmsDataTableFilterField label={tc('search')} className='lg:col-span-2'>
+                <Input
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    setPage(1)
+                  }}
+                  placeholder={t('searchPlaceholder')}
+                  className='h-10'
+                />
+              </CmsDataTableFilterField>
+              <CmsDataTableFilterField label={t('format')}>
+                <Select
+                  value={formatFilter || 'all'}
+                  onValueChange={(v) => {
+                    setFormatFilter(v === 'all' ? '' : v)
+                    setPage(1)
+                  }}
+                >
+                  <SelectTrigger className='h-10 w-full'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='all'>{t('allFormats')}</SelectItem>
+                    {CONTENT_FORMATS.map((fmt) => (
+                      <SelectItem key={fmt.value} value={fmt.value}>
+                        {getContentFormatLabel(fmt.value)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </CmsDataTableFilterField>
+              <CmsDataTableFilterField label={t('provider')}>
+                <Select
+                  value={cpFilter || 'all'}
+                  onValueChange={(v) => {
+                    setCpFilter(v === 'all' ? '' : v)
+                    setPage(1)
+                  }}
+                >
+                  <SelectTrigger className='h-10 w-full'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='all'>{t('allProviders')}</SelectItem>
+                    {cps.map((cp) => (
+                      <SelectItem key={cp.id} value={cp.id}>
+                        {cp.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </CmsDataTableFilterField>
+            </CmsDataTableFilterPanel>
+          }
+          isLoading={isLoading}
+          isEmpty={!isLoading && items.length === 0}
+          empty={
+            <CmsEmptyState
+              illustration='emptyChapters'
+              title={t('emptyTitle')}
+              description={t('emptyDescription')}
             />
-          </div>
-          <div className='grid gap-1.5'>
-            <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
-              {t('format')}
-            </Label>
-            <Select
-              value={formatFilter || 'all'}
-              onValueChange={(v) => setFormatFilter(v === 'all' ? '' : v)}
-            >
-              <SelectTrigger className='h-10 w-full'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>{t('allFormats')}</SelectItem>
-                {CONTENT_FORMATS.map((fmt) => (
-                  <SelectItem key={fmt.value} value={fmt.value}>
-                    {getContentFormatLabel(fmt.value)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className='grid gap-1.5'>
-            <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
-              {t('provider')}
-            </Label>
-            <Select
-              value={cpFilter || 'all'}
-              onValueChange={(v) => setCpFilter(v === 'all' ? '' : v)}
-            >
-              <SelectTrigger className='h-10 w-full'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>{t('allProviders')}</SelectItem>
-                {cps.map((cp) => (
-                  <SelectItem key={cp.id} value={cp.id}>
-                    {cp.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </BezelCard>
-
-        {isLoading ? (
-          <Skeleton className='h-[400px] w-full rounded-[1.75rem]' />
-        ) : items.length === 0 ? (
-          <CmsEmptyState
-            illustration='emptyChapters'
-            title={t('emptyTitle')}
-            description={t('emptyDescription')}
-          />
-        ) : (
-          <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
-            <Table data-stagger-rows>
-              <TableHeader>
-                <TableRow className='hover:bg-transparent'>
-                  <TableHead className='w-14'>{t('columns.number')}</TableHead>
-                  <TableHead>{t('columns.title')}</TableHead>
-                  <TableHead>{t('columns.format')}</TableHead>
-                  <TableHead>{t('columns.status')}</TableHead>
-                  <TableHead className='text-end'>{tc('actions')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((ch) => (
-                  <TableRow key={ch.id} className='group'>
-                    <TableCell className='font-mono tabular-nums text-muted-foreground'>
-                      {ch.chapterNumber}
-                    </TableCell>
-                    <TableCell>
-                      <Link
-                        to='/chapters/$chapterId'
-                        params={{ chapterId: ch.id }}
-                        className='font-medium hover:underline'
-                      >
-                        {ch.titleVn || `Chapter ${ch.chapterNumber}`}
-                      </Link>
-                    </TableCell>
-                    <TableCell className='text-sm text-muted-foreground'>
-                      {getContentFormatLabel(ch.format)}
-                    </TableCell>
-                    <TableCell>
-                      <StatusPill status={ch.status} />
-                    </TableCell>
-                    <TableCell className='text-end'>
-                      <div className='flex flex-wrap items-center justify-end gap-1'>
-                        <Button
-                          variant='outline'
-                          size='sm'
-                          className='rounded-full'
-                          asChild
+          }
+          pagination={{
+            page,
+            pageSize: 25,
+            total,
+            label: tChapters('paginationLabel'),
+            onPageChange: setPage,
+          }}
+          staggerRows
+        >
+          <Table>
+            <TableHeader>
+              <TableRow className='hover:bg-transparent'>
+                <TableHead className='w-14'>{t('columns.number')}</TableHead>
+                <TableHead>{t('columns.title')}</TableHead>
+                <TableHead>{t('columns.format')}</TableHead>
+                <TableHead>{t('columns.status')}</TableHead>
+                <TableHead className='text-end'>{tc('actions')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((ch) => (
+                <TableRow key={ch.id} className='group'>
+                  <TableCell className='font-mono tabular-nums text-muted-foreground'>
+                    {ch.chapterNumber}
+                  </TableCell>
+                  <TableCell>
+                    <Link
+                      to='/chapters/$chapterId'
+                      params={{ chapterId: ch.id }}
+                      className='font-medium hover:underline'
+                    >
+                      {ch.titleVn || `Chapter ${ch.chapterNumber}`}
+                    </Link>
+                  </TableCell>
+                  <TableCell className='text-sm text-muted-foreground'>
+                    {getContentFormatLabel(ch.format)}
+                  </TableCell>
+                  <TableCell>
+                    <StatusPill status={ch.status} />
+                  </TableCell>
+                  <TableCell className='text-end'>
+                    <div className='flex flex-wrap items-center justify-end gap-1'>
+                      <Button variant='ghost' size='icon' className='h-8 w-8' asChild>
+                        <Link
+                          to='/chapters/$chapterId'
+                          params={{ chapterId: ch.id }}
+                          title={t('actions.view')}
                         >
-                          <Link to='/chapters/$chapterId' params={{ chapterId: ch.id }}>
-                            Open
-                          </Link>
+                          <Eye className='h-4 w-4' />
+                          <span className='sr-only'>{t('actions.view')}</span>
+                        </Link>
+                      </Button>
+                      {ch.status === 'draft' && canUpload && (
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='h-8 w-8'
+                          title={t('actions.upload')}
+                          onClick={() => openUpload(ch)}
+                        >
+                          <Upload className='h-4 w-4' />
+                          <span className='sr-only'>{t('actions.upload')}</span>
                         </Button>
-                        {ch.status === 'draft' && canUpload && (
-                          <Button
-                            variant='ghost'
-                            size='sm'
-                            className='rounded-full'
-                            onClick={() => openUpload(ch)}
-                          >
-                            Upload
-                          </Button>
-                        )}
-                        <ChapterWorkflowActions
-                          chapter={ch}
-                          compact
-                          loading={
-                            workflowMutation.isPending && actionChapterId === ch.id
-                          }
-                          onAction={handleRowAction}
-                          onSchedule={setScheduleChapter}
-                          onReject={setRejectChapter}
-                        />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </BezelCard>
-        )}
-
-        <CmsTablePagination
-          page={page}
-          pageSize={25}
-          total={total}
-          label={tChapters('paginationLabel')}
-          onPageChange={setPage}
-        />
+                      )}
+                      <ChapterWorkflowActions
+                        chapter={ch}
+                        compact
+                        loading={workflowMutation.isPending && actionChapterId === ch.id}
+                        onAction={handleRowAction}
+                        onSchedule={setScheduleChapter}
+                        onReject={setRejectChapter}
+                      />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CmsDataTable>
       </Main>
 
       <ChapterUploadSheet

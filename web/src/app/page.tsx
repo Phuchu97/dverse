@@ -32,7 +32,16 @@ export default function HomePage() {
   })
 
   const { data, isLoading, isError, refetch, isRefetching } = homeQuery
-  const featuredItems = data?.blocks.find((b) => b.id === 'featured')?.items ?? []
+
+  const bannersQuery = useQuery({
+    queryKey: ['banners', 'home_hero'],
+    queryFn: () => appApi.listBanners({ position: 'home_hero', platform: 'web' }),
+  })
+
+  const bannerItems = bannersQuery.data ?? []
+  const heroItems = bannerItems.length > 0 ? bannerItems : []
+  const showHero = !bannersQuery.isLoading && heroItems.length > 0
+  const showHeroSkeleton = bannersQuery.isLoading
   const recentItems = data?.blocks.find((b) => b.id === 'recent')?.items ?? []
   const hasContent = (data?.blocks ?? []).some((b) => b.items.length > 0)
   const showLibraryCta = !isAuth
@@ -45,17 +54,17 @@ export default function HomePage() {
 
   return (
     <PageTransition className={cn(CONTENT_SHELL, 'space-y-10 py-8')}>
-      {isLoading && (
+      {showHeroSkeleton && (
         <Skeleton className="aspect-[21/9] min-h-[200px] w-full rounded-2xl" />
       )}
 
-      {!isLoading && featuredItems.length > 0 && (
-        <RevealSection className="w-full" aria-label="Nổi bật">
-          <HeroBanner items={featuredItems} />
+      {showHero && (
+        <RevealSection className="w-full" aria-label="Banner">
+          <HeroBanner items={heroItems} />
         </RevealSection>
       )}
 
-      {isLoading && (
+      {isLoading && !showHeroSkeleton && !showHero && (
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0 space-y-10">
             <SeriesGridSkeleton count={6} />

@@ -170,6 +170,8 @@ func (r *Repository) loadSeriesTaxonomy(ctx context.Context, s *models.Series) {
 	r.db.WithContext(ctx).Table("series_genres").Where("series_id = ?", s.ID).Pluck("genre_id", &s.GenreIDs)
 	r.db.WithContext(ctx).Table("series_tropes").Where("series_id = ?", s.ID).Pluck("trope_id", &s.TropeIDs)
 	r.db.WithContext(ctx).Table("series_moods").Where("series_id = ?", s.ID).Pluck("mood_id", &s.MoodIDs)
+	s.TranslatorIDs = r.loadSeriesTranslatorIDs(ctx, s.ID)
+	_ = r.resolveAuthorPublisherNames(ctx, s)
 }
 
 func (r *Repository) CreateSeries(ctx context.Context, s *models.Series) error {
@@ -214,6 +216,17 @@ func (r *Repository) syncSeriesTaxonomy(tx *gorm.DB, s *models.Series) error {
 	}
 	for _, mid := range s.MoodIDs {
 		if err := tx.Exec("INSERT INTO series_moods (series_id, mood_id) VALUES (?, ?) ON CONFLICT DO NOTHING", s.ID, mid).Error; err != nil {
+			return err
+		}
+	}
+	if err := tx.Exec("DELETE FROM series_translators WHERE series_id = ?", s.ID).Error; err != nil {
+		return err
+	}
+	for _, trid := range s.TranslatorIDs {
+		if trid == "" {
+			continue
+		}
+		if err := tx.Exec("INSERT INTO series_translators (series_id, translator_id) VALUES (?, ?) ON CONFLICT DO NOTHING", s.ID, trid).Error; err != nil {
 			return err
 		}
 	}
@@ -407,25 +420,44 @@ func (r *Repository) ListPermissions(ctx context.Context) ([]models.Permission, 
 }
 
 func (r *Repository) ListGenres(ctx context.Context) ([]models.Genre, error) {
+	return r.ListGenresVisible(ctx, false)
+}
+
+func (r *Repository) ListGenresVisible(ctx context.Context, visibleOnly bool) ([]models.Genre, error) {
 	var items []models.Genre
-	err := r.db.WithContext(ctx).Order("name asc").Find(&items).Error
+	q := r.db.WithContext(ctx).Order("name asc")
+	if visibleOnly {
+		q = q.Where("is_visible = true")
+	}
+	err := q.Find(&items).Error
 	return items, err
 }
 
-func (r *Repository) CreateGenre(ctx context.Context, name string) (*models.Genre, error) {
-	g := models.Genre{ID: uuid.New().String(), Name: name}
-	return &g, r.db.WithContext(ctx).Create(&g).Error
+func (r *Repository) ListTropes(ctx context.Context) ([]models.Trope, error) {
+	return r.ListTropesVisible(ctx, false)
 }
 
-func (r *Repository) ListTropes(ctx context.Context) ([]models.Trope, error) {
+func (r *Repository) ListTropesVisible(ctx context.Context, visibleOnly bool) ([]models.Trope, error) {
 	var items []models.Trope
-	err := r.db.WithContext(ctx).Order("name asc").Find(&items).Error
+	q := r.db.WithContext(ctx).Order("name asc")
+	if visibleOnly {
+		q = q.Where("is_visible = true")
+	}
+	err := q.Find(&items).Error
 	return items, err
 }
 
 func (r *Repository) ListMoods(ctx context.Context) ([]models.Mood, error) {
+	return r.ListMoodsVisible(ctx, false)
+}
+
+func (r *Repository) ListMoodsVisible(ctx context.Context, visibleOnly bool) ([]models.Mood, error) {
 	var items []models.Mood
-	err := r.db.WithContext(ctx).Order("name asc").Find(&items).Error
+	q := r.db.WithContext(ctx).Order("name asc")
+	if visibleOnly {
+		q = q.Where("is_visible = true")
+	}
+	err := q.Find(&items).Error
 	return items, err
 }
 

@@ -3,13 +3,13 @@ package cms
 import (
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/dverse/backend/internal/auth"
 	"github.com/dverse/backend/internal/middleware"
 	"github.com/dverse/backend/internal/models"
 	"github.com/dverse/backend/internal/repository"
 	"github.com/gin-gonic/gin"
-	"github.com/lib/pq"
 )
 
 type ContentProviderHandler struct {
@@ -78,14 +78,26 @@ func (h *ContentProviderHandler) Get(c *gin.Context) {
 }
 
 type cpRequest struct {
-	Name                string   `json:"name" binding:"required"`
-	LogoURL             string   `json:"logoUrl"`
-	ContactEmail        string   `json:"contactEmail"`
-	ContactPhone        string   `json:"contactPhone"`
-	RevenueSharePercent *float64 `json:"revenueSharePercent"`
-	ContractFileURL     string   `json:"contractFileUrl"`
-	Status              string   `json:"status"`
-	SpecialtyTags       []string `json:"specialtyTags"`
+	Name                string                 `json:"name" binding:"required"`
+	LogoURL             string                 `json:"logoUrl"`
+	ContactEmail        string                 `json:"contactEmail"`
+	ContactPhone        string                 `json:"contactPhone"`
+	RevenueSharePercent *float64               `json:"revenueSharePercent"`
+	BankAccountInfo     *models.BankAccountInfo `json:"bankAccountInfo"`
+	ContractFileURL     string                 `json:"contractFileUrl"`
+	ContractExpireAt    *string                `json:"contractExpireAt"`
+	Status              string                 `json:"status"`
+}
+
+func parseContractExpireAt(raw *string) (*time.Time, error) {
+	if raw == nil || *raw == "" {
+		return nil, nil
+	}
+	t, err := time.Parse("2006-01-02", *raw)
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
 }
 
 func (h *ContentProviderHandler) Create(c *gin.Context) {
@@ -98,15 +110,21 @@ func (h *ContentProviderHandler) Create(c *gin.Context) {
 	if status == "" {
 		status = "active"
 	}
+	expireAt, err := parseContractExpireAt(req.ContractExpireAt)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "invalid contractExpireAt"})
+		return
+	}
 	cp := &models.ContentProvider{
 		Name:                req.Name,
 		LogoURL:             req.LogoURL,
 		ContactEmail:        req.ContactEmail,
 		ContactPhone:        req.ContactPhone,
 		RevenueSharePercent: req.RevenueSharePercent,
+		BankAccountInfo:     req.BankAccountInfo,
 		ContractFileURL:     req.ContractFileURL,
+		ContractExpireAt:    expireAt,
 		Status:              status,
-		SpecialtyTags:       pq.StringArray(req.SpecialtyTags),
 	}
 	if err := h.repo.CreateContentProvider(c.Request.Context(), cp); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
@@ -129,19 +147,22 @@ func (h *ContentProviderHandler) Update(c *gin.Context) {
 	if req.Name != "" {
 		cp.Name = req.Name
 	}
-	if req.LogoURL != "" {
-		cp.LogoURL = req.LogoURL
-	}
+	cp.LogoURL = req.LogoURL
 	cp.ContactEmail = req.ContactEmail
 	cp.ContactPhone = req.ContactPhone
 	if req.RevenueSharePercent != nil {
 		cp.RevenueSharePercent = req.RevenueSharePercent
 	}
+	cp.BankAccountInfo = req.BankAccountInfo
+	cp.ContractFileURL = req.ContractFileURL
+	expireAt, err := parseContractExpireAt(req.ContractExpireAt)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "invalid contractExpireAt"})
+		return
+	}
+	cp.ContractExpireAt = expireAt
 	if req.Status != "" {
 		cp.Status = req.Status
-	}
-	if req.SpecialtyTags != nil {
-		cp.SpecialtyTags = pq.StringArray(req.SpecialtyTags)
 	}
 	if err := h.repo.UpdateContentProvider(c.Request.Context(), cp); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})

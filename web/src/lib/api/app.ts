@@ -7,6 +7,10 @@ import type {
   ChapterReadResponse,
   Comment,
   HomeResponse,
+  HeroBannerItem,
+  InfoPageResponse,
+  FaqItem,
+  ContactInfoResponse,
   PaginatedResponse,
   RankingPeriod,
   RankingType,
@@ -42,6 +46,27 @@ export const appApi = {
   me: () => apiClient.get<AppUser>('/app/auth/me').then((r) => r.data),
 
   home: () => apiClient.get<HomeResponse>('/app/home').then((r) => r.data),
+
+  listBanners: (params?: { position?: string; platform?: string }) =>
+    apiClient
+      .get<{ items: HeroBannerItem[] }>('/app/banners', { params })
+      .then((r) => r.data.items),
+
+  getInfoPage: (slug: string) =>
+    apiClient.get<InfoPageResponse>(`/app/pages/${slug}`).then((r) => r.data),
+
+  listFaq: () =>
+    apiClient.get<{ items: FaqItem[] }>('/app/faq').then((r) => r.data.items),
+
+  getContact: () => apiClient.get<ContactInfoResponse>('/app/contact').then((r) => r.data),
+
+  submitContact: (data: {
+    name: string
+    email?: string
+    phone?: string
+    subject?: string
+    message: string
+  }) => apiClient.post<{ ok: boolean; message?: string }>('/app/contact', data).then((r) => r.data),
 
   listGenres: () =>
     apiClient.get<{ items: import('./types').Genre[] }>('/app/genres').then((r) => r.data.items),
@@ -185,7 +210,15 @@ export const appApi = {
     entityId: string
     reason: string
     description?: string
-  }) => apiClient.post('/app/reports', data).then((r) => r.data),
+  }) =>
+    apiClient
+      .post('/app/reports', {
+        entityType: data.entityType,
+        entityId: data.entityId,
+        reason: data.reason,
+        details: data.description,
+      })
+      .then((r) => r.data),
 
   getProfile: () => apiClient.get<AppUser>('/app/account').then((r) => r.data),
 

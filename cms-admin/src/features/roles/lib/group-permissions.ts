@@ -2,6 +2,9 @@ import type { Permission } from '@/lib/api/roles'
 
 const MODULE_ORDER = [
   'cp_management',
+  'metadata',
+  'layout',
+  'moderation',
   'series',
   'chapter',
   'user',

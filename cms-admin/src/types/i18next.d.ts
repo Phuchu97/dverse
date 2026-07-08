@@ -15,6 +15,9 @@ import type components from '@/locales/vi/components.json'
 import type tasks from '@/locales/vi/tasks.json'
 import type users from '@/locales/vi/users.json'
 import type chats from '@/locales/vi/chats.json'
+import type metadata from '@/locales/vi/metadata.json'
+import type layout from '@/locales/vi/layout.json'
+import type moderation from '@/locales/vi/moderation.json'
 import type apps from '@/locales/vi/apps.json'
 
 declare module 'i18next' {
@@ -33,6 +36,9 @@ declare module 'i18next' {
       cmsUsers: typeof cmsUsers
       series: typeof series
       chapters: typeof chapters
+      metadata: typeof metadata
+      layout: typeof layout
+      moderation: typeof moderation
       settings: typeof settings
       components: typeof components
       tasks: typeof tasks

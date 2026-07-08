@@ -36,9 +36,10 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
+import { Skeleton } from '@/components/ui/skeleton'
 import { seriesApi } from '@/lib/api'
 import { taxonomyApi } from '@/lib/api/taxonomy'
-import { CONTENT_FORMATS, getContentFormatDescription, getContentFormatLabel } from '@/lib/content-format'
+import { getContentFormatDisplay } from '@/lib/content-format'
 import { getSeriesTypeDescription, getSeriesTypeLabel, SERIES_TYPES } from '@/lib/series-type'
 import { cn } from '@/lib/utils'
 import { SeriesImageUploadField } from './series-image-upload-field'
@@ -51,7 +52,7 @@ type CreateSeriesForm = {
   artist?: string
   publisher?: string
   synopsisVn: string
-  format: 'manga' | 'light_novel'
+  format: string
   type: 'series' | 'oneshot'
   status: 'ongoing' | 'completed' | 'hiatus' | 'upcoming'
   ageRating: string
@@ -91,6 +92,22 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
   const { t: ta } = useTranslation('series', { keyPrefix: 'ageRating' })
   const { t: tc } = useTranslation('common')
 
+  const { data: taxonomyOptions, isLoading: taxonomyLoading } = useQuery({
+    queryKey: ['taxonomy-options'],
+    queryFn: async () => (await taxonomyApi.listAll()).data,
+    enabled: open,
+  })
+
+  const contentFormats = useMemo(() => {
+    const items = taxonomyOptions?.contentFormats ?? []
+    return [...items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+  }, [taxonomyOptions])
+
+  const ageRatings = useMemo(() => {
+    const items = taxonomyOptions?.ageRatings ?? []
+    return [...items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+  }, [taxonomyOptions])
+
   const createSeriesSchema = useMemo(
     () =>
       z.object({
@@ -101,7 +118,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
         artist: z.string().optional(),
         publisher: z.string().optional(),
         synopsisVn: z.string().min(20, t('validation.synopsisMin')),
-        format: z.enum(['manga', 'light_novel']),
+        format: z.string().min(1, t('validation.formatRequired')),
         type: z.enum(['series', 'oneshot']),
         status: z.enum(['ongoing', 'completed', 'hiatus', 'upcoming']),
         ageRating: z.string().min(1, t('validation.ageRatingRequired')),
@@ -139,6 +156,15 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
     queryFn: async () => (await taxonomyApi.listGenres()).data,
     enabled: open,
   })
+
+  useEffect(() => {
+    if (!open || !contentFormats.length) return
+    const codes = contentFormats.map((item) => item.code ?? item.id)
+    const current = form.getValues('format')
+    if (!codes.includes(current)) {
+      form.setValue('format', codes.includes('manga') ? 'manga' : codes[0])
+    }
+  }, [open, contentFormats, form])
 
   useEffect(() => {
     if (!open) {
@@ -402,24 +428,42 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                         <RequiredMark />
                       </FormLabel>
                       <div className='grid gap-3 sm:grid-cols-2'>
-                        {CONTENT_FORMATS.map((fmt) => (
-                          <button
-                            key={fmt.value}
-                            type='button'
-                            onClick={() => field.onChange(fmt.value)}
-                            className={cn(
-                              'rounded-xl border px-4 py-3 text-start transition-[background-color,border-color,transform] duration-200 active:scale-[0.99]',
-                              field.value === fmt.value
-                                ? 'border-primary bg-primary/5'
-                                : 'border-border hover:bg-muted/40'
-                            )}
-                          >
-                            <p className='text-sm font-medium'>{getContentFormatLabel(fmt.value)}</p>
-                            <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
-                              {getContentFormatDescription(fmt.value)}
-                            </p>
-                          </button>
-                        ))}
+                        {taxonomyLoading ? (
+                          <>
+                            <Skeleton className='h-[72px] rounded-xl' />
+                            <Skeleton className='h-[72px] rounded-xl' />
+                          </>
+                        ) : (
+                          contentFormats.map((fmt) => {
+                            const code = fmt.code ?? fmt.id
+                            const { label, description } = getContentFormatDisplay(code, fmt)
+                            return (
+                              <button
+                                key={code}
+                                type='button'
+                                onClick={() => field.onChange(code)}
+                                className={cn(
+                                  'rounded-xl border px-4 py-3 text-start transition-[background-color,border-color,transform] duration-200 active:scale-[0.99]',
+                                  field.value === code
+                                    ? 'border-primary bg-primary/5'
+                                    : 'border-border hover:bg-muted/40'
+                                )}
+                              >
+                                <p className='text-sm font-medium'>{label}</p>
+                                {description ? (
+                                  <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
+                                    {description}
+                                  </p>
+                                ) : null}
+                              </button>
+                            )
+                          })
+                        )}
+                        {!taxonomyLoading && !contentFormats.length && (
+                          <p className='col-span-full text-sm text-muted-foreground'>
+                            {t('noContentFormats')}
+                          </p>
+                        )}
                       </div>
                       <FormMessage />
                     </FormItem>
@@ -488,10 +532,19 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value='all'>{ta('all')}</SelectItem>
-                            <SelectItem value='13+'>{ta('13+')}</SelectItem>
-                            <SelectItem value='16+'>{ta('16+')}</SelectItem>
-                            <SelectItem value='18+'>{ta('18+')}</SelectItem>
+                            {ageRatings.map((rating) => {
+                              const code = rating.code ?? rating.id
+                              return (
+                                <SelectItem key={code} value={code}>
+                                  {rating.name}
+                                </SelectItem>
+                              )
+                            })}
+                            {!ageRatings.length && (
+                              <SelectItem value='__none__' disabled>
+                                {t('noAgeRatings')}
+                              </SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
                         <FormMessage />

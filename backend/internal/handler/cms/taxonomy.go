@@ -15,47 +15,63 @@ func NewTaxonomyHandler(repo *repository.Repository) *TaxonomyHandler {
 	return &TaxonomyHandler{repo: repo}
 }
 
-type nameRequest struct {
-	Name string `json:"name" binding:"required"`
-}
-
-func (h *TaxonomyHandler) ListGenres(c *gin.Context) {
-	items, err := h.repo.ListGenres(c.Request.Context())
+// ListOptions returns visible taxonomy entries for series create/edit forms.
+func (h *TaxonomyHandler) ListOptions(c *gin.Context) {
+	ctx := c.Request.Context()
+	genres, err := h.repo.ListGenresVisible(ctx, true)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, items)
-}
-
-func (h *TaxonomyHandler) CreateGenre(c *gin.Context) {
-	var req nameRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
-		return
-	}
-	g, err := h.repo.CreateGenre(c.Request.Context(), req.Name)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
-		return
-	}
-	c.JSON(http.StatusCreated, g)
-}
-
-func (h *TaxonomyHandler) ListTropes(c *gin.Context) {
-	items, err := h.repo.ListTropes(c.Request.Context())
+	tropes, err := h.repo.ListTropesVisible(ctx, true)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, items)
-}
-
-func (h *TaxonomyHandler) ListMoods(c *gin.Context) {
-	items, err := h.repo.ListMoods(c.Request.Context())
+	moods, err := h.repo.ListMoodsVisible(ctx, true)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, items)
+	authors, _, err := h.repo.ListAuthors(ctx, repository.MetadataListFilter{VisibleOnly: true, Limit: 500})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	publishers, _, err := h.repo.ListPublishers(ctx, repository.MetadataListFilter{VisibleOnly: true, Limit: 500})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	countries, _, err := h.repo.ListCountries(ctx, repository.MetadataListFilter{VisibleOnly: true, Limit: 500})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	translators, _, err := h.repo.ListTranslators(ctx, repository.MetadataListFilter{VisibleOnly: true, Limit: 500})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	formats, _, err := h.repo.ListContentFormats(ctx, repository.MetadataListFilter{VisibleOnly: true, Limit: 50})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	ageRatings, _, err := h.repo.ListAgeRatings(ctx, repository.MetadataListFilter{VisibleOnly: true, Limit: 50})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"genres":         genres,
+		"tropes":         tropes,
+		"moods":          moods,
+		"authors":        authors,
+		"publishers":     publishers,
+		"countries":      countries,
+		"translators":    translators,
+		"contentFormats": formats,
+		"ageRatings":     ageRatings,
+	})
 }

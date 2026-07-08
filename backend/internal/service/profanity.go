@@ -2,14 +2,44 @@ package service
 
 import (
 	"strings"
+	"sync"
 	"unicode"
 )
 
-var badWords = []string{
-	// English stubs
-	"fuck", "shit", "bitch", "asshole", "damn",
-	// Vietnamese stubs
-	"địt", "đụ", "đéo", "lồn", "cặc", "đĩ", "chó", "ngu",
+var (
+	profanityMu    sync.RWMutex
+	profanityWords []string
+	defaultWords   = []string{
+		"fuck", "shit", "bitch", "asshole", "damn",
+		"địt", "đụ", "đéo", "lồn", "cặc", "đĩ", "chó", "ngu",
+	}
+)
+
+func init() {
+	ReloadProfanityWords(defaultWords)
+}
+
+func ReloadProfanityWords(words []string) {
+	normalized := make([]string, 0, len(words))
+	seen := make(map[string]struct{}, len(words))
+	for _, word := range words {
+		w := normalizeForProfanity(word)
+		if w == "" {
+			continue
+		}
+		if _, ok := seen[w]; ok {
+			continue
+		}
+		seen[w] = struct{}{}
+		normalized = append(normalized, w)
+	}
+	if len(normalized) == 0 {
+		normalized = append([]string(nil), defaultWords...)
+	}
+
+	profanityMu.Lock()
+	profanityWords = normalized
+	profanityMu.Unlock()
 }
 
 func normalizeForProfanity(s string) string {
@@ -28,8 +58,13 @@ func ContainsProfanity(text string) bool {
 	if normalized == "" {
 		return false
 	}
-	for _, word := range badWords {
-		if strings.Contains(normalized, normalizeForProfanity(word)) {
+
+	profanityMu.RLock()
+	words := profanityWords
+	profanityMu.RUnlock()
+
+	for _, word := range words {
+		if strings.Contains(normalized, word) {
 			return true
 		}
 	}

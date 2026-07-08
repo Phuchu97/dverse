@@ -1,8 +1,10 @@
 import { Link } from '@tanstack/react-router'
+import { Eye } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { CmsEmptyState } from '@/components/cms/cms-empty-state'
 import { StatusPill } from '@/components/cms/status-pill'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -78,13 +80,16 @@ export function PendingReviewsPanel({ items, loading }: Props) {
                     <StatusPill status={ch.status} />
                   </TableCell>
                   <TableCell className='text-end'>
-                    <Link
-                      to='/chapters/$chapterId'
-                      params={{ chapterId: ch.id }}
-                      className='text-sm text-primary hover:underline'
-                    >
-                      {t('pendingReviews.review')}
-                    </Link>
+                    <Button variant='ghost' size='icon' className='h-8 w-8' asChild>
+                      <Link
+                        to='/chapters/$chapterId'
+                        params={{ chapterId: ch.id }}
+                        title={t('pendingReviews.review')}
+                      >
+                        <Eye className='h-4 w-4' />
+                        <span className='sr-only'>{t('pendingReviews.review')}</span>
+                      </Link>
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}

@@ -572,6 +572,9 @@ export function SiteFooter() {
           <Link href="/faq" className="transition-colors duration-300 hover:text-foreground">
             FAQ
           </Link>
+          <Link href="/lien-he" className="transition-colors duration-300 hover:text-foreground">
+            Liên hệ
+          </Link>
         </div>
       </div>
     </footer>

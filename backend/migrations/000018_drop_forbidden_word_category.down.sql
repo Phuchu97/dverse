@@ -1,0 +1,1 @@
+ALTER TABLE forbidden_words ADD COLUMN IF NOT EXISTS category VARCHAR(50);

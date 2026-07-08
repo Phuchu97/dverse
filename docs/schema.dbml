@@ -89,19 +89,90 @@ Table user_bans {
   created_at timestamptz
 }
 
+// --- Metadata catalog (CMS module 4) ---
+
 Table genres {
   id uuid [pk]
   name varchar(100) [unique]
+  slug varchar(120) [unique]
+  is_visible boolean [default: true]
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table tropes {
   id uuid [pk]
   name varchar(100) [unique]
+  slug varchar(120) [unique]
+  is_visible boolean [default: true]
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table moods {
   id uuid [pk]
   name varchar(100) [unique]
+  slug varchar(120) [unique]
+  is_visible boolean [default: true]
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table authors {
+  id uuid [pk]
+  name varchar(255)
+  slug varchar(120) [unique]
+  is_visible boolean [default: true]
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table publishers {
+  id uuid [pk]
+  name varchar(255)
+  slug varchar(120) [unique]
+  is_visible boolean [default: true]
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table countries {
+  id uuid [pk]
+  name varchar(255)
+  slug varchar(120) [unique]
+  is_visible boolean [default: true]
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table translators {
+  id uuid [pk]
+  name varchar(255)
+  slug varchar(120) [unique]
+  is_visible boolean [default: true]
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table content_formats {
+  code varchar(50) [pk]
+  name varchar(100)
+  slug varchar(120) [unique]
+  is_visible boolean [default: true]
+  sort_order int [default: 0]
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table age_ratings {
+  code varchar(20) [pk]
+  name varchar(100)
+  description varchar(255)
+  min_age int
+  is_visible boolean [default: true]
+  sort_order int [default: 0]
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table series {
@@ -111,16 +182,19 @@ Table series {
   title_en varchar(500)
   slug varchar(500) [unique]
   author varchar(255)
+  author_id uuid [ref: > authors.id]
   artist varchar(255)
   publisher varchar(255)
+  publisher_id uuid [ref: > publishers.id]
+  origin_country_id uuid [ref: > countries.id]
   synopsis_vn text
   synopsis_en text
   thumbnail_url varchar(500)
   banner_url varchar(500)
   status varchar(20)
   type varchar(20) [default: 'series']
-  format varchar(20) [default: 'manga']
-  age_rating varchar(20)
+  format varchar(20) [default: 'manga', note: 'references content_formats.code']
+  age_rating varchar(20) [note: 'references age_ratings.code']
   content_warning text[]
   system_rating decimal
   admin_rating decimal
@@ -138,7 +212,7 @@ Table series {
 
 Table series_genres {
   series_id uuid [ref: > series.id]
-  genre_id uuid [ref: > genres.id]
+  genre_id uuid [ref: > genres.id, note: 'ON DELETE CASCADE']
   indexes {
     (series_id, genre_id) [pk]
   }
@@ -146,7 +220,7 @@ Table series_genres {
 
 Table series_tropes {
   series_id uuid [ref: > series.id]
-  trope_id uuid [ref: > tropes.id]
+  trope_id uuid [ref: > tropes.id, note: 'ON DELETE CASCADE']
   indexes {
     (series_id, trope_id) [pk]
   }
@@ -154,9 +228,17 @@ Table series_tropes {
 
 Table series_moods {
   series_id uuid [ref: > series.id]
-  mood_id uuid [ref: > moods.id]
+  mood_id uuid [ref: > moods.id, note: 'ON DELETE CASCADE']
   indexes {
     (series_id, mood_id) [pk]
+  }
+}
+
+Table series_translators {
+  series_id uuid [ref: > series.id]
+  translator_id uuid [ref: > translators.id, note: 'ON DELETE CASCADE']
+  indexes {
+    (series_id, translator_id) [pk]
   }
 }
 
@@ -224,4 +306,90 @@ Table chapter_approval_logs {
   actor_id uuid [ref: > cms_users.id]
   reason text
   created_at timestamptz
+}
+
+// --- Layout management (module 5) ---
+
+Table banners {
+  id uuid [pk]
+  title varchar(255)
+  subtitle varchar(500)
+  image_url varchar(500)
+  link_type varchar(20) [note: 'external | series']
+  link_url varchar(500)
+  series_id uuid [ref: > series.id, note: 'ON DELETE SET NULL']
+  position varchar(50) [note: 'home_hero']
+  platform varchar(20) [note: 'web']
+  sort_order int
+  starts_at timestamptz
+  ends_at timestamptz
+  is_visible boolean
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table info_pages {
+  slug varchar(50) [pk, note: 'chinh-sach | dieu-khoan | lien-he']
+  title varchar(255)
+  eyebrow varchar(100)
+  intro text
+  sections jsonb
+  is_visible boolean
+  updated_at timestamptz
+}
+
+Table faq_items {
+  id uuid [pk]
+  question varchar(500)
+  answer text
+  sort_order int
+  is_visible boolean
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table contact_settings {
+  id uuid [pk]
+  support_email varchar(255)
+  hotline varchar(50)
+  address text
+  form_enabled boolean
+  form_intro text
+  form_success_message text
+  updated_at timestamptz
+}
+
+Table contact_messages {
+  id uuid [pk]
+  name varchar(255)
+  email varchar(255)
+  phone varchar(50)
+  subject varchar(255)
+  message text
+  status varchar(20) [note: 'new | read | resolved']
+  created_at timestamptz
+}
+
+// --- Moderation (module 6–7) ---
+
+Table reports {
+  id uuid [pk]
+  user_id uuid [ref: > users.id]
+  entity_type varchar(50) [note: 'comment | series | chapter']
+  entity_id uuid
+  reason varchar(500)
+  details text
+  status varchar(20) [note: 'pending | confirmed | dismissed']
+  reviewed_by uuid [ref: > cms_users.id]
+  reviewed_at timestamptz
+  admin_notes text
+  created_at timestamptz
+}
+
+Table forbidden_words {
+  id uuid [pk]
+  word varchar(200)
+  is_active boolean
+  created_at timestamptz
+  updated_at timestamptz
 }

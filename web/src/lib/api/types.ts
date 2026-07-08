@@ -40,6 +40,45 @@ export type HomeResponse = {
   blocks: ContentBlock[]
 }
 
+export type HeroBannerItem = {
+  id: string
+  title: string
+  subtitle?: string
+  imageUrl: string
+  href: string
+}
+
+export type InfoPageSection = {
+  heading?: string
+  body: string
+}
+
+export type InfoPageResponse = {
+  slug: string
+  title: string
+  eyebrow?: string
+  intro?: string
+  sections: InfoPageSection[]
+}
+
+export type FaqItem = {
+  id: string
+  question: string
+  answer: string
+}
+
+export type ContactInfoResponse = {
+  title?: string
+  eyebrow?: string
+  intro?: string
+  supportEmail?: string
+  hotline?: string
+  address?: string
+  formEnabled: boolean
+  formIntro?: string
+  formSuccessMessage?: string
+}
+
 export type SeriesDetail = SeriesCard & {
   synopsisVn?: string
   synopsisEn?: string

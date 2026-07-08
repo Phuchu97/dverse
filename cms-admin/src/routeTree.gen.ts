@@ -30,6 +30,9 @@ import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedSeriesIndexRouteImport } from './routes/_authenticated/series/index'
 import { Route as AuthenticatedRolesIndexRouteImport } from './routes/_authenticated/roles/index'
+import { Route as AuthenticatedModerationIndexRouteImport } from './routes/_authenticated/moderation/index'
+import { Route as AuthenticatedMetadataIndexRouteImport } from './routes/_authenticated/metadata/index'
+import { Route as AuthenticatedLayoutIndexRouteImport } from './routes/_authenticated/layout/index'
 import { Route as AuthenticatedHelpCenterIndexRouteImport } from './routes/_authenticated/help-center/index'
 import { Route as AuthenticatedContentProvidersIndexRouteImport } from './routes/_authenticated/content-providers/index'
 import { Route as AuthenticatedCmsUsersIndexRouteImport } from './routes/_authenticated/cms-users/index'
@@ -44,6 +47,12 @@ import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
+import { Route as AuthenticatedModerationReportsRouteImport } from './routes/_authenticated/moderation/reports'
+import { Route as AuthenticatedModerationForbiddenWordsRouteImport } from './routes/_authenticated/moderation/forbidden-words'
+import { Route as AuthenticatedLayoutInfoPagesRouteImport } from './routes/_authenticated/layout/info-pages'
+import { Route as AuthenticatedLayoutFaqRouteImport } from './routes/_authenticated/layout/faq'
+import { Route as AuthenticatedLayoutContactRouteImport } from './routes/_authenticated/layout/contact'
+import { Route as AuthenticatedLayoutBannersRouteImport } from './routes/_authenticated/layout/banners'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
 import { Route as AuthenticatedChaptersChapterIdRouteImport } from './routes/_authenticated/chapters/$chapterId'
 import { Route as AuthenticatedContentProvidersCpIdIndexRouteImport } from './routes/_authenticated/content-providers/$cpId/index'
@@ -156,6 +165,24 @@ const AuthenticatedRolesIndexRoute = AuthenticatedRolesIndexRouteImport.update({
   path: '/roles/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedModerationIndexRoute =
+  AuthenticatedModerationIndexRouteImport.update({
+    id: '/moderation/',
+    path: '/moderation/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMetadataIndexRoute =
+  AuthenticatedMetadataIndexRouteImport.update({
+    id: '/metadata/',
+    path: '/metadata/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLayoutIndexRoute =
+  AuthenticatedLayoutIndexRouteImport.update({
+    id: '/layout/',
+    path: '/layout/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedHelpCenterIndexRoute =
   AuthenticatedHelpCenterIndexRouteImport.update({
     id: '/help-center/',
@@ -236,6 +263,41 @@ const AuthenticatedSettingsAccountRoute =
     path: '/account',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedModerationReportsRoute =
+  AuthenticatedModerationReportsRouteImport.update({
+    id: '/moderation/reports',
+    path: '/moderation/reports',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedModerationForbiddenWordsRoute =
+  AuthenticatedModerationForbiddenWordsRouteImport.update({
+    id: '/moderation/forbidden-words',
+    path: '/moderation/forbidden-words',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLayoutInfoPagesRoute =
+  AuthenticatedLayoutInfoPagesRouteImport.update({
+    id: '/layout/info-pages',
+    path: '/layout/info-pages',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLayoutFaqRoute = AuthenticatedLayoutFaqRouteImport.update({
+  id: '/layout/faq',
+  path: '/layout/faq',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedLayoutContactRoute =
+  AuthenticatedLayoutContactRouteImport.update({
+    id: '/layout/contact',
+    path: '/layout/contact',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLayoutBannersRoute =
+  AuthenticatedLayoutBannersRouteImport.update({
+    id: '/layout/banners',
+    path: '/layout/banners',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedErrorsErrorRoute =
   AuthenticatedErrorsErrorRouteImport.update({
     id: '/errors/$error',
@@ -289,6 +351,12 @@ export interface FileRoutesByFullPath {
   '/503': typeof errors503Route
   '/chapters/$chapterId': typeof AuthenticatedChaptersChapterIdRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/layout/banners': typeof AuthenticatedLayoutBannersRoute
+  '/layout/contact': typeof AuthenticatedLayoutContactRoute
+  '/layout/faq': typeof AuthenticatedLayoutFaqRoute
+  '/layout/info-pages': typeof AuthenticatedLayoutInfoPagesRoute
+  '/moderation/forbidden-words': typeof AuthenticatedModerationForbiddenWordsRoute
+  '/moderation/reports': typeof AuthenticatedModerationReportsRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -303,6 +371,9 @@ export interface FileRoutesByFullPath {
   '/cms-users/': typeof AuthenticatedCmsUsersIndexRoute
   '/content-providers/': typeof AuthenticatedContentProvidersIndexRoute
   '/help-center/': typeof AuthenticatedHelpCenterIndexRoute
+  '/layout/': typeof AuthenticatedLayoutIndexRoute
+  '/metadata/': typeof AuthenticatedMetadataIndexRoute
+  '/moderation/': typeof AuthenticatedModerationIndexRoute
   '/roles/': typeof AuthenticatedRolesIndexRoute
   '/series/': typeof AuthenticatedSeriesIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
@@ -328,6 +399,12 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
   '/chapters/$chapterId': typeof AuthenticatedChaptersChapterIdRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/layout/banners': typeof AuthenticatedLayoutBannersRoute
+  '/layout/contact': typeof AuthenticatedLayoutContactRoute
+  '/layout/faq': typeof AuthenticatedLayoutFaqRoute
+  '/layout/info-pages': typeof AuthenticatedLayoutInfoPagesRoute
+  '/moderation/forbidden-words': typeof AuthenticatedModerationForbiddenWordsRoute
+  '/moderation/reports': typeof AuthenticatedModerationReportsRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -342,6 +419,9 @@ export interface FileRoutesByTo {
   '/cms-users': typeof AuthenticatedCmsUsersIndexRoute
   '/content-providers': typeof AuthenticatedContentProvidersIndexRoute
   '/help-center': typeof AuthenticatedHelpCenterIndexRoute
+  '/layout': typeof AuthenticatedLayoutIndexRoute
+  '/metadata': typeof AuthenticatedMetadataIndexRoute
+  '/moderation': typeof AuthenticatedModerationIndexRoute
   '/roles': typeof AuthenticatedRolesIndexRoute
   '/series': typeof AuthenticatedSeriesIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
@@ -372,6 +452,12 @@ export interface FileRoutesById {
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/chapters/$chapterId': typeof AuthenticatedChaptersChapterIdRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
+  '/_authenticated/layout/banners': typeof AuthenticatedLayoutBannersRoute
+  '/_authenticated/layout/contact': typeof AuthenticatedLayoutContactRoute
+  '/_authenticated/layout/faq': typeof AuthenticatedLayoutFaqRoute
+  '/_authenticated/layout/info-pages': typeof AuthenticatedLayoutInfoPagesRoute
+  '/_authenticated/moderation/forbidden-words': typeof AuthenticatedModerationForbiddenWordsRoute
+  '/_authenticated/moderation/reports': typeof AuthenticatedModerationReportsRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
@@ -386,6 +472,9 @@ export interface FileRoutesById {
   '/_authenticated/cms-users/': typeof AuthenticatedCmsUsersIndexRoute
   '/_authenticated/content-providers/': typeof AuthenticatedContentProvidersIndexRoute
   '/_authenticated/help-center/': typeof AuthenticatedHelpCenterIndexRoute
+  '/_authenticated/layout/': typeof AuthenticatedLayoutIndexRoute
+  '/_authenticated/metadata/': typeof AuthenticatedMetadataIndexRoute
+  '/_authenticated/moderation/': typeof AuthenticatedModerationIndexRoute
   '/_authenticated/roles/': typeof AuthenticatedRolesIndexRoute
   '/_authenticated/series/': typeof AuthenticatedSeriesIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
@@ -414,6 +503,12 @@ export interface FileRouteTypes {
     | '/503'
     | '/chapters/$chapterId'
     | '/errors/$error'
+    | '/layout/banners'
+    | '/layout/contact'
+    | '/layout/faq'
+    | '/layout/info-pages'
+    | '/moderation/forbidden-words'
+    | '/moderation/reports'
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/display'
@@ -428,6 +523,9 @@ export interface FileRouteTypes {
     | '/cms-users/'
     | '/content-providers/'
     | '/help-center/'
+    | '/layout/'
+    | '/metadata/'
+    | '/moderation/'
     | '/roles/'
     | '/series/'
     | '/settings/'
@@ -453,6 +551,12 @@ export interface FileRouteTypes {
     | '/'
     | '/chapters/$chapterId'
     | '/errors/$error'
+    | '/layout/banners'
+    | '/layout/contact'
+    | '/layout/faq'
+    | '/layout/info-pages'
+    | '/moderation/forbidden-words'
+    | '/moderation/reports'
     | '/settings/account'
     | '/settings/appearance'
     | '/settings/display'
@@ -467,6 +571,9 @@ export interface FileRouteTypes {
     | '/cms-users'
     | '/content-providers'
     | '/help-center'
+    | '/layout'
+    | '/metadata'
+    | '/moderation'
     | '/roles'
     | '/series'
     | '/settings'
@@ -496,6 +603,12 @@ export interface FileRouteTypes {
     | '/_authenticated/'
     | '/_authenticated/chapters/$chapterId'
     | '/_authenticated/errors/$error'
+    | '/_authenticated/layout/banners'
+    | '/_authenticated/layout/contact'
+    | '/_authenticated/layout/faq'
+    | '/_authenticated/layout/info-pages'
+    | '/_authenticated/moderation/forbidden-words'
+    | '/_authenticated/moderation/reports'
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/display'
@@ -510,6 +623,9 @@ export interface FileRouteTypes {
     | '/_authenticated/cms-users/'
     | '/_authenticated/content-providers/'
     | '/_authenticated/help-center/'
+    | '/_authenticated/layout/'
+    | '/_authenticated/metadata/'
+    | '/_authenticated/moderation/'
     | '/_authenticated/roles/'
     | '/_authenticated/series/'
     | '/_authenticated/settings/'
@@ -685,6 +801,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRolesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/moderation/': {
+      id: '/_authenticated/moderation/'
+      path: '/moderation'
+      fullPath: '/moderation/'
+      preLoaderRoute: typeof AuthenticatedModerationIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/metadata/': {
+      id: '/_authenticated/metadata/'
+      path: '/metadata'
+      fullPath: '/metadata/'
+      preLoaderRoute: typeof AuthenticatedMetadataIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/layout/': {
+      id: '/_authenticated/layout/'
+      path: '/layout'
+      fullPath: '/layout/'
+      preLoaderRoute: typeof AuthenticatedLayoutIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/help-center/': {
       id: '/_authenticated/help-center/'
       path: '/help-center'
@@ -783,6 +920,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/moderation/reports': {
+      id: '/_authenticated/moderation/reports'
+      path: '/moderation/reports'
+      fullPath: '/moderation/reports'
+      preLoaderRoute: typeof AuthenticatedModerationReportsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/moderation/forbidden-words': {
+      id: '/_authenticated/moderation/forbidden-words'
+      path: '/moderation/forbidden-words'
+      fullPath: '/moderation/forbidden-words'
+      preLoaderRoute: typeof AuthenticatedModerationForbiddenWordsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/layout/info-pages': {
+      id: '/_authenticated/layout/info-pages'
+      path: '/layout/info-pages'
+      fullPath: '/layout/info-pages'
+      preLoaderRoute: typeof AuthenticatedLayoutInfoPagesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/layout/faq': {
+      id: '/_authenticated/layout/faq'
+      path: '/layout/faq'
+      fullPath: '/layout/faq'
+      preLoaderRoute: typeof AuthenticatedLayoutFaqRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/layout/contact': {
+      id: '/_authenticated/layout/contact'
+      path: '/layout/contact'
+      fullPath: '/layout/contact'
+      preLoaderRoute: typeof AuthenticatedLayoutContactRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/layout/banners': {
+      id: '/_authenticated/layout/banners'
+      path: '/layout/banners'
+      fullPath: '/layout/banners'
+      preLoaderRoute: typeof AuthenticatedLayoutBannersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/errors/$error': {
       id: '/_authenticated/errors/$error'
       path: '/errors/$error'
@@ -856,6 +1035,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedChaptersChapterIdRoute: typeof AuthenticatedChaptersChapterIdRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
+  AuthenticatedLayoutBannersRoute: typeof AuthenticatedLayoutBannersRoute
+  AuthenticatedLayoutContactRoute: typeof AuthenticatedLayoutContactRoute
+  AuthenticatedLayoutFaqRoute: typeof AuthenticatedLayoutFaqRoute
+  AuthenticatedLayoutInfoPagesRoute: typeof AuthenticatedLayoutInfoPagesRoute
+  AuthenticatedModerationForbiddenWordsRoute: typeof AuthenticatedModerationForbiddenWordsRoute
+  AuthenticatedModerationReportsRoute: typeof AuthenticatedModerationReportsRoute
   AuthenticatedAppUsersIndexRoute: typeof AuthenticatedAppUsersIndexRoute
   AuthenticatedAppsIndexRoute: typeof AuthenticatedAppsIndexRoute
   AuthenticatedChaptersIndexRoute: typeof AuthenticatedChaptersIndexRoute
@@ -863,6 +1048,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCmsUsersIndexRoute: typeof AuthenticatedCmsUsersIndexRoute
   AuthenticatedContentProvidersIndexRoute: typeof AuthenticatedContentProvidersIndexRoute
   AuthenticatedHelpCenterIndexRoute: typeof AuthenticatedHelpCenterIndexRoute
+  AuthenticatedLayoutIndexRoute: typeof AuthenticatedLayoutIndexRoute
+  AuthenticatedMetadataIndexRoute: typeof AuthenticatedMetadataIndexRoute
+  AuthenticatedModerationIndexRoute: typeof AuthenticatedModerationIndexRoute
   AuthenticatedRolesIndexRoute: typeof AuthenticatedRolesIndexRoute
   AuthenticatedSeriesIndexRoute: typeof AuthenticatedSeriesIndexRoute
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
@@ -878,6 +1066,13 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedChaptersChapterIdRoute: AuthenticatedChaptersChapterIdRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
+  AuthenticatedLayoutBannersRoute: AuthenticatedLayoutBannersRoute,
+  AuthenticatedLayoutContactRoute: AuthenticatedLayoutContactRoute,
+  AuthenticatedLayoutFaqRoute: AuthenticatedLayoutFaqRoute,
+  AuthenticatedLayoutInfoPagesRoute: AuthenticatedLayoutInfoPagesRoute,
+  AuthenticatedModerationForbiddenWordsRoute:
+    AuthenticatedModerationForbiddenWordsRoute,
+  AuthenticatedModerationReportsRoute: AuthenticatedModerationReportsRoute,
   AuthenticatedAppUsersIndexRoute: AuthenticatedAppUsersIndexRoute,
   AuthenticatedAppsIndexRoute: AuthenticatedAppsIndexRoute,
   AuthenticatedChaptersIndexRoute: AuthenticatedChaptersIndexRoute,
@@ -886,6 +1081,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContentProvidersIndexRoute:
     AuthenticatedContentProvidersIndexRoute,
   AuthenticatedHelpCenterIndexRoute: AuthenticatedHelpCenterIndexRoute,
+  AuthenticatedLayoutIndexRoute: AuthenticatedLayoutIndexRoute,
+  AuthenticatedMetadataIndexRoute: AuthenticatedMetadataIndexRoute,
+  AuthenticatedModerationIndexRoute: AuthenticatedModerationIndexRoute,
   AuthenticatedRolesIndexRoute: AuthenticatedRolesIndexRoute,
   AuthenticatedSeriesIndexRoute: AuthenticatedSeriesIndexRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,

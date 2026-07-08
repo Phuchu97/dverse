@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsDataTable } from '@/components/cms/cms-data-table'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
-import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -193,7 +193,16 @@ export function Chapters() {
             </div>
           </BezelCard>
         ) : (
-          <div className='space-y-4'>
+          <CmsDataTable
+            bare
+            pagination={{
+              page,
+              pageSize,
+              total: chapterTotal,
+              label: tChapters('paginationLabel'),
+              onPageChange: setPage,
+            }}
+          >
             <ChapterSortableTable
               seriesId={seriesId}
               chapters={chapterList}
@@ -214,14 +223,7 @@ export function Chapters() {
                 void queryClient.invalidateQueries({ queryKey: ['dashboard-pending'] })
               }}
             />
-            <CmsTablePagination
-              page={page}
-              pageSize={pageSize}
-              total={chapterTotal}
-              label={tChapters('paginationLabel')}
-              onPageChange={setPage}
-            />
-          </div>
+          </CmsDataTable>
         )}
       </Main>
 

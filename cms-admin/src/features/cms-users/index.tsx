@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConfigDrawer } from '@/components/config-drawer'
-import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
+import { CmsDataTable } from '@/components/cms/cms-data-table'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -29,7 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
   TableBody,
@@ -135,49 +134,49 @@ export function CmsUsers() {
             </Button>
           )}
         </div>
-        {isLoading ? (
-          <Skeleton className='h-[400px] w-full' />
-        ) : (
-          <div className='space-y-4'>
-          <div className='rounded-md border' data-stagger-rows>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('columns.name')}</TableHead>
-                  <TableHead>{t('columns.email')}</TableHead>
-                  <TableHead>{t('columns.role')}</TableHead>
-                  <TableHead>{t('columns.status')}</TableHead>
-                  <TableHead className='text-end'>{tc('actions')}</TableHead>
+        <CmsDataTable
+          isLoading={isLoading}
+          pagination={{ page, pageSize, total, label: t('paginationLabel'), onPageChange: setPage }}
+          staggerRows
+        >
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('columns.name')}</TableHead>
+                <TableHead>{t('columns.email')}</TableHead>
+                <TableHead>{t('columns.role')}</TableHead>
+                <TableHead>{t('columns.status')}</TableHead>
+                <TableHead className='text-end'>{tc('actions')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {users.map((u) => (
+                <TableRow key={u.id}>
+                  <TableCell className='font-medium'>{u.name}</TableCell>
+                  <TableCell>{u.email}</TableCell>
+                  <TableCell>
+                    <RoleColumnLabel name={u.role?.name ?? u.roleId} />
+                  </TableCell>
+                  <TableCell><Badge>{u.status}</Badge></TableCell>
+                  <TableCell className='text-end'>
+                    {canEdit && (
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        className='h-8 w-8'
+                        title={tc('edit')}
+                        onClick={() => openEdit(u)}
+                      >
+                        <Pencil className='h-4 w-4' />
+                        <span className='sr-only'>{tc('edit')}</span>
+                      </Button>
+                    )}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {users.map((u) => (
-                  <TableRow key={u.id}>
-                    <TableCell className='font-medium'>{u.name}</TableCell>
-                    <TableCell>{u.email}</TableCell>
-                    <TableCell>
-                      <RoleColumnLabel name={u.role?.name ?? u.roleId} />
-                    </TableCell>
-                    <TableCell><Badge>{u.status}</Badge></TableCell>
-                    <TableCell className='text-end'>
-                      {canEdit && (
-                        <Button variant='ghost' size='sm' onClick={() => openEdit(u)}>{tc('edit')}</Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <CmsTablePagination
-            page={page}
-            pageSize={pageSize}
-            total={total}
-            label={t('paginationLabel')}
-            onPageChange={setPage}
-          />
-          </div>
-        )}
+              ))}
+            </TableBody>
+          </Table>
+        </CmsDataTable>
       </Main>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className='max-w-lg'>
