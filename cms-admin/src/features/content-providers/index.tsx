@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Download, Plus } from 'lucide-react'
+import { Download, Eye, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConfigDrawer } from '@/components/config-drawer'
-import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
+import { CmsDataTable } from '@/components/cms/cms-data-table'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -13,8 +13,13 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Table,
   TableBody,
@@ -31,6 +36,7 @@ import { CPFormDialog } from './components/cp-form-dialog'
 export function ContentProviders() {
   const { t } = useTranslation('contentProviders')
   const { t: tc } = useTranslation('common')
+  const { t: tw } = useTranslation('workflow', { keyPrefix: 'status' })
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const queryClient = useQueryClient()
   const canCreate = usePermission('cp_management.create')
@@ -96,67 +102,105 @@ export function ContentProviders() {
             )}
           </div>
         </div>
-        <div className='flex gap-2'>
-          <Input placeholder={tc('searchPlaceholder')} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} className='max-w-xs' />
-          <Input placeholder={tc('statusFilter')} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }} className='max-w-[140px]' />
-        </div>
-        {isLoading ? (
-          <Skeleton className='h-[400px] w-full' />
-        ) : (
-          <div className='space-y-4'>
-          <div className='rounded-md border' data-stagger-rows>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('columns.name')}</TableHead>
-                  <TableHead>{t('columns.contact')}</TableHead>
-                  <TableHead>{t('columns.status')}</TableHead>
-                  <TableHead>{t('columns.created')}</TableHead>
-                  <TableHead className='text-end'>{tc('actions')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((cp) => (
-                  <TableRow key={cp.id}>
-                    <TableCell className='font-medium'>
-                      <Link to='/content-providers/$cpId' params={{ cpId: cp.id }} className='hover:underline'>
-                        {cp.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{cp.contactEmail || '—'}</TableCell>
-                    <TableCell>
-                      <Badge variant={cp.status === 'active' ? 'default' : 'secondary'}>
-                        {cp.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{new Date(cp.createdAt).toLocaleDateString()}</TableCell>
-                    <TableCell className='text-end'>
+        <CmsDataTable
+          search={{
+            value: search,
+            onChange: (value) => {
+              setSearch(value)
+              setPage(1)
+            },
+          }}
+          filters={
+            <Select
+              value={statusFilter || 'all'}
+              onValueChange={(value) => {
+                setStatusFilter(value === 'all' ? '' : value)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className='h-10 w-[160px]'>
+                <SelectValue placeholder={tc('allStatuses')} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>{tc('allStatuses')}</SelectItem>
+                <SelectItem value='active'>{tw('active')}</SelectItem>
+                <SelectItem value='inactive'>{tw('inactive')}</SelectItem>
+                <SelectItem value='suspended'>{tw('suspended')}</SelectItem>
+              </SelectContent>
+            </Select>
+          }
+          isLoading={isLoading}
+          pagination={{ page, pageSize, total, label: t('paginationLabel'), onPageChange: setPage }}
+          staggerRows
+        >
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('columns.name')}</TableHead>
+                <TableHead>{t('columns.contact')}</TableHead>
+                <TableHead>{t('columns.status')}</TableHead>
+                <TableHead>{t('columns.created')}</TableHead>
+                <TableHead className='text-end'>{tc('actions')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((cp) => (
+                <TableRow key={cp.id}>
+                  <TableCell className='font-medium'>
+                    <Link to='/content-providers/$cpId' params={{ cpId: cp.id }} className='hover:underline'>
+                      {cp.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell>{cp.contactEmail || '—'}</TableCell>
+                  <TableCell>
+                    <Badge variant={cp.status === 'active' ? 'default' : 'secondary'}>
+                      {cp.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{new Date(cp.createdAt).toLocaleDateString()}</TableCell>
+                  <TableCell className='text-end'>
+                    <div className='flex items-center justify-end gap-1'>
+                      <Button variant='ghost' size='icon' className='h-8 w-8' asChild>
+                        <Link
+                          to='/content-providers/$cpId'
+                          params={{ cpId: cp.id }}
+                          title={t('viewDetail')}
+                        >
+                          <Eye className='h-4 w-4' />
+                          <span className='sr-only'>{t('viewDetail')}</span>
+                        </Link>
+                      </Button>
                       {canEdit && (
-                        <Button variant='ghost' size='sm' onClick={() => { setEditing(cp); setDialogOpen(true) }}>
-                          {tc('edit')}
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='h-8 w-8'
+                          title={tc('edit')}
+                          onClick={() => {
+                            setEditing(cp)
+                            setDialogOpen(true)
+                          }}
+                        >
+                          <Pencil className='h-4 w-4' />
+                          <span className='sr-only'>{tc('edit')}</span>
                         </Button>
                       )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <CmsTablePagination
-            page={page}
-            pageSize={pageSize}
-            total={total}
-            label={t('paginationLabel')}
-            onPageChange={setPage}
-          />
-          </div>
-        )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CmsDataTable>
       </Main>
       <CPFormDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         cp={editing}
-        onSaved={() => queryClient.invalidateQueries({ queryKey: ['content-providers'] })}
+        onSaved={() => {
+          queryClient.invalidateQueries({ queryKey: ['content-providers'] })
+          queryClient.invalidateQueries({ queryKey: ['content-provider'] })
+        }}
       />
     </>
   )

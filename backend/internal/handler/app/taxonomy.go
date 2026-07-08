@@ -7,7 +7,7 @@ import (
 )
 
 func (h *Handler) ListGenres(c *gin.Context) {
-	items, err := h.repo.ListGenres(c.Request.Context())
+	items, err := h.repo.ListGenresVisible(c.Request.Context(), true)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return

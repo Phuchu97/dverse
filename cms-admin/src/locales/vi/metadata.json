@@ -1,0 +1,38 @@
+{
+  "title": "Quản lý metadata",
+  "description": "Danh mục thể loại, tác giả, nhà xuất bản, trope, quốc gia, dịch giả và phân loại nội dung.",
+  "addEntry": "Thêm mục",
+  "editEntry": "Sửa mục",
+  "created": "Đã tạo metadata",
+  "updated": "Đã cập nhật metadata",
+  "deleted": "Đã xóa metadata",
+  "visibilityUpdated": "Đã cập nhật trạng thái hiển thị",
+  "deleteTitle": "Xóa metadata?",
+  "deleteDesc": "Xóa \"{{name}}\"? Liên kết với series sẽ được gỡ tự động. Hành động này không thể hoàn tác.",
+  "empty": "Chưa có mục nào",
+  "visible": "Hiển thị",
+  "hidden": "Ẩn",
+  "tabs": {
+    "genres": "Thể loại",
+    "tropes": "Trope",
+    "authors": "Tác giả",
+    "publishers": "Nhà xuất bản",
+    "countries": "Quốc gia",
+    "translators": "Dịch giả",
+    "contentFormats": "Phân loại nội dung",
+    "ageRatings": "Phân loại độ tuổi",
+    "moods": "Mood"
+  },
+  "columns": {
+    "name": "Tên",
+    "code": "Mã",
+    "usage": "Đang dùng",
+    "visible": "Hiển thị"
+  },
+  "fields": {
+    "name": "Tên",
+    "description": "Mô tả",
+    "minAge": "Tuổi tối thiểu",
+    "sortOrder": "Thứ tự"
+  }
+}

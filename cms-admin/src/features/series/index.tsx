@@ -7,13 +7,13 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@radix-ui/react-icons'
+import { Archive, ArchiveRestore, List, Pencil } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsDataTable } from '@/components/cms/cms-data-table'
 import { CmsEmptyState } from '@/components/cms/cms-empty-state'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
-import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
 import { StatusPill } from '@/components/cms/status-pill'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -32,7 +32,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
   TableBody,
@@ -256,162 +255,193 @@ export function SeriesList() {
           genres={genres}
         />
 
-        {isLoading ? (
-          <Skeleton className='h-[420px] w-full rounded-[1.75rem]' />
-        ) : items.length === 0 ? (
-          <CmsEmptyState
-            illustration='emptySeries'
-            title={t('empty.title')}
-            description={t('empty.description')}
-            action={
-              canCreate ? (
-                <Button className='rounded-full' onClick={() => setCreateOpen(true)}>
-                  {t('empty.action')}
-                </Button>
-              ) : undefined
-            }
-          />
-        ) : (
-          <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
-            <Table data-stagger-rows>
-              <TableHeader>
-                <TableRow className='hover:bg-transparent'>
-                  <TableHead className='w-[3.5rem]'>{t('columns.cover')}</TableHead>
-                  <TableHead>{t('columns.title')}</TableHead>
-                  <TableHead>{t('columns.provider')}</TableHead>
-                  <TableHead>{t('columns.format')}</TableHead>
-                  <TableHead>{t('columns.genre')}</TableHead>
-                  <TableHead>{t('columns.status')}</TableHead>
-                  <TableHead className='text-end'>{tc('actions')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((s) => (
-                  <TableRow key={s.id}>
-                    <TableCell className='py-2'>
-                      {s.thumbnailUrl ? (
-                        <img
-                          src={resolveMediaUrl(s.thumbnailUrl)}
-                          alt=''
-                          className='aspect-[2/3] h-12 w-auto rounded-md object-cover ring-1 ring-foreground/10'
-                        />
-                      ) : (
-                        <div
-                          className='flex aspect-[2/3] h-12 w-auto items-center justify-center rounded-md bg-muted/50 ring-1 ring-foreground/10'
-                          aria-hidden
-                        >
-                          <span className='text-[10px] text-muted-foreground'>—</span>
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className='grid gap-0.5'>
-                        <div className='flex flex-wrap items-center gap-2 font-medium'>
-                          {canEdit ? (
-                            <Link
-                              to='/series/$seriesId/edit'
-                              params={{ seriesId: s.id }}
-                              className='hover:underline'
-                            >
-                              {s.titleVn}
-                            </Link>
-                          ) : (
-                            <span>{s.titleVn}</span>
-                          )}
-                          {isOneshotSeries(s.type) && (
-                            <span className='inline-flex rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground'>
-                              {getSeriesTypeLabel(s.type)}
-                            </span>
-                          )}
-                          {s.isArchived && (
-                            <StatusPill status='hidden' className='ms-0' />
-                          )}
-                        </div>
-                        {s.slug && (
-                          <p className='font-mono text-xs text-muted-foreground'>{s.slug}</p>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className='text-sm text-muted-foreground'>
-                      {cpById.get(s.contentProviderId) ?? '—'}
-                    </TableCell>
-                    <TableCell className='text-sm'>
-                      {getContentFormatLabel(s.format)}
-                    </TableCell>
-                    <TableCell className='max-w-[12rem] truncate text-sm text-muted-foreground'>
-                      {(s.genreIds ?? [])
-                        .map((id) => genreById.get(id))
-                        .filter(Boolean)
-                        .join(', ') || '—'}
-                    </TableCell>
-                    <TableCell>
-                      <StatusPill status={s.status} />
-                    </TableCell>
-                    <TableCell className='text-end'>
-                      <div className='flex flex-wrap justify-end gap-1'>
-                        {canViewChapters && (
-                          <Button variant='outline' size='sm' className='rounded-full' asChild>
-                            <Link to='/series/$seriesId/chapters' params={{ seriesId: s.id }}>
-                              {isOneshotSeries(s.type) ? t('content') : t('chaptersLink')}
-                            </Link>
-                          </Button>
-                        )}
-                        {canCreate && (
-                          <Button
-                            variant='ghost'
-                            size='icon'
-                            onClick={() => duplicateMutation.mutate(s.id)}
-                          >
-                            <CopyIcon className='h-4 w-4' />
-                          </Button>
-                        )}
-                        {canEdit && (
-                          <Button
-                            variant='ghost'
-                            size='sm'
-                            onClick={() =>
-                              archiveMutation.mutate({
-                                id: s.id,
-                                archive: !s.isArchived,
-                              })
-                            }
-                          >
-                            {s.isArchived ? t('actions.unarchive') : t('actions.archive')}
-                          </Button>
-                        )}
-                        {canDelete && (
-                          <Button
-                            variant='ghost'
-                            size='icon'
-                            className='text-destructive'
-                            onClick={() =>
-                              setDeleteTarget({ id: s.id, title: s.titleVn })
-                            }
-                          >
-                            <TrashIcon className='h-4 w-4' />
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </BezelCard>
-        )}
-
-        <CmsTablePagination
-          page={pagination.pageIndex + 1}
-          pageSize={pagination.pageSize}
-          total={total}
-            label={t('paginationLabel')}
-          onPageChange={(nextPage) =>
-            onPaginationChange({
-              ...pagination,
-              pageIndex: nextPage - 1,
-            })
+        <CmsDataTable
+          isLoading={isLoading}
+          loadingClassName='h-[420px]'
+          isEmpty={!isLoading && items.length === 0}
+          empty={
+            <CmsEmptyState
+              illustration='emptySeries'
+              title={t('empty.title')}
+              description={t('empty.description')}
+              action={
+                canCreate ? (
+                  <Button className='rounded-full' onClick={() => setCreateOpen(true)}>
+                    {t('empty.action')}
+                  </Button>
+                ) : undefined
+              }
+            />
           }
-        />
+          pagination={{
+            page: pagination.pageIndex + 1,
+            pageSize: pagination.pageSize,
+            total,
+            label: t('paginationLabel'),
+            onPageChange: (nextPage) =>
+              onPaginationChange({
+                ...pagination,
+                pageIndex: nextPage - 1,
+              }),
+          }}
+          staggerRows
+        >
+          <Table>
+            <TableHeader>
+              <TableRow className='hover:bg-transparent'>
+                <TableHead className='w-[3.5rem]'>{t('columns.cover')}</TableHead>
+                <TableHead>{t('columns.title')}</TableHead>
+                <TableHead>{t('columns.provider')}</TableHead>
+                <TableHead>{t('columns.format')}</TableHead>
+                <TableHead>{t('columns.genre')}</TableHead>
+                <TableHead>{t('columns.status')}</TableHead>
+                <TableHead className='text-end'>{tc('actions')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell className='py-2'>
+                    {s.thumbnailUrl ? (
+                      <img
+                        src={resolveMediaUrl(s.thumbnailUrl)}
+                        alt=''
+                        className='aspect-[2/3] h-12 w-auto rounded-md object-cover ring-1 ring-foreground/10'
+                      />
+                    ) : (
+                      <div
+                        className='flex aspect-[2/3] h-12 w-auto items-center justify-center rounded-md bg-muted/50 ring-1 ring-foreground/10'
+                        aria-hidden
+                      >
+                        <span className='text-[10px] text-muted-foreground'>—</span>
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <div className='grid gap-0.5'>
+                      <div className='flex flex-wrap items-center gap-2 font-medium'>
+                        {canEdit ? (
+                          <Link
+                            to='/series/$seriesId/edit'
+                            params={{ seriesId: s.id }}
+                            className='hover:underline'
+                          >
+                            {s.titleVn}
+                          </Link>
+                        ) : (
+                          <span>{s.titleVn}</span>
+                        )}
+                        {isOneshotSeries(s.type) && (
+                          <span className='inline-flex rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground'>
+                            {getSeriesTypeLabel(s.type)}
+                          </span>
+                        )}
+                        {s.isArchived && <StatusPill status='hidden' className='ms-0' />}
+                      </div>
+                      {s.slug && (
+                        <p className='font-mono text-xs text-muted-foreground'>{s.slug}</p>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell className='text-sm text-muted-foreground'>
+                    {cpById.get(s.contentProviderId) ?? '—'}
+                  </TableCell>
+                  <TableCell className='text-sm'>{getContentFormatLabel(s.format)}</TableCell>
+                  <TableCell className='max-w-[12rem] truncate text-sm text-muted-foreground'>
+                    {(s.genreIds ?? [])
+                      .map((id) => genreById.get(id))
+                      .filter(Boolean)
+                      .join(', ') || '—'}
+                  </TableCell>
+                  <TableCell>
+                    <StatusPill status={s.status} />
+                  </TableCell>
+                  <TableCell className='text-end'>
+                    <div className='flex flex-wrap justify-end gap-1'>
+                      {canViewChapters && (
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='h-8 w-8'
+                          title={isOneshotSeries(s.type) ? t('content') : t('chaptersLink')}
+                          asChild
+                        >
+                          <Link to='/series/$seriesId/chapters' params={{ seriesId: s.id }}>
+                            <List className='h-4 w-4' />
+                            <span className='sr-only'>
+                              {isOneshotSeries(s.type) ? t('content') : t('chaptersLink')}
+                            </span>
+                          </Link>
+                        </Button>
+                      )}
+                      {canEdit && (
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='h-8 w-8'
+                          title={tc('edit')}
+                          asChild
+                        >
+                          <Link to='/series/$seriesId/edit' params={{ seriesId: s.id }}>
+                            <Pencil className='h-4 w-4' />
+                            <span className='sr-only'>{tc('edit')}</span>
+                          </Link>
+                        </Button>
+                      )}
+                      {canCreate && (
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='h-8 w-8'
+                          title={t('duplicate')}
+                          onClick={() => duplicateMutation.mutate(s.id)}
+                        >
+                          <CopyIcon className='h-4 w-4' />
+                          <span className='sr-only'>{t('duplicate')}</span>
+                        </Button>
+                      )}
+                      {canEdit && (
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='h-8 w-8'
+                          title={s.isArchived ? t('actions.unarchive') : t('actions.archive')}
+                          onClick={() =>
+                            archiveMutation.mutate({
+                              id: s.id,
+                              archive: !s.isArchived,
+                            })
+                          }
+                        >
+                          {s.isArchived ? (
+                            <ArchiveRestore className='h-4 w-4' />
+                          ) : (
+                            <Archive className='h-4 w-4' />
+                          )}
+                          <span className='sr-only'>
+                            {s.isArchived ? t('actions.unarchive') : t('actions.archive')}
+                          </span>
+                        </Button>
+                      )}
+                      {canDelete && (
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='h-8 w-8 text-destructive hover:text-destructive'
+                          title={t('remove')}
+                          onClick={() => setDeleteTarget({ id: s.id, title: s.titleVn })}
+                        >
+                          <TrashIcon className='h-4 w-4' />
+                          <span className='sr-only'>{t('remove')}</span>
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CmsDataTable>
       </Main>
 
       <SeriesCreateDialog

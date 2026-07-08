@@ -12,7 +12,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { TaxonomyItem } from '@/lib/api/taxonomy'
+import { CMS_FILTER_CONTROL_CLASS } from '@/components/cms/cms-data-table'
 import { CONTENT_FORMATS, getContentFormatLabel } from '@/lib/content-format'
+import { cn } from '@/lib/utils'
 
 export type SeriesFilters = {
   search: string
@@ -40,7 +42,7 @@ function FilterField({
   className?: string
 }) {
   return (
-    <div className={className}>
+    <div className={cn(className, CMS_FILTER_CONTROL_CLASS)}>
       <Label className='mb-1.5 block text-xs font-medium text-muted-foreground'>
         {label}
       </Label>

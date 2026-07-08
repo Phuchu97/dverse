@@ -19,7 +19,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { seriesApi, type Series } from '@/lib/api'
 import { taxonomyApi } from '@/lib/api/taxonomy'
-import { getContentFormatLabel } from '@/lib/content-format'
+import { getContentFormatDisplay } from '@/lib/content-format'
 import { getSeriesTypeLabel } from '@/lib/series-type'
 import { buildSeriesFormState, normalizeSeriesStatus } from '../lib/normalize-series-form'
 import { SeriesAuditPanel } from './series-audit-panel'
@@ -106,6 +106,18 @@ export function SeriesEditForm({ series, onSaved }: Props) {
     queryKey: ['moods'],
     queryFn: async () => (await taxonomyApi.listMoods()).data,
   })
+  const { data: taxonomyOptions } = useQuery({
+    queryKey: ['taxonomy-options'],
+    queryFn: async () => (await taxonomyApi.listAll()).data,
+  })
+  const contentFormats = taxonomyOptions?.contentFormats ?? []
+  const ageRatings = [...(taxonomyOptions?.ageRatings ?? [])].sort(
+    (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+  )
+  const formatMeta = contentFormats.find(
+    (item) => (item.code ?? item.id) === series.format
+  )
+  const formatDisplay = getContentFormatDisplay(series.format ?? '', formatMeta)
   const { data: related } = useQuery({
     queryKey: ['series-related', series.id],
     queryFn: async () => (await seriesApi.getRelated(series.id)).data,
@@ -230,7 +242,7 @@ export function SeriesEditForm({ series, onSaved }: Props) {
           </FormField>
           <FormField label={t('fields.format')}>
             <p className='text-sm font-medium'>
-              {getContentFormatLabel(series.format)}
+              {formatDisplay.label}
             </p>
             <p className='text-xs text-muted-foreground'>
               {t('fields.formatHint')}
@@ -263,10 +275,14 @@ export function SeriesEditForm({ series, onSaved }: Props) {
                 <SelectValue placeholder={ta('placeholder')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>{ta('all')}</SelectItem>
-                <SelectItem value='13+'>{ta('13+')}</SelectItem>
-                <SelectItem value='16+'>{ta('16+')}</SelectItem>
-                <SelectItem value='18+'>{ta('18+')}</SelectItem>
+                {ageRatings.map((rating) => {
+                  const code = rating.code ?? rating.id
+                  return (
+                    <SelectItem key={code} value={code}>
+                      {rating.name}
+                    </SelectItem>
+                  )
+                })}
               </SelectContent>
             </Select>
           </FormField>

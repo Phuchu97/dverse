@@ -23,7 +23,13 @@
       "pending_review": "Chờ duyệt",
       "approved": "Đã duyệt",
       "scheduled": "Đã lên lịch",
-      "published": "Đã xuất bản"
+      "published": "Đã xuất bản",
+      "hidden": "Đã ẩn",
+      "draft": "Nháp"
+    },
+    "actions": {
+      "view": "Xem chi tiết",
+      "upload": "Tải nội dung lên"
     }
   },
   "pipeline": {
@@ -204,7 +210,6 @@
   "table": {
     "content": "Nội dung",
     "chapterList": "Danh sách chapter",
-    "reorderHint": "Kéo tay cầm để sắp xếp chapter. Số thứ tự cập nhật khi thả.",
     "selectedCount": "{{count}} đã chọn",
     "live": "{{count}} live",
     "inReview": "{{count}} đang duyệt",

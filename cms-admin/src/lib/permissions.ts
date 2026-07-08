@@ -31,6 +31,18 @@ export function getRoutePermission(pathname: string): string | string[] | null {
     return null
   }
 
+  if (pathname.startsWith('/metadata')) {
+    return 'metadata.view'
+  }
+
+  if (pathname.startsWith('/layout')) {
+    return 'layout.view'
+  }
+
+  if (pathname.startsWith('/moderation')) {
+    return 'moderation.view'
+  }
+
   if (pathname.startsWith('/content-providers')) {
     return 'cp_management.view'
   }

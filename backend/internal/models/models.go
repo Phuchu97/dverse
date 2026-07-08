@@ -40,13 +40,20 @@ type CmsUser struct {
 
 func (CmsUser) TableName() string { return "cms_users" }
 
+type BankAccountInfo struct {
+	BankName      string `json:"bankName"`
+	Branch        string `json:"branch,omitempty"`
+	AccountNumber string `json:"accountNumber"`
+	AccountHolder string `json:"accountHolder"`
+}
+
 type ContentProvider struct {
-	ID                  string         `json:"id" gorm:"type:uuid;primaryKey"`
-	Name                string         `json:"name"`
-	LogoURL             string         `json:"logoUrl,omitempty" gorm:"column:logo_url"`
-	ContactEmail        string         `json:"contactEmail,omitempty" gorm:"column:contact_email"`
-	ContactPhone        string         `json:"contactPhone,omitempty" gorm:"column:contact_phone"`
-	BankAccountInfo     []byte         `json:"bankAccountInfo,omitempty" gorm:"column:bank_account_info;type:jsonb"`
+	ID                  string           `json:"id" gorm:"type:uuid;primaryKey"`
+	Name                string           `json:"name"`
+	LogoURL             string           `json:"logoUrl,omitempty" gorm:"column:logo_url"`
+	ContactEmail        string           `json:"contactEmail,omitempty" gorm:"column:contact_email"`
+	ContactPhone        string           `json:"contactPhone,omitempty" gorm:"column:contact_phone"`
+	BankAccountInfo     *BankAccountInfo `json:"bankAccountInfo,omitempty" gorm:"column:bank_account_info;type:jsonb;serializer:json"`
 	RevenueSharePercent *float64       `json:"revenueSharePercent,omitempty" gorm:"column:revenue_share_percent"`
 	ContractFileURL     string         `json:"contractFileUrl,omitempty" gorm:"column:contract_file_url"`
 	ContractExpireAt    *time.Time     `json:"contractExpireAt,omitempty" gorm:"column:contract_expire_at;type:date"`
@@ -187,17 +194,30 @@ type SeriesRating struct {
 func (SeriesRating) TableName() string { return "series_ratings" }
 
 type Report struct {
-	ID         string    `json:"id" gorm:"type:uuid;primaryKey"`
-	UserID     string    `json:"userId" gorm:"column:user_id;type:uuid"`
-	EntityType string    `json:"entityType" gorm:"column:entity_type"`
-	EntityID   string    `json:"entityId" gorm:"column:entity_id;type:uuid"`
-	Reason     string    `json:"reason"`
-	Details    string    `json:"details,omitempty"`
-	Status     string    `json:"status"`
-	CreatedAt  time.Time `json:"createdAt" gorm:"column:created_at"`
+	ID          string     `json:"id" gorm:"type:uuid;primaryKey"`
+	UserID      string     `json:"userId" gorm:"column:user_id;type:uuid"`
+	EntityType  string     `json:"entityType" gorm:"column:entity_type"`
+	EntityID    string     `json:"entityId" gorm:"column:entity_id;type:uuid"`
+	Reason      string     `json:"reason"`
+	Details     string     `json:"details,omitempty"`
+	Status      string     `json:"status"`
+	ReviewedBy  *string    `json:"reviewedBy,omitempty" gorm:"column:reviewed_by;type:uuid"`
+	ReviewedAt  *time.Time `json:"reviewedAt,omitempty" gorm:"column:reviewed_at"`
+	AdminNotes  string     `json:"adminNotes,omitempty" gorm:"column:admin_notes"`
+	CreatedAt   time.Time  `json:"createdAt" gorm:"column:created_at"`
 }
 
 func (Report) TableName() string { return "reports" }
+
+type ForbiddenWord struct {
+	ID        string     `json:"id" gorm:"type:uuid;primaryKey"`
+	Word      string     `json:"word"`
+	IsActive  bool       `json:"isActive" gorm:"column:is_active"`
+	CreatedAt time.Time  `json:"createdAt" gorm:"column:created_at"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
+}
+
+func (ForbiddenWord) TableName() string { return "forbidden_words" }
 
 type UserBan struct {
 	ID          string     `json:"id" gorm:"type:uuid;primaryKey"`
@@ -211,26 +231,88 @@ type UserBan struct {
 
 func (UserBan) TableName() string { return "user_bans" }
 
+type MetadataBase struct {
+	ID        string     `json:"id" gorm:"type:uuid;primaryKey"`
+	Name      string     `json:"name"`
+	Slug      string     `json:"slug"`
+	IsVisible bool       `json:"isVisible" gorm:"column:is_visible"`
+	CreatedAt time.Time  `json:"createdAt" gorm:"column:created_at"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
+}
+
 type Genre struct {
-	ID   string `json:"id" gorm:"type:uuid;primaryKey"`
-	Name string `json:"name"`
+	MetadataBase
 }
 
 func (Genre) TableName() string { return "genres" }
 
 type Trope struct {
-	ID   string `json:"id" gorm:"type:uuid;primaryKey"`
-	Name string `json:"name"`
+	MetadataBase
 }
 
 func (Trope) TableName() string { return "tropes" }
 
 type Mood struct {
-	ID   string `json:"id" gorm:"type:uuid;primaryKey"`
-	Name string `json:"name"`
+	MetadataBase
 }
 
 func (Mood) TableName() string { return "moods" }
+
+type Author struct {
+	MetadataBase
+}
+
+func (Author) TableName() string { return "authors" }
+
+type Publisher struct {
+	MetadataBase
+}
+
+func (Publisher) TableName() string { return "publishers" }
+
+type Country struct {
+	MetadataBase
+}
+
+func (Country) TableName() string { return "countries" }
+
+type Translator struct {
+	MetadataBase
+}
+
+func (Translator) TableName() string { return "translators" }
+
+type ContentFormat struct {
+	Code      string     `json:"code" gorm:"column:code;primaryKey"`
+	Name      string     `json:"name"`
+	Slug      string     `json:"slug"`
+	IsVisible bool       `json:"isVisible" gorm:"column:is_visible"`
+	SortOrder int        `json:"sortOrder" gorm:"column:sort_order"`
+	CreatedAt time.Time  `json:"createdAt" gorm:"column:created_at"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
+}
+
+func (ContentFormat) TableName() string { return "content_formats" }
+
+type AgeRating struct {
+	Code        string     `json:"code" gorm:"column:code;primaryKey"`
+	Name        string     `json:"name"`
+	Description string     `json:"description,omitempty"`
+	MinAge      *int       `json:"minAge,omitempty" gorm:"column:min_age"`
+	IsVisible   bool       `json:"isVisible" gorm:"column:is_visible"`
+	SortOrder   int        `json:"sortOrder" gorm:"column:sort_order"`
+	CreatedAt   time.Time  `json:"createdAt" gorm:"column:created_at"`
+	UpdatedAt   *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
+}
+
+func (AgeRating) TableName() string { return "age_ratings" }
+
+type SeriesTranslator struct {
+	SeriesID      string `gorm:"column:series_id;type:uuid;primaryKey"`
+	TranslatorID  string `gorm:"column:translator_id;type:uuid;primaryKey"`
+}
+
+func (SeriesTranslator) TableName() string { return "series_translators" }
 
 type Series struct {
 	ID                       string         `json:"id" gorm:"type:uuid;primaryKey"`
@@ -239,8 +321,11 @@ type Series struct {
 	TitleEN                  string         `json:"titleEn,omitempty" gorm:"column:title_en"`
 	Slug                     string         `json:"slug"`
 	Author                   string         `json:"author,omitempty"`
+	AuthorID                 *string        `json:"authorId,omitempty" gorm:"column:author_id;type:uuid"`
 	Artist                   string         `json:"artist,omitempty"`
 	Publisher                string         `json:"publisher,omitempty"`
+	PublisherID              *string        `json:"publisherId,omitempty" gorm:"column:publisher_id;type:uuid"`
+	OriginCountryID          *string        `json:"originCountryId,omitempty" gorm:"column:origin_country_id;type:uuid"`
 	SynopsisVN               string         `json:"synopsisVn,omitempty" gorm:"column:synopsis_vn"`
 	SynopsisEN               string         `json:"synopsisEn,omitempty" gorm:"column:synopsis_en"`
 	ThumbnailURL             string         `json:"thumbnailUrl,omitempty" gorm:"column:thumbnail_url"`
@@ -267,6 +352,7 @@ type Series struct {
 	GenreIDs                 []string       `json:"genreIds,omitempty" gorm:"-"`
 	TropeIDs                 []string       `json:"tropeIds,omitempty" gorm:"-"`
 	MoodIDs                  []string       `json:"moodIds,omitempty" gorm:"-"`
+	TranslatorIDs            []string       `json:"translatorIds,omitempty" gorm:"-"`
 }
 
 func (Series) TableName() string { return "series" }
@@ -375,3 +461,79 @@ type ChapterFile struct {
 }
 
 func (ChapterFile) TableName() string { return "chapter_files" }
+
+type InfoPageSection struct {
+	Heading string `json:"heading,omitempty"`
+	Body    string `json:"body"`
+}
+
+type Banner struct {
+	ID        string     `json:"id" gorm:"type:uuid;primaryKey"`
+	Title     string     `json:"title"`
+	Subtitle  string     `json:"subtitle,omitempty"`
+	ImageURL  string     `json:"imageUrl" gorm:"column:image_url"`
+	LinkType  string     `json:"linkType" gorm:"column:link_type"`
+	LinkURL   string     `json:"linkUrl,omitempty" gorm:"column:link_url"`
+	SeriesID  *string    `json:"seriesId,omitempty" gorm:"column:series_id;type:uuid"`
+	Position  string     `json:"position"`
+	Platform  string     `json:"platform"`
+	SortOrder int        `json:"sortOrder" gorm:"column:sort_order"`
+	StartsAt  *time.Time `json:"startsAt,omitempty" gorm:"column:starts_at"`
+	EndsAt    *time.Time `json:"endsAt,omitempty" gorm:"column:ends_at"`
+	IsVisible bool       `json:"isVisible" gorm:"column:is_visible"`
+	CreatedAt time.Time  `json:"createdAt" gorm:"column:created_at"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
+	SeriesSlug string    `json:"seriesSlug,omitempty" gorm:"-"`
+}
+
+func (Banner) TableName() string { return "banners" }
+
+type InfoPage struct {
+	Slug      string            `json:"slug" gorm:"column:slug;primaryKey"`
+	Title     string            `json:"title"`
+	Eyebrow   string            `json:"eyebrow,omitempty"`
+	Intro     string            `json:"intro,omitempty"`
+	Sections  []InfoPageSection `json:"sections" gorm:"serializer:json"`
+	IsVisible bool              `json:"isVisible" gorm:"column:is_visible"`
+	UpdatedAt time.Time         `json:"updatedAt" gorm:"column:updated_at"`
+}
+
+func (InfoPage) TableName() string { return "info_pages" }
+
+type FaqItem struct {
+	ID        string     `json:"id" gorm:"type:uuid;primaryKey"`
+	Question  string     `json:"question"`
+	Answer    string     `json:"answer"`
+	SortOrder int        `json:"sortOrder" gorm:"column:sort_order"`
+	IsVisible bool       `json:"isVisible" gorm:"column:is_visible"`
+	CreatedAt time.Time  `json:"createdAt" gorm:"column:created_at"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
+}
+
+func (FaqItem) TableName() string { return "faq_items" }
+
+type ContactSettings struct {
+	ID                 string    `json:"id" gorm:"type:uuid;primaryKey"`
+	SupportEmail       string    `json:"supportEmail,omitempty" gorm:"column:support_email"`
+	Hotline            string    `json:"hotline,omitempty"`
+	Address            string    `json:"address,omitempty"`
+	FormEnabled        bool      `json:"formEnabled" gorm:"column:form_enabled"`
+	FormIntro          string    `json:"formIntro,omitempty" gorm:"column:form_intro"`
+	FormSuccessMessage string    `json:"formSuccessMessage,omitempty" gorm:"column:form_success_message"`
+	UpdatedAt          time.Time `json:"updatedAt" gorm:"column:updated_at"`
+}
+
+func (ContactSettings) TableName() string { return "contact_settings" }
+
+type ContactMessage struct {
+	ID        string    `json:"id" gorm:"type:uuid;primaryKey"`
+	Name      string    `json:"name"`
+	Email     string    `json:"email,omitempty"`
+	Phone     string    `json:"phone,omitempty"`
+	Subject   string    `json:"subject,omitempty"`
+	Message   string    `json:"message"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"createdAt" gorm:"column:created_at"`
+}
+
+func (ContactMessage) TableName() string { return "contact_messages" }

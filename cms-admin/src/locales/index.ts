@@ -15,6 +15,9 @@ import components from './vi/components.json'
 import tasks from './vi/tasks.json'
 import users from './vi/users.json'
 import chats from './vi/chats.json'
+import metadata from './vi/metadata.json'
+import layout from './vi/layout.json'
+import moderation from './vi/moderation.json'
 import apps from './vi/apps.json'
 
 export const viResources = {
@@ -30,6 +33,9 @@ export const viResources = {
   cmsUsers,
   series,
   chapters,
+  metadata,
+  layout,
+  moderation,
   settings,
   components,
   tasks,

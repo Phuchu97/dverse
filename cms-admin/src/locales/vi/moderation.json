@@ -1,0 +1,110 @@
+{
+  "title": "Kiểm duyệt",
+  "pages": {
+    "reports": {
+      "title": "Báo cáo vi phạm",
+      "description": "Xem xét và xử lý báo cáo từ người dùng về nội dung vi phạm."
+    },
+    "forbiddenWords": {
+      "title": "Bộ lọc từ cấm",
+      "description": "Quản lý danh sách từ cấm. Bình luận chứa từ này sẽ bị từ chối tự động."
+    }
+  },
+  "reports": {
+    "review": "Xử lý báo cáo",
+    "updated": "Đã cập nhật báo cáo",
+    "empty": "Chưa có báo cáo nào",
+    "filters": {
+      "status": "Trạng thái",
+      "entityType": "Loại nội dung"
+    },
+    "status": {
+      "pending": "Chờ xử lý",
+      "confirmed": "Xác nhận vi phạm",
+      "dismissed": "Bác bỏ"
+    },
+    "entityTypes": {
+      "comment": "Bình luận",
+      "series": "Series",
+      "chapter": "Chapter",
+      "all": "Tất cả loại"
+    },
+    "reasons": {
+      "spam": "Spam / quảng cáo",
+      "harassment": "Quấy rối / xúc phạm",
+      "copyright": "Vi phạm bản quyền",
+      "inappropriate": "Nội dung không phù hợp",
+      "other": "Khác"
+    },
+    "columns": {
+      "reporter": "Người báo cáo",
+      "entity": "Nội dung",
+      "reason": "Loại vi phạm",
+      "status": "Trạng thái",
+      "createdAt": "Thời gian"
+    },
+    "fields": {
+      "details": "Mô tả từ người dùng",
+      "adminNotes": "Ghi chú xử lý",
+      "entityId": "ID nội dung"
+    }
+  },
+  "forbiddenWords": {
+    "add": "Thêm từ",
+    "edit": "Sửa từ",
+    "import": "Import danh sách",
+    "created": "Đã thêm từ cấm",
+    "updated": "Đã cập nhật từ cấm",
+    "deleted": "Đã xóa từ cấm",
+    "imported": "Đã import {{count}} từ mới",
+    "empty": "Chưa có từ cấm nào",
+    "deleteTitle": "Xóa từ cấm",
+    "deleteDesc": "Xóa từ \"{{word}}\" khỏi danh sách?",
+    "importGuide": {
+      "ariaLabel": "Hướng dẫn import danh sách từ cấm",
+      "title": "Hướng dẫn import từ cấm",
+      "intro": "Hệ thống chỉ thêm từ mới. Từ trùng trong file hoặc đã có trong danh sách sẽ được bỏ qua, không ghi đè.",
+      "sections": {
+        "paste": {
+          "title": "1. Dán trực tiếp",
+          "body": "Nhập vào ô danh sách: mỗi dòng một từ. Dòng trống bị bỏ qua.",
+          "example": "spam\nquảng cáo\nlink lạ"
+        },
+        "txt": {
+          "title": "2. File .txt",
+          "body": "Mã hóa UTF-8 (khuyến nghị). Một từ trên mỗi dòng. Dòng bắt đầu bằng # được coi là ghi chú và bỏ qua.",
+          "example": "# danh sách từ cấm\nspam\nquảng cáo"
+        },
+        "csv": {
+          "title": "3. File .csv",
+          "body": "Chỉ đọc cột đầu tiên làm từ cấm. Hàng tiêu đề word / từ / từ cấm sẽ tự bỏ qua. Phân cách bằng dấu phẩy hoặc chấm phẩy đều được.",
+          "example": "word\nspam\nquảng cáo"
+        },
+        "excel": {
+          "title": "4. Từ Excel",
+          "body": "Đặt từ cấm ở cột A (hàng 1 có thể là tiêu đề). File → Lưu thành → CSV UTF-8 (Comma delimited) (.csv), sau đó upload file vừa lưu."
+        },
+        "notes": {
+          "title": "Lưu ý",
+          "items": [
+            "Từ mới import mặc định được bật lọc ngay.",
+            "Kiểm tra trùng không phân biệt hoa thường.",
+            "Không thể import đè lên từ đã tồn tại — cần sửa thủ công từng mục.",
+            "Chỉ dùng một phương thức mỗi lần: dán danh sách hoặc upload file."
+          ]
+        }
+      }
+    },
+    "columns": {
+      "word": "Từ cấm",
+      "active": "Kích hoạt",
+      "activeOn": "Bật",
+      "activeOff": "Tắt"
+    },
+    "fields": {
+      "word": "Từ cấm",
+      "active": "Đang lọc",
+      "bulkWords": "Danh sách từ (mỗi dòng một từ)"
+    }
+  }
+}

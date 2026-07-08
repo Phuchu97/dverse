@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { CmsDataTable } from '@/components/cms/cms-data-table'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -10,7 +11,6 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
   TableBody,
@@ -148,63 +148,54 @@ export function Roles() {
             </Button>
           )}
         </div>
-        {isLoading ? (
-          <Skeleton className='h-[400px] w-full' />
-        ) : (
-          <div className='overflow-x-auto rounded-md border' data-stagger-rows>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className='min-w-[200px]'>{tc('permission')}</TableHead>
-                  {roles.map((r) => (
-                    <TableHead key={r.id} className='text-center text-xs min-w-[100px]'>
-                      <RoleColumnLabel name={r.name} />
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {permissionGroups.map((group) => (
-                  <Fragment key={group.module}>
-                    <TableRow className='bg-muted/30 hover:bg-muted/30'>
-                      <TableCell
-                        colSpan={roleCount + 1}
-                        className='py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'
-                      >
-                        <ModuleGroupLabel module={group.module} />
-                      </TableCell>
-                    </TableRow>
-                    {group.items.map((p) => (
-                      <TableRow key={p.id}>
-                        <TableCell className='min-w-[240px]'>
-                          <PermissionRowLabel code={p.code} />
-                        </TableCell>
-                        {roles.map((r) => {
-                          const checked =
-                            r.name === 'Super Admin' ||
-                            effectiveMatrix[r.id]?.has(p.id)
-                          return (
-                            <TableCell key={r.id} className='text-center'>
-                              <Checkbox
-                                disabled={
-                                  !isSuperAdmin || r.name === 'Super Admin'
-                                }
-                                checked={checked}
-                                onCheckedChange={(v) =>
-                                  toggle(r.id, p.id, !!v)
-                                }
-                              />
-                            </TableCell>
-                          )
-                        })}
-                      </TableRow>
-                    ))}
-                  </Fragment>
+        <CmsDataTable isLoading={isLoading} staggerRows className='overflow-x-auto'>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className='min-w-[200px]'>{tc('permission')}</TableHead>
+                {roles.map((r) => (
+                  <TableHead key={r.id} className='min-w-[100px] text-center text-xs'>
+                    <RoleColumnLabel name={r.name} />
+                  </TableHead>
                 ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {permissionGroups.map((group) => (
+                <Fragment key={group.module}>
+                  <TableRow className='bg-muted/30 hover:bg-muted/30'>
+                    <TableCell
+                      colSpan={roleCount + 1}
+                      className='py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'
+                    >
+                      <ModuleGroupLabel module={group.module} />
+                    </TableCell>
+                  </TableRow>
+                  {group.items.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell className='min-w-[240px]'>
+                        <PermissionRowLabel code={p.code} />
+                      </TableCell>
+                      {roles.map((r) => {
+                        const checked =
+                          r.name === 'Super Admin' || effectiveMatrix[r.id]?.has(p.id)
+                        return (
+                          <TableCell key={r.id} className='text-center'>
+                            <Checkbox
+                              disabled={!isSuperAdmin || r.name === 'Super Admin'}
+                              checked={checked}
+                              onCheckedChange={(v) => toggle(r.id, p.id, !!v)}
+                            />
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  ))}
+                </Fragment>
+              ))}
+            </TableBody>
+          </Table>
+        </CmsDataTable>
       </Main>
     </>
   )

@@ -13,7 +13,7 @@ type Props = {
   description: string
   value: string
   onChange: (url: string) => void
-  aspect?: 'portrait' | 'banner'
+  aspect?: 'portrait' | 'banner' | 'square'
   required?: boolean
   embedded?: boolean
   disabled?: boolean
@@ -49,11 +49,13 @@ export function SeriesImageUploadField({
   const previewClass =
     aspect === 'banner'
       ? 'aspect-[16/9] w-full'
-      : fill
-        ? 'aspect-[2/3] w-full'
-        : compact
-          ? 'aspect-[2/3] w-[10.5rem]'
-          : 'aspect-[2/3] w-[12rem] sm:w-[14rem]'
+      : aspect === 'square'
+        ? 'aspect-square w-[8rem] sm:w-[9rem]'
+        : fill
+          ? 'aspect-[2/3] w-full'
+          : compact
+            ? 'aspect-[2/3] w-[10.5rem]'
+            : 'aspect-[2/3] w-[12rem] sm:w-[14rem]'
 
   const handleFile = async (file: File) => {
     setUploading(true)
@@ -151,7 +153,7 @@ export function SeriesImageUploadField({
           className={cn(
             'flex flex-col',
             fill ? 'w-full gap-2' : compact ? 'w-fit gap-2' : 'gap-3',
-            aspect === 'portrait' && !fill ? 'w-fit' : 'w-full'
+            (aspect === 'portrait' || aspect === 'square') && !fill ? 'w-fit' : 'w-full'
           )}
         >
           {uploadControl}

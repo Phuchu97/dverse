@@ -53,7 +53,8 @@ export function resolvePageBackground(pathname: string): PageBackgroundKey {
   if (
     pathname.startsWith('/dieu-khoan') ||
     pathname.startsWith('/chinh-sach') ||
-    pathname.startsWith('/faq')
+    pathname.startsWith('/faq') ||
+    pathname.startsWith('/lien-he')
   ) {
     return 'info'
   }

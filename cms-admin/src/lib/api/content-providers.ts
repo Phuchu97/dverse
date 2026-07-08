@@ -1,17 +1,24 @@
 import { cmsApi } from './client'
 import type { PaginatedListResponse } from './list-response'
 
+export type BankAccountInfo = {
+  bankName: string
+  branch?: string
+  accountNumber: string
+  accountHolder: string
+}
+
 export type ContentProvider = {
   id: string
   name: string
   logoUrl?: string
   contactEmail?: string
   contactPhone?: string
+  bankAccountInfo?: BankAccountInfo
   revenueSharePercent?: number
   contractFileUrl?: string
   contractExpireAt?: string
   status: string
-  specialtyTags?: string[]
   createdAt: string
 }
 

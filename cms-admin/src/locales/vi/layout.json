@@ -1,0 +1,127 @@
+{
+  "title": "Quản lý giao diện",
+  "description": "Banner trang chủ, trang thông tin, FAQ và liên hệ.",
+  "tabs": {
+    "banners": "Banner",
+    "infoPages": "Trang thông tin",
+    "faq": "FAQ",
+    "contact": "Liên hệ"
+  },
+  "pages": {
+    "banners": {
+      "title": "Banner",
+      "description": "Quản lý banner slider trên trang chủ."
+    },
+    "infoPages": {
+      "title": "Trang thông tin",
+      "description": "Chỉnh sửa nội dung Chính sách, Điều khoản và trang Liên hệ hỗ trợ."
+    },
+    "faq": {
+      "title": "FAQ",
+      "description": "Quản lý câu hỏi thường gặp hiển thị trên web."
+    },
+    "contact": {
+      "title": "Liên hệ",
+      "description": "Cài đặt thông tin liên hệ và xử lý tin nhắn từ người dùng."
+    }
+  },
+  "banner": {
+    "add": "Thêm banner",
+    "edit": "Sửa banner",
+    "created": "Đã tạo banner",
+    "updated": "Đã cập nhật banner",
+    "deleted": "Đã xóa banner",
+    "empty": "Chưa có banner nào",
+    "deleteTitle": "Xóa banner",
+    "deleteDesc": "Xóa banner \"{{title}}\"? Hành động không thể hoàn tác.",
+    "fields": {
+      "title": "Tiêu đề",
+      "subtitle": "Phụ đề",
+      "image": "Ảnh banner",
+      "imageDesc": "Tỷ lệ khuyến nghị 21:9, tối thiểu 1920×820px",
+      "linkType": "Loại liên kết",
+      "linkUrl": "URL / đường dẫn",
+      "seriesId": "ID series",
+      "sortOrder": "Thứ tự",
+      "startsAt": "Bắt đầu hiển thị",
+      "endsAt": "Kết thúc hiển thị"
+    },
+    "linkTypes": {
+      "external": "Liên kết ngoài / nội bộ",
+      "series": "Truyện (series)"
+    },
+    "columns": {
+      "preview": "Ảnh",
+      "title": "Tiêu đề",
+      "link": "Liên kết",
+      "schedule": "Lịch",
+      "visible": "Hiển thị"
+    },
+    "reorderHint": "Kéo thả để đổi thứ tự hiển thị trên trang chủ",
+    "reorderSuccess": "Đã cập nhật thứ tự banner",
+    "reorderDisabledSearch": "Xóa bộ lọc tìm kiếm để sắp xếp thứ tự"
+  },
+  "infoPages": {
+    "chinh-sach": "Chính sách bảo mật",
+    "dieu-khoan": "Điều khoản sử dụng",
+    "lien-he": "Liên hệ hỗ trợ",
+    "saved": "Đã lưu trang thông tin",
+    "fields": {
+      "title": "Tiêu đề",
+      "eyebrow": "Nhãn phụ",
+      "intro": "Giới thiệu",
+      "sections": "Các mục nội dung",
+      "sectionHeading": "Tiêu đề mục",
+      "sectionBody": "Nội dung",
+      "addSection": "Thêm mục",
+      "visible": "Hiển thị trên web"
+    }
+  },
+  "faq": {
+    "add": "Thêm câu hỏi",
+    "edit": "Sửa câu hỏi",
+    "created": "Đã thêm FAQ",
+    "updated": "Đã cập nhật FAQ",
+    "deleted": "Đã xóa FAQ",
+    "empty": "Chưa có câu hỏi nào",
+    "deleteTitle": "Xóa FAQ",
+    "deleteDesc": "Xóa câu hỏi \"{{question}}\"?",
+    "fields": {
+      "question": "Câu hỏi",
+      "answer": "Trả lời"
+    },
+    "columns": {
+      "question": "Câu hỏi",
+      "visible": "Hiển thị"
+    },
+    "reorderHint": "Kéo thả để đổi thứ tự hiển thị trên web",
+    "reorderSuccess": "Đã cập nhật thứ tự FAQ",
+    "reorderDisabledSearch": "Xóa bộ lọc tìm kiếm để sắp xếp thứ tự"
+  },
+  "contact": {
+    "settingsTitle": "Thông tin liên hệ",
+    "messagesTitle": "Tin nhắn gửi đến",
+    "saved": "Đã lưu cài đặt liên hệ",
+    "statusUpdated": "Đã cập nhật trạng thái",
+    "emptyMessages": "Chưa có tin nhắn",
+    "fields": {
+      "supportEmail": "Email hỗ trợ",
+      "hotline": "Hotline",
+      "address": "Địa chỉ",
+      "formEnabled": "Bật biểu mẫu liên hệ",
+      "formIntro": "Giới thiệu biểu mẫu",
+      "formSuccessMessage": "Thông báo sau khi gửi"
+    },
+    "columns": {
+      "name": "Người gửi",
+      "subject": "Chủ đề",
+      "status": "Trạng thái",
+      "createdAt": "Thời gian"
+    },
+    "status": {
+      "new": "Mới",
+      "read": "Đã đọc",
+      "resolved": "Đã xử lý"
+    }
+  }
+}

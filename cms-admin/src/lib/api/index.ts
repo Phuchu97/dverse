@@ -8,6 +8,9 @@ export * from './cms-users'
 export * from './roles'
 export * from './uploads'
 export * from './dashboard'
+export * from './metadata'
+export * from './layout'
+export * from './moderation'
 export * from './taxonomy'
 
 // Legacy alias for sign-in form

@@ -7,10 +7,15 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { useRoleLabel } from '@/hooks/use-role-label'
+import { useAuthStore } from '@/stores/auth-store'
 
 export function AppTitle() {
   const { setOpenMobile } = useSidebar()
   const { t } = useTranslation('common')
+  const roleName = useAuthStore((s) => s.auth.user?.role)
+  const roleLabel = useRoleLabel(roleName)
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -27,9 +32,11 @@ export function AppTitle() {
             <Logo className='size-8 shrink-0' />
             <div className='grid flex-1 text-start text-sm leading-tight'>
               <span className='truncate font-bold'>{t('appName')}</span>
-              <span className='truncate text-xs text-muted-foreground'>
-                {t('appPhase')}
-              </span>
+              {roleLabel ? (
+                <span className='truncate text-xs text-muted-foreground'>
+                  Role: {roleLabel}
+                </span>
+              ) : null}
             </div>
           </Link>
         </SidebarMenuButton>

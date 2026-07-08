@@ -5,8 +5,10 @@ import {
   FileText,
   Settings,
   Shield,
+  ShieldBan,
   Smartphone,
-  UserCog,
+  LayoutTemplate,
+  Tags,
   Users,
 } from 'lucide-react'
 import { Logo } from '@/assets/logo'
@@ -30,7 +32,6 @@ type NavItemConfig =
       items: {
         titleKey: string
         url: string
-        icon?: React.ElementType
         badge?: string
         permission?: string | string[]
       }[]
@@ -53,6 +54,31 @@ export const sidebarNavConfig: SidebarNavGroupConfig[] = [
       },
       { titleKey: 'nav.series', url: '/series', icon: BookOpen },
       { titleKey: 'nav.chapters', url: '/chapters', icon: FileText },
+      { titleKey: 'nav.metadata', url: '/metadata', icon: Tags, permission: 'metadata.view' },
+      {
+        titleKey: 'nav.layout',
+        icon: LayoutTemplate,
+        permission: 'layout.view',
+        items: [
+          { titleKey: 'nav.layoutBanners', url: '/layout/banners', permission: 'layout.view' },
+          { titleKey: 'nav.layoutInfoPages', url: '/layout/info-pages', permission: 'layout.view' },
+          { titleKey: 'nav.layoutFaq', url: '/layout/faq', permission: 'layout.view' },
+          { titleKey: 'nav.layoutContact', url: '/layout/contact', permission: 'layout.view' },
+        ],
+      },
+      {
+        titleKey: 'nav.moderation',
+        icon: ShieldBan,
+        permission: 'moderation.view',
+        items: [
+          { titleKey: 'nav.moderationReports', url: '/moderation/reports', permission: 'moderation.view' },
+          {
+            titleKey: 'nav.moderationForbiddenWords',
+            url: '/moderation/forbidden-words',
+            permission: 'moderation.view',
+          },
+        ],
+      },
       { titleKey: 'nav.appUsers', url: '/app-users', icon: Smartphone },
       { titleKey: 'nav.cmsUsers', url: '/cms-users', icon: Users },
       { titleKey: 'nav.roles', url: '/roles', icon: Shield },
@@ -64,9 +90,7 @@ export const sidebarNavConfig: SidebarNavGroupConfig[] = [
       {
         titleKey: 'nav.settings',
         icon: Settings,
-        items: [
-          { titleKey: 'nav.profile', url: '/settings', icon: UserCog },
-        ],
+        items: [{ titleKey: 'nav.profile', url: '/settings' }],
       },
     ],
   },

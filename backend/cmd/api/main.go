@@ -20,13 +20,16 @@
 package main
 
 import (
+	"context"
 	"log"
 
 	"github.com/dverse/backend/internal/cache"
 	"github.com/dverse/backend/internal/config"
 	"github.com/dverse/backend/internal/database"
+	"github.com/dverse/backend/internal/repository"
 	"github.com/dverse/backend/internal/router"
 	"github.com/dverse/backend/internal/seed"
+	"github.com/dverse/backend/internal/service"
 	"github.com/dverse/backend/internal/storage"
 	"github.com/joho/godotenv"
 )
@@ -58,6 +61,13 @@ func main() {
 
 	if err := seed.Run(db); err != nil {
 		log.Fatalf("seed: %v", err)
+	}
+
+	repo := repository.New(db)
+	if words, err := repo.ListActiveForbiddenWordStrings(context.Background()); err != nil {
+		log.Printf("profanity filter: %v", err)
+	} else {
+		service.ReloadProfanityWords(words)
 	}
 
 	r := router.Setup(cfg, db, redisCache, minioStorage)

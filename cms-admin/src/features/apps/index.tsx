@@ -105,12 +105,12 @@ export function Apps() {
           <div className='flex flex-col gap-4 sm:my-4 sm:flex-row'>
             <Input
               placeholder={t('filterPlaceholder')}
-              className='h-9 w-40 lg:w-62.5'
+              className='h-10 w-40 lg:w-62.5'
               value={searchTerm}
               onChange={handleSearch}
             />
             <Select value={appType} onValueChange={handleTypeChange}>
-              <SelectTrigger className='w-36'>
+              <SelectTrigger className='h-10 w-36'>
                 <SelectValue>{appText.get(appType)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -122,7 +122,7 @@ export function Apps() {
           </div>
 
           <Select value={sort} onValueChange={handleSortChange}>
-            <SelectTrigger className='w-16'>
+            <SelectTrigger className='h-10 w-16'>
               <SelectValue>
                 <SlidersHorizontal size={18} />
               </SelectValue>
