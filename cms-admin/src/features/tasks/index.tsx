@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -22,14 +23,12 @@ export function Tasks() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div className='flex flex-wrap items-end justify-between gap-2'>
-          <div>
-            <h2 className='text-2xl font-bold tracking-tight'>{t('title')}</h2>
-            <p className='text-muted-foreground'>{t('description')}</p>
-          </div>
-          <TasksPrimaryButtons />
-        </div>
+      <Main className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'>
+        <CmsPageHeader
+          title={t('title')}
+          description={t('description')}
+          actions={<TasksPrimaryButtons />}
+        />
         <TasksTable data={[]} />
       </Main>
 

@@ -68,7 +68,9 @@ export function useTasksColumns(): ColumnDef<Task>[] {
           return (
             <div className='flex space-x-2'>
               {label && <Badge variant='outline'>{label.label}</Badge>}
-              <span className='truncate font-medium'>{row.getValue('title')}</span>
+              <span className='truncate font-medium'>
+                {row.getValue('title')}
+              </span>
             </div>
           )
         },

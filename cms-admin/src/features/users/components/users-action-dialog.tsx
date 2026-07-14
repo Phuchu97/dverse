@@ -26,8 +26,8 @@ import {
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/password-input'
 import { SelectDropdown } from '@/components/select-dropdown'
-import { useUserRoles } from '../data/use-user-data'
 import { type User } from '../data/schema'
+import { useUserRoles } from '../data/use-user-data'
 
 type UserForm = {
   firstName: string

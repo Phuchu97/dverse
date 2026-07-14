@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react'
+import { DragHandleDots2Icon } from '@radix-ui/react-icons'
+import { useMutation } from '@tanstack/react-query'
 import {
   DndContext,
   KeyboardSensor,
@@ -15,12 +18,11 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { DragHandleDots2Icon } from '@radix-ui/react-icons'
-import { useMutation } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { layoutApi, type FaqItem } from '@/lib/api/layout'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -31,8 +33,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { layoutApi, type FaqItem } from '@/lib/api/layout'
-import { cn } from '@/lib/utils'
 
 type Props = {
   items: FaqItem[]
@@ -67,7 +67,14 @@ function SortableFaqRow({
   onVisibilityChange: (item: FaqItem, isVisible: boolean) => void
   visibilityPending?: boolean
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: item.id,
     disabled: !canReorder,
   })
@@ -81,7 +88,10 @@ function SortableFaqRow({
     <TableRow
       ref={setNodeRef}
       style={style}
-      className={cn('group transition-colors', isDragging && 'relative z-10 bg-muted/60 shadow-sm')}
+      className={cn(
+        'group transition-colors',
+        isDragging && 'relative z-10 bg-muted/60 shadow-sm'
+      )}
     >
       <TableCell className='w-10 py-3'>
         {canReorder ? (
@@ -95,12 +105,14 @@ function SortableFaqRow({
           </button>
         ) : null}
       </TableCell>
-      <TableCell className='w-12 font-mono text-xs tabular-nums text-muted-foreground'>
+      <TableCell className='w-12 font-mono text-xs text-muted-foreground tabular-nums'>
         {index + 1}
       </TableCell>
       <TableCell className='max-w-md'>
         <div className='font-medium'>{item.question}</div>
-        <div className='line-clamp-2 text-xs text-muted-foreground'>{item.answer}</div>
+        <div className='line-clamp-2 text-xs text-muted-foreground'>
+          {item.answer}
+        </div>
       </TableCell>
       <TableCell>
         <Switch
@@ -180,41 +192,41 @@ export function FaqSortableTable({
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
-          <Table>
-            <TableHeader>
-              <TableRow className='hover:bg-transparent'>
-                <TableHead className='w-10' aria-hidden={!canReorder} />
-                <TableHead className='w-12'>#</TableHead>
-                <TableHead>{t('faq.columns.question')}</TableHead>
-                <TableHead>{t('faq.columns.visible')}</TableHead>
-                <TableHead className='w-24' />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item, index) => (
-                <SortableFaqRow
-                  key={item.id}
-                  item={item}
-                  index={index}
-                  canReorder={canReorder}
-                  canEdit={canEdit}
-                  canDelete={canDelete}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                  onVisibilityChange={onVisibilityChange}
-                  visibilityPending={visibilityPending}
-                />
-              ))}
-              {!items.length && (
-                <TableRow>
-                  <TableCell colSpan={5} className='h-24 text-center text-muted-foreground'>
-                    {t('faq.empty')}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+    >
+      <SortableContext
+        items={items.map((item) => item.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        <Table>
+          <TableHeader>
+            <TableRow className='hover:bg-transparent'>
+              <TableHead className='w-10' aria-hidden={!canReorder} />
+              <TableHead className='w-12'>#</TableHead>
+              <TableHead>{t('faq.columns.question')}</TableHead>
+              <TableHead>{t('faq.columns.visible')}</TableHead>
+              <TableHead className='w-24' />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((item, index) => (
+              <SortableFaqRow
+                key={item.id}
+                item={item}
+                index={index}
+                canReorder={canReorder}
+                canEdit={canEdit}
+                canDelete={canDelete}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onVisibilityChange={onVisibilityChange}
+                visibilityPending={visibilityPending}
+              />
+            ))}
+          </TableBody>
         </Table>
       </SortableContext>
     </DndContext>

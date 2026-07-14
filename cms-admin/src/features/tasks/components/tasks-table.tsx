@@ -13,7 +13,6 @@ import {
   useReactTable,
 } from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
-import { BezelCard } from '@/components/cms/bezel-card'
 import { cn } from '@/lib/utils'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import {
@@ -24,6 +23,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsListEmptyState } from '@/components/cms/cms-list-empty-state'
+import { CmsNoResultsState } from '@/components/cms/cms-no-results-state'
 import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
 import { useTaskPriorities, useTaskStatuses } from '../data/data'
 import { type Task } from '../data/schema'
@@ -38,7 +40,6 @@ type DataTableProps = {
 
 export function TasksTable({ data }: DataTableProps) {
   const { t } = useTranslation('tasks', { keyPrefix: 'table' })
-  const { t: td } = useTranslation('components', { keyPrefix: 'dataTable' })
   const statuses = useTaskStatuses()
   const priorities = useTaskPriorities()
   const columns = useTasksColumns()
@@ -105,6 +106,15 @@ export function TasksTable({ data }: DataTableProps) {
     ensurePageInRange(pageCount)
   }, [pageCount, ensurePageInRange])
 
+  const hasActiveFilters =
+    Boolean(globalFilter) ||
+    columnFilters.some((f) => {
+      const v = f.value
+      if (Array.isArray(v)) return v.length > 0
+      return Boolean(v)
+    })
+  const isEmpty = table.getRowModel().rows.length === 0
+
   return (
     <div
       className={cn(
@@ -128,71 +138,76 @@ export function TasksTable({ data }: DataTableProps) {
           },
         ]}
       />
-      <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
-        <Table className='min-w-xl'>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead
-                      key={header.id}
-                      colSpan={header.colSpan}
-                      className={cn(
-                        header.column.columnDef.meta?.className,
-                        header.column.columnDef.meta?.thClassName
-                      )}
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
+      {isEmpty ? (
+        hasActiveFilters ? (
+          <CmsNoResultsState
+            query={typeof globalFilter === 'string' ? globalFilter : ''}
+            onClearFilters={() => {
+              table.resetColumnFilters()
+              table.setGlobalFilter('')
+            }}
+          />
+        ) : (
+          <CmsListEmptyState />
+        )
+      ) : (
+        <>
+          <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
+            <Table className='min-w-xl'>
+              <TableHeader>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow key={headerGroup.id}>
+                    {headerGroup.headers.map((header) => {
+                      return (
+                        <TableHead
+                          key={header.id}
+                          colSpan={header.colSpan}
+                          className={cn(
+                            header.column.columnDef.meta?.className,
+                            header.column.columnDef.meta?.thClassName
                           )}
-                    </TableHead>
-                  )
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && 'selected'}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={cn(
-                        cell.column.columnDef.meta?.className,
-                        cell.column.columnDef.meta?.tdClassName
-                      )}
-                    >
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className='h-24 text-center'
-                >
-                  {td('noResults')}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </BezelCard>
-      <DataTablePagination table={table} className='mt-auto' />
-      <DataTableBulkActions table={table} />
+                        >
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(
+                                header.column.columnDef.header,
+                                header.getContext()
+                              )}
+                        </TableHead>
+                      )
+                    })}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {table.getRowModel().rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() && 'selected'}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          cell.column.columnDef.meta?.className,
+                          cell.column.columnDef.meta?.tdClassName
+                        )}
+                      >
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext()
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </BezelCard>
+          <DataTablePagination table={table} className='mt-auto' />
+          <DataTableBulkActions table={table} />
+        </>
+      )}
     </div>
   )
 }

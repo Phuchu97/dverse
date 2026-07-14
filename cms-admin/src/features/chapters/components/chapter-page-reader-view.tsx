@@ -1,9 +1,9 @@
-import { ChevronLeftIcon, ChevronRightIcon } from '@radix-ui/react-icons'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ChevronLeftIcon, ChevronRightIcon } from '@radix-ui/react-icons'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
 import { resolveMediaUrl } from '@/lib/media-url'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 import type { LayoutMode } from './chapter-layout-mode-toggle'
 
 export type ReaderPage = {
@@ -83,7 +83,9 @@ export function ChapterPageReaderView({
     if (!viewport) return
 
     updateVerticalScrollState()
-    viewport.addEventListener('scroll', updateVerticalScrollState, { passive: true })
+    viewport.addEventListener('scroll', updateVerticalScrollState, {
+      passive: true,
+    })
     const observer = new ResizeObserver(updateVerticalScrollState)
     observer.observe(viewport)
 
@@ -99,7 +101,9 @@ export function ChapterPageReaderView({
     if (!viewport) return
 
     updateHorizontalScrollState()
-    viewport.addEventListener('scroll', updateHorizontalScrollState, { passive: true })
+    viewport.addEventListener('scroll', updateHorizontalScrollState, {
+      passive: true,
+    })
     const observer = new ResizeObserver(updateHorizontalScrollState)
     observer.observe(viewport)
 
@@ -122,7 +126,8 @@ export function ChapterPageReaderView({
     }
 
     const viewport = verticalRef.current
-    const target = viewport?.querySelectorAll<HTMLElement>('[data-reader-page]')[index]
+    const target =
+      viewport?.querySelectorAll<HTMLElement>('[data-reader-page]')[index]
     if (viewport && target) {
       viewport.scrollTo({ top: Math.max(0, target.offsetTop - 12) })
       updateVerticalScrollState()
@@ -188,7 +193,9 @@ export function ChapterPageReaderView({
                   alt={t('pageAlt', { number: page.pageNumber ?? index + 1 })}
                   className={cn(
                     IMAGE_CLASS,
-                    isVertical ? 'scale-100 opacity-100' : 'scale-[0.98] opacity-0',
+                    isVertical
+                      ? 'scale-100 opacity-100'
+                      : 'scale-[0.98] opacity-0',
                     imageClassName
                   )}
                   loading='lazy'
@@ -244,7 +251,9 @@ export function ChapterPageReaderView({
                     alt={t('pageAlt', { number: page.pageNumber ?? index + 1 })}
                     className={cn(
                       IMAGE_CLASS,
-                      isHorizontal ? 'scale-100 opacity-100' : 'scale-[0.98] opacity-0',
+                      isHorizontal
+                        ? 'scale-100 opacity-100'
+                        : 'scale-[0.98] opacity-0',
                       imageClassName
                     )}
                     loading='lazy'

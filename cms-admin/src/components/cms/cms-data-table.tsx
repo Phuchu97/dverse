@@ -1,15 +1,20 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BezelCard } from '@/components/cms/bezel-card'
-import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
+import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsListEmptyState } from '@/components/cms/cms-list-empty-state'
+import { CmsNoResultsState } from '@/components/cms/cms-no-results-state'
+import { CmsTablePagination } from '@/components/cms/cms-table-pagination'
 
 /** Uniform height for search inputs, selects, and comboboxes in CMS filter toolbars */
 export const CMS_FILTER_CONTROL_CLASS =
   '[&_[data-slot=input]]:!h-10 [&_[data-slot=select-trigger]]:!h-10 [&_button[role=combobox]]:!h-10'
+
+/** Gap between filter panel / toolbar and table: 24px (mobile/tablet) → 32px (desktop) */
+export const CMS_FILTER_TO_TABLE_GAP_CLASS = 'space-y-6 lg:space-y-8'
 
 export type CmsDataTableSearchProps = {
   value: string
@@ -37,8 +42,18 @@ type CmsDataTableProps = {
   hint?: ReactNode
   isLoading?: boolean
   loadingClassName?: string
+  /** True empty catalog / queue (no filters). Prefer over inline empty table rows. */
   empty?: ReactNode
   isEmpty?: boolean
+  /**
+   * When the list is empty because search/filters are active.
+   * Renders the shared no-results state instead of `empty`.
+   */
+  hasActiveFilters?: boolean
+  /** Clears search + filters; shown on the no-results state */
+  onClearFilters?: () => void
+  /** Optional search text shown as a chip in no-results */
+  searchQuery?: string
   pagination?: CmsDataTablePaginationProps
   staggerRows?: boolean
   /** Children already include BezelCard (e.g. ChapterSortableTable) */
@@ -58,6 +73,9 @@ export function CmsDataTable({
   loadingClassName,
   empty,
   isEmpty = false,
+  hasActiveFilters = false,
+  onClearFilters,
+  searchQuery,
   pagination,
   staggerRows = false,
   bare = false,
@@ -66,6 +84,7 @@ export function CmsDataTable({
 }: CmsDataTableProps) {
   const { t: tc } = useTranslation('common')
   const showToolbar = Boolean(toolbar || search || filters || actions)
+  const queryForChip = searchQuery ?? search?.value
 
   const tableBody = bare ? (
     children
@@ -77,8 +96,17 @@ export function CmsDataTable({
     </div>
   )
 
+  const emptyContent =
+    isEmpty && hasActiveFilters ? (
+      <CmsNoResultsState query={queryForChip} onClearFilters={onClearFilters} />
+    ) : isEmpty && empty ? (
+      empty
+    ) : isEmpty ? (
+      <CmsListEmptyState />
+    ) : null
+
   return (
-    <div className={cn('space-y-4', className)}>
+    <div className={cn(CMS_FILTER_TO_TABLE_GAP_CLASS, className)}>
       {filterPanel}
 
       {showToolbar &&
@@ -101,7 +129,9 @@ export function CmsDataTable({
               {filters}
             </div>
             {actions ? (
-              <div className='flex shrink-0 flex-wrap items-center gap-2'>{actions}</div>
+              <div className='flex shrink-0 flex-wrap items-center gap-2'>
+                {actions}
+              </div>
             ) : null}
           </div>
         ))}
@@ -118,8 +148,8 @@ export function CmsDataTable({
         <Skeleton
           className={cn('h-[400px] w-full rounded-[1.75rem]', loadingClassName)}
         />
-      ) : isEmpty && empty ? (
-        empty
+      ) : emptyContent ? (
+        emptyContent
       ) : (
         <>
           {tableBody}
@@ -144,11 +174,17 @@ type CmsDataTableFilterPanelProps = {
 }
 
 /** Labeled filter grid above the table toolbar */
-export function CmsDataTableFilterPanel({ children, className }: CmsDataTableFilterPanelProps) {
+export function CmsDataTableFilterPanel({
+  children,
+  className,
+}: CmsDataTableFilterPanelProps) {
   return (
     <BezelCard
       padding='sm'
-      innerClassName={cn('grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_12rem]', className)}
+      innerClassName={cn(
+        'grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_12rem]',
+        className
+      )}
     >
       {children}
     </BezelCard>
@@ -167,10 +203,8 @@ export function CmsDataTableFilterField({
   className,
 }: CmsDataTableFilterFieldProps) {
   return (
-    <div className={cn('grid gap-1.5', CMS_FILTER_CONTROL_CLASS, className)}>
-      <Label className='text-[11px] uppercase tracking-wider text-muted-foreground'>
-        {label}
-      </Label>
+    <div className={cn('grid gap-2', CMS_FILTER_CONTROL_CLASS, className)}>
+      <Label className='text-sm font-medium'>{label}</Label>
       {children}
     </div>
   )

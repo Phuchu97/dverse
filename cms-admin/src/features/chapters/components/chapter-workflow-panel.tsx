@@ -1,9 +1,9 @@
-import { StatusPill } from '@/components/cms/status-pill'
-import { Button } from '@/components/ui/button'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/stores/auth-store'
-import { cn } from '@/lib/utils'
 import type { Chapter } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { StatusPill } from '@/components/cms/status-pill'
 import {
   formatChapterDate,
   getActionLabel,
@@ -37,7 +37,9 @@ export function ChapterWorkflowPanel({
   onSave,
 }: Props) {
   const { t: tc } = useTranslation('common')
-  const { t } = useTranslation('chapters', { keyPrefix: 'detail.workflowPanel' })
+  const { t } = useTranslation('chapters', {
+    keyPrefix: 'detail.workflowPanel',
+  })
   const { t: tw } = useTranslation('workflow', { keyPrefix: 'steps' })
   const permissions = useAuthStore((s) => s.auth.user?.permissions ?? [])
   const workflowSteps = getChapterWorkflowSteps()
@@ -60,19 +62,23 @@ export function ChapterWorkflowPanel({
     <section className='grid gap-6'>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div>
-          <p className='mb-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground'>
+          <p className='mb-2 text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase'>
             {t('eyebrow')}
           </p>
           <div className='flex flex-wrap items-center gap-2'>
             <StatusPill status={chapter.status} />
             {chapter.status === 'scheduled' && chapter.scheduledAt && (
               <span className='text-xs text-muted-foreground'>
-                {t('goesLive', { date: formatChapterDate(chapter.scheduledAt) })}
+                {t('goesLive', {
+                  date: formatChapterDate(chapter.scheduledAt),
+                })}
               </span>
             )}
             {chapter.publishedAt && chapter.status === 'published' && (
               <span className='text-xs text-muted-foreground'>
-                {t('publishedAt', { date: formatChapterDate(chapter.publishedAt) })}
+                {t('publishedAt', {
+                  date: formatChapterDate(chapter.publishedAt),
+                })}
               </span>
             )}
           </div>
@@ -82,7 +88,7 @@ export function ChapterWorkflowPanel({
             <Button
               size='sm'
               variant='secondary'
-              className='rounded-full transition-[transform,opacity] duration-300 active:scale-[0.98]'
+              className='transition-[transform,opacity] duration-300 active:scale-[0.98]'
               disabled={saveDisabled || savePending || loading}
               onClick={onSave}
             >
@@ -93,11 +99,12 @@ export function ChapterWorkflowPanel({
             <Button
               key={action}
               size='sm'
-              className='rounded-full'
               variant={
                 action === 'reject' || action === 'unpublish'
                   ? 'outline'
-                  : action === 'submit' || action === 'publish' || action === 'approve'
+                  : action === 'submit' ||
+                      action === 'publish' ||
+                      action === 'approve'
                     ? 'default'
                     : 'outline'
               }
@@ -124,7 +131,9 @@ export function ChapterWorkflowPanel({
                 'rounded-xl px-4 py-3 transition-colors',
                 isCurrent && 'bg-primary/7 ring-1 ring-primary/35',
                 isComplete && !isCurrent && 'bg-muted/25 ring-1 ring-border/40',
-                !isComplete && !isCurrent && 'bg-muted/10 ring-1 ring-border/20 opacity-70'
+                !isComplete &&
+                  !isCurrent &&
+                  'bg-muted/10 opacity-70 ring-1 ring-border/20'
               )}
             >
               <div className='mb-1 flex items-center gap-2'>
@@ -132,8 +141,12 @@ export function ChapterWorkflowPanel({
                   className={cn(
                     'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums',
                     isCurrent && 'bg-primary text-primary-foreground',
-                    isComplete && !isCurrent && 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-                    !isComplete && !isCurrent && 'bg-muted text-muted-foreground'
+                    isComplete &&
+                      !isCurrent &&
+                      'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+                    !isComplete &&
+                      !isCurrent &&
+                      'bg-muted text-muted-foreground'
                   )}
                 >
                   {isComplete && !isCurrent ? '✓' : index + 1}

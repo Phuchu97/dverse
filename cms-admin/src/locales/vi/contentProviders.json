@@ -4,7 +4,23 @@
   "addCp": "Thêm CP",
   "viewDetail": "Xem chi tiết",
   "exportStarted": "Đang xuất file",
+  "empty": {
+    "title": "Chưa có nhà cung cấp nào",
+    "description": "Tạo CP đầu tiên để bắt đầu quản lý đối tác nội dung."
+  },
+  "filters": {
+    "search": "Tìm kiếm",
+    "searchPlaceholder": "Tên nhà cung cấp...",
+    "contactEmail": "Email liên hệ",
+    "contactEmailPlaceholder": "email@example.com",
+    "status": "Trạng thái",
+    "allStatuses": "Tất cả trạng thái",
+    "dateFrom": "Ngày tạo từ",
+    "dateTo": "Ngày tạo đến",
+    "datePlaceholder": "dd/mm/yyyy"
+  },
   "columns": {
+    "logo": "Logo",
     "name": "Tên",
     "contact": "Liên hệ",
     "status": "Trạng thái",

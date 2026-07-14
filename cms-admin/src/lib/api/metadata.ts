@@ -46,7 +46,10 @@ export type TaxonomyOptions = {
 
 const codeKeyedTypes = new Set<MetadataType>(['content-formats', 'age-ratings'])
 
-export function metadataIdParam(type: MetadataType, item: MetadataItem): string {
+export function metadataIdParam(
+  type: MetadataType,
+  item: MetadataItem
+): string {
   return codeKeyedTypes.has(type) ? (item.code ?? item.id) : item.id
 }
 
@@ -65,8 +68,18 @@ function buildListParams(params?: {
 }
 
 export const metadataApi = {
-  list: (type: MetadataType, params?: { search?: string; visibleOnly?: boolean; page?: number; perPage?: number }) =>
-    cmsApi.get<MetadataListResponse>(`/${type}`, { params: buildListParams(params) }),
+  list: (
+    type: MetadataType,
+    params?: {
+      search?: string
+      visibleOnly?: boolean
+      page?: number
+      perPage?: number
+    }
+  ) =>
+    cmsApi.get<MetadataListResponse>(`/${type}`, {
+      params: buildListParams(params),
+    }),
 
   create: (type: MetadataType, data: { name: string }) =>
     cmsApi.post(`/${type}`, data),
@@ -75,7 +88,9 @@ export const metadataApi = {
     cmsApi.put(`/${type}/${encodeURIComponent(id)}`, data),
 
   setVisibility: (type: MetadataType, id: string, isVisible: boolean) =>
-    cmsApi.patch(`/${type}/${encodeURIComponent(id)}/visibility`, { isVisible }),
+    cmsApi.patch(`/${type}/${encodeURIComponent(id)}/visibility`, {
+      isVisible,
+    }),
 
   remove: (type: MetadataType, id: string) =>
     cmsApi.delete(`/${type}/${encodeURIComponent(id)}`),

@@ -1,11 +1,11 @@
-import { FileTextIcon, UploadIcon } from '@radix-ui/react-icons'
 import { useState } from 'react'
+import { FileTextIcon, UploadIcon } from '@radix-ui/react-icons'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { BezelCard } from '@/components/cms/bezel-card'
-import { Button } from '@/components/ui/button'
 import { uploadsApi } from '@/lib/api/uploads'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { BezelCard } from '@/components/cms/bezel-card'
 
 type Props = {
   label: string
@@ -27,7 +27,9 @@ export function CpDocumentUploadField({
   onChange,
   disabled = false,
 }: Props) {
-  const { t } = useTranslation('contentProviders', { keyPrefix: 'documentUpload' })
+  const { t } = useTranslation('contentProviders', {
+    keyPrefix: 'documentUpload',
+  })
   const [uploading, setUploading] = useState(false)
   const [localName, setLocalName] = useState(fileName ?? '')
   const inputId = 'cp-document-upload'
@@ -58,7 +60,11 @@ export function CpDocumentUploadField({
         <p className='text-sm font-medium'>{label}</p>
         <p className='text-xs text-muted-foreground'>{description}</p>
       </div>
-      <BezelCard padding='sm' className='w-fit' innerClassName='flex w-fit flex-col gap-3'>
+      <BezelCard
+        padding='sm'
+        className='w-fit'
+        innerClassName='flex w-fit flex-col gap-3'
+      >
         <button
           type='button'
           disabled={!canPick}
@@ -104,7 +110,7 @@ export function CpDocumentUploadField({
             type='button'
             variant='outline'
             size='sm'
-            className='w-full rounded-full transition-[transform,background-color] duration-300 active:scale-[0.98]'
+            className='w-full transition-[transform,background-color] duration-300 active:scale-[0.98]'
             disabled={uploading || disabled}
             onClick={openFilePicker}
           >
@@ -116,7 +122,7 @@ export function CpDocumentUploadField({
               type='button'
               variant='ghost'
               size='sm'
-              className='w-full rounded-full text-muted-foreground'
+              className='w-full text-muted-foreground'
               disabled={uploading || disabled}
               onClick={() => {
                 setLocalName('')

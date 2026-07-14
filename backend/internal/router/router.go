@@ -68,9 +68,24 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 			protected.POST("/auth/logout-all", authHandler.LogoutAll)
 			protected.GET("/auth/me", authHandler.Me)
 
-			protected.GET("/dashboard/stats", dashboardHandler.Stats)
-			protected.GET("/dashboard/pending-chapters", dashboardHandler.PendingChapters)
-			protected.GET("/dashboard/cp/:id/stats", dashboardHandler.CPStats)
+			protected.GET("/dashboard/stats",
+				middleware.RequireAnyPermission(authSvc, "analytics.view", "analytics.view_own_cp"),
+				dashboardHandler.Stats)
+			protected.GET("/dashboard/pending-chapters",
+				middleware.RequireAnyPermission(authSvc, "analytics.view", "analytics.view_own_cp"),
+				dashboardHandler.PendingChapters)
+			protected.GET("/dashboard/cp/:id/stats",
+				middleware.RequireAnyPermission(authSvc, "analytics.view", "analytics.view_own_cp"),
+				dashboardHandler.CPStats)
+			protected.GET("/dashboard/analytics/views-trend",
+				middleware.RequireAnyPermission(authSvc, "analytics.view", "analytics.view_own_cp"),
+				dashboardHandler.ViewsTrend)
+			protected.GET("/dashboard/analytics/output-trend",
+				middleware.RequireAnyPermission(authSvc, "analytics.view", "analytics.view_own_cp"),
+				dashboardHandler.OutputTrend)
+			protected.GET("/dashboard/analytics/dau-trend",
+				middleware.RequirePermission(authSvc, "analytics.view"),
+				dashboardHandler.DAUTrend)
 
 			protected.GET("/content-providers", middleware.RequirePermission(authSvc, "cp_management.view"), cpHandler.List)
 			protected.GET("/content-providers/export", middleware.RequirePermission(authSvc, "cp_management.view"), cpHandler.ExportCSV)

@@ -2,7 +2,9 @@ package cms
 
 import (
 	"net/http"
+	"strconv"
 
+	"github.com/dverse/backend/internal/auth"
 	"github.com/dverse/backend/internal/middleware"
 	"github.com/dverse/backend/internal/models"
 	"github.com/dverse/backend/internal/repository"
@@ -40,4 +42,68 @@ func (h *DashboardHandler) PendingChapters(c *gin.Context) {
 		items = []models.Chapter{}
 	}
 	c.JSON(http.StatusOK, items)
+}
+
+func analyticsFilterFromRequest(c *gin.Context, claims *auth.CmsClaims) repository.AnalyticsFilter {
+	days, _ := strconv.Atoi(c.DefaultQuery("days", "14"))
+	cpFilter := repository.CPFilterFromClaims(claims.RoleName, claims.CPIDs)
+	// analytics.view_own_cp without analytics.view always scopes to assigned CPs
+	if !containsPermission(claims.Permissions, "analytics.view") &&
+		containsPermission(claims.Permissions, "analytics.view_own_cp") &&
+		len(cpFilter) == 0 && len(claims.CPIDs) > 0 {
+		cpFilter = claims.CPIDs
+	}
+	return repository.AnalyticsFilter{
+		CPFilter: cpFilter,
+		Format:   c.Query("format"),
+		GenreID:  c.Query("genreId"),
+		Days:     days,
+	}
+}
+
+func containsPermission(perms []string, code string) bool {
+	for _, p := range perms {
+		if p == code {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *DashboardHandler) ViewsTrend(c *gin.Context) {
+	claims := middleware.GetCmsClaims(c)
+	filter := analyticsFilterFromRequest(c, claims)
+	data, err := h.repo.GetAnalyticsViewsTrend(c.Request.Context(), filter)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
+func (h *DashboardHandler) OutputTrend(c *gin.Context) {
+	claims := middleware.GetCmsClaims(c)
+	filter := analyticsFilterFromRequest(c, claims)
+	data, err := h.repo.GetAnalyticsOutputTrend(c.Request.Context(), filter)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
+func (h *DashboardHandler) DAUTrend(c *gin.Context) {
+	claims := middleware.GetCmsClaims(c)
+	// Global user metrics require system-wide analytics.view
+	if !containsPermission(claims.Permissions, "analytics.view") {
+		c.JSON(http.StatusForbidden, gin.H{"message": "permission denied"})
+		return
+	}
+	days, _ := strconv.Atoi(c.DefaultQuery("days", "14"))
+	data, err := h.repo.GetAnalyticsDAUTrend(c.Request.Context(), days)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
 }

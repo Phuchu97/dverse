@@ -1,3 +1,6 @@
+import { useRef, useState } from 'react'
+import { UploadIcon } from '@radix-ui/react-icons'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   DndContext,
   KeyboardSensor,
@@ -16,16 +19,13 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { UploadIcon } from '@radix-ui/react-icons'
-import { useRef, useState } from 'react'
+import { GripVerticalIcon, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { chaptersApi, type ChapterPage } from '@/lib/api'
 import { resolveMediaUrl } from '@/lib/media-url'
 import { cn } from '@/lib/utils'
-import { GripVerticalIcon, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { ChapterLayoutModeToggle } from './chapter-layout-mode-toggle'
 
 type Props = {
@@ -47,9 +47,10 @@ function SortablePageItem({
   deleting: boolean
 }) {
   const { t } = useTranslation('chapters', { keyPrefix: 'editor' })
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
-    id: page.id,
-  })
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({
+      id: page.id,
+    })
 
   return (
     <li
@@ -70,12 +71,14 @@ function SortablePageItem({
         >
           <GripVerticalIcon className='h-4 w-4' />
         </button>
-        <p className='font-mono text-xs tabular-nums text-muted-foreground'>#{index + 1}</p>
+        <p className='font-mono text-xs text-muted-foreground tabular-nums'>
+          #{index + 1}
+        </p>
         <Button
           type='button'
           variant='ghost'
           size='icon'
-          className='ms-auto h-8 w-8 rounded-full text-muted-foreground hover:text-destructive'
+          className='ms-auto h-8 w-8 text-muted-foreground hover:text-destructive'
           disabled={deleting}
           onClick={() => onDelete(page.id)}
           aria-label={t('removePage', { number: index + 1 })}
@@ -99,7 +102,9 @@ export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
   const { t: tt } = useTranslation('chapters', { keyPrefix: 'toast' })
   const fileRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
-  const [layoutMode, setLayoutMode] = useState<'vertical' | 'horizontal'>('vertical')
+  const [layoutMode, setLayoutMode] = useState<'vertical' | 'horizontal'>(
+    'vertical'
+  )
   const [pages, setPages] = useState<ChapterPage[]>([])
 
   const { data: chapter, isLoading } = useQuery({
@@ -126,7 +131,8 @@ export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
   })
 
   const reorderMutation = useMutation({
-    mutationFn: (pageIds: string[]) => chaptersApi.reorderPages(chapterId, pageIds),
+    mutationFn: (pageIds: string[]) =>
+      chaptersApi.reorderPages(chapterId, pageIds),
     onSuccess: () => {
       invalidate()
       toast.success(tt('pageOrderUpdated'))
@@ -168,7 +174,9 @@ export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
   }
 
   const handleFiles = (files: FileList | File[]) => {
-    const list = Array.from(files).filter((file) => file.type.startsWith('image/'))
+    const list = Array.from(files).filter((file) =>
+      file.type.startsWith('image/')
+    )
     if (!list.length) {
       toast.error(tt('selectImages'))
       return
@@ -233,7 +241,10 @@ export function ChapterPageEditor({ chapterId, onUpdated }: Props) {
                 <p className='text-xs text-muted-foreground'>
                   {t('pageCountReorder', { count: displayPages.length })}
                 </p>
-                <ChapterLayoutModeToggle value={layoutMode} onChange={setLayoutMode} />
+                <ChapterLayoutModeToggle
+                  value={layoutMode}
+                  onChange={setLayoutMode}
+                />
               </div>
               <div
                 className={cn(

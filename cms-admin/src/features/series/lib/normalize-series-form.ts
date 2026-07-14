@@ -1,6 +1,11 @@
 import type { Series } from '@/lib/api'
 
-export const SERIES_STATUSES = ['ongoing', 'completed', 'hiatus', 'upcoming'] as const
+export const SERIES_STATUSES = [
+  'ongoing',
+  'completed',
+  'hiatus',
+  'upcoming',
+] as const
 
 export type SeriesStatus = (typeof SERIES_STATUSES)[number]
 

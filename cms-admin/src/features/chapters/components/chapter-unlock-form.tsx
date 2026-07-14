@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next'
-import { BezelCard } from '@/components/cms/bezel-card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -9,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { BezelCard } from '@/components/cms/bezel-card'
 
 export type UnlockDraft = {
   unlockType: string
@@ -39,23 +39,18 @@ export function ChapterUnlockForm({
   const { t: ts } = useTranslation('chapters', { keyPrefix: 'specialTags' })
 
   const showPreviewPages = contentFormat === 'manga'
-  const showPreviewPercent =
-    contentFormat === 'light_novel' && draft.unlockType !== 'free'
 
   return (
     <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
-      <h4 className='mb-3 text-sm font-semibold tracking-tight'>{t('title')}</h4>
+      <h4 className='mb-3 text-sm font-semibold tracking-tight'>
+        {t('title')}
+      </h4>
       <div className='grid gap-3 sm:grid-cols-2'>
         <div className='grid gap-2'>
           <Label>{t('unlockType')}</Label>
           <Select
             value={draft.unlockType}
-            onValueChange={(v) =>
-              onChange({
-                unlockType: v,
-                ...(v === 'free' ? { previewPercent: '' } : {}),
-              })
-            }
+            onValueChange={(v) => onChange({ unlockType: v })}
             disabled={disabled}
           >
             <SelectTrigger className='w-full'>
@@ -107,26 +102,13 @@ export function ChapterUnlockForm({
             />
           </div>
         )}
-        {showPreviewPercent && (
-          <div className='grid gap-2'>
-            <Label>{tf('previewPercent')}</Label>
-            <Input
-              type='number'
-              step='1'
-              min={1}
-              max={99}
-              className='w-full'
-              value={draft.previewPercent}
-              disabled={disabled}
-              onChange={(e) => onChange({ previewPercent: e.target.value })}
-            />
-          </div>
-        )}
         <div className='grid gap-2'>
           <Label>{tf('specialTag')}</Label>
           <Select
             value={draft.specialTag || 'none'}
-            onValueChange={(v) => onChange({ specialTag: v === 'none' ? '' : v })}
+            onValueChange={(v) =>
+              onChange({ specialTag: v === 'none' ? '' : v })
+            }
             disabled={disabled}
           >
             <SelectTrigger className='w-full'>

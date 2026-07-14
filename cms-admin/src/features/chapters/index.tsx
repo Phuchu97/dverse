@@ -1,18 +1,17 @@
+import { useEffect, useState } from 'react'
+import { ArrowLeftIcon, PlusIcon, UploadIcon } from '@radix-ui/react-icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { ArrowLeftIcon, PlusIcon, UploadIcon } from '@radix-ui/react-icons'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { BezelCard } from '@/components/cms/bezel-card'
-import { CmsDataTable } from '@/components/cms/cms-data-table'
-import { CmsPageHeader } from '@/components/cms/cms-page-header'
-import { ConfigDrawer } from '@/components/config-drawer'
-import { Header } from '@/components/layout/header'
-import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { chaptersApi, seriesApi, type Chapter } from '@/lib/api'
+import {
+  getContentFormatLabel,
+  isTextContentFormat,
+} from '@/lib/content-format'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { isOneshotSeries } from '@/lib/series-type'
+import { usePermission } from '@/hooks/usePermission'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,11 +24,15 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { usePermission } from '@/hooks/usePermission'
-import { chaptersApi, seriesApi, type Chapter } from '@/lib/api'
-import { getContentFormatLabel, isTextContentFormat } from '@/lib/content-format'
-import { isOneshotSeries } from '@/lib/series-type'
-import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsDataTable } from '@/components/cms/cms-data-table'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
 import { SeriesBulkImportDialog } from '@/features/series/components/series-bulk-import-dialog'
 import { ChapterSortableTable } from './components/chapter-sortable-table'
 
@@ -37,7 +40,9 @@ export function Chapters() {
   const { t } = useTranslation('chapters', { keyPrefix: 'pipeline' })
   const { t: tChapters } = useTranslation('chapters')
   const { t: tc } = useTranslation('common')
-  const { seriesId } = useParams({ from: '/_authenticated/series/$seriesId/chapters/' })
+  const { seriesId } = useParams({
+    from: '/_authenticated/series/$seriesId/chapters/',
+  })
   const navigate = useNavigate()
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const queryClient = useQueryClient()
@@ -60,7 +65,8 @@ export function Chapters() {
   const { data: chapterData, isLoading } = useQuery({
     queryKey: ['chapters', seriesId, page, pageSize],
     queryFn: async () =>
-      (await chaptersApi.listBySeries(seriesId, { page, perPage: pageSize })).data,
+      (await chaptersApi.listBySeries(seriesId, { page, perPage: pageSize }))
+        .data,
   })
 
   const chapterList = chapterData?.items ?? []
@@ -110,14 +116,13 @@ export function Chapters() {
         ref={containerRef}
         className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
       >
-        <Button variant='ghost' size='sm' className='w-fit rounded-full' asChild>
+        <Button variant='ghost' size='sm' className='w-fit' asChild>
           <Link to='/series/$seriesId/edit' params={{ seriesId }}>
             <ArrowLeftIcon className='me-1 h-4 w-4' /> {t('backToSeries')}
           </Link>
         </Button>
 
         <CmsPageHeader
-          eyebrow={oneshot ? t('eyebrowOneshot') : t('eyebrowSeries')}
           title={series?.titleVn ?? tc('chapters')}
           thumbnailUrl={series?.thumbnailUrl}
           thumbnailAlt={series?.titleVn}
@@ -139,15 +144,21 @@ export function Chapters() {
                   <Button
                     type='button'
                     variant='outline'
-                    className='rounded-full transition-[transform] duration-300 active:scale-[0.98]'
+                    className='transition-[transform] duration-300 active:scale-[0.98]'
                     onClick={() => setBulkImportOpen(true)}
                   >
                     <UploadIcon className='me-2 h-4 w-4' />
                     {t('importEpub')}
                   </Button>
                 )}
-                <Button className='group rounded-full px-6 transition-[transform,opacity] duration-300 active:scale-[0.98]' asChild>
-                  <Link to='/series/$seriesId/chapters/new' params={{ seriesId }}>
+                <Button
+                  className='group px-6 transition-[transform,opacity] duration-300 active:scale-[0.98]'
+                  asChild
+                >
+                  <Link
+                    to='/series/$seriesId/chapters/new'
+                    params={{ seriesId }}
+                  >
                     <PlusIcon className='me-2 h-4 w-4' /> {t('newChapter')}
                   </Link>
                 </Button>
@@ -168,11 +179,15 @@ export function Chapters() {
             </p>
             <div className='flex flex-wrap gap-2'>
               {canUpload && (
-                <Button className='rounded-full' asChild>
+                <Button asChild>
                   <Link
                     to='/series/$seriesId/chapters/new'
                     params={{ seriesId }}
-                    search={oneshot && soleChapter ? { chapterId: soleChapter.id } : undefined}
+                    search={
+                      oneshot && soleChapter
+                        ? { chapterId: soleChapter.id }
+                        : undefined
+                    }
                   >
                     <PlusIcon className='me-2 h-4 w-4' />
                     {oneshot ? t('setupChapter') : t('createFirstChapter')}
@@ -183,7 +198,6 @@ export function Chapters() {
                 <Button
                   type='button'
                   variant='outline'
-                  className='rounded-full'
                   onClick={() => setBulkImportOpen(true)}
                 >
                   <UploadIcon className='me-2 h-4 w-4' />
@@ -214,13 +228,21 @@ export function Chapters() {
               canDelete={canDelete}
               canReorder={canEdit}
               onReordered={() =>
-                queryClient.invalidateQueries({ queryKey: ['chapters', seriesId] })
+                queryClient.invalidateQueries({
+                  queryKey: ['chapters', seriesId],
+                })
               }
               onDelete={setDeleteTarget}
               onBulkPublished={() => {
-                void queryClient.invalidateQueries({ queryKey: ['chapters', seriesId] })
-                void queryClient.invalidateQueries({ queryKey: ['series-summary', seriesId] })
-                void queryClient.invalidateQueries({ queryKey: ['dashboard-pending'] })
+                void queryClient.invalidateQueries({
+                  queryKey: ['chapters', seriesId],
+                })
+                void queryClient.invalidateQueries({
+                  queryKey: ['series-summary', seriesId],
+                })
+                void queryClient.invalidateQueries({
+                  queryKey: ['dashboard-pending'],
+                })
               }}
             />
           </CmsDataTable>
@@ -233,16 +255,25 @@ export function Chapters() {
           open={bulkImportOpen}
           onOpenChange={setBulkImportOpen}
           onComplete={() => {
-            void queryClient.invalidateQueries({ queryKey: ['chapters', seriesId] })
-            void queryClient.invalidateQueries({ queryKey: ['series-summary', seriesId] })
+            void queryClient.invalidateQueries({
+              queryKey: ['chapters', seriesId],
+            })
+            void queryClient.invalidateQueries({
+              queryKey: ['series-summary', seriesId],
+            })
           }}
         />
       )}
 
-      <AlertDialog open={!!deleteTarget && canDelete} onOpenChange={() => setDeleteTarget(null)}>
+      <AlertDialog
+        open={!!deleteTarget && canDelete}
+        onOpenChange={() => setDeleteTarget(null)}
+      >
         <AlertDialogContent className='rounded-2xl'>
           <AlertDialogHeader>
-            <AlertDialogTitle>{tChapters('pipeline.removeDialog.title')}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {tChapters('pipeline.removeDialog.title')}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {tChapters('pipeline.removeDialog.description', {
                 number: deleteTarget?.chapterNumber,
@@ -250,10 +281,12 @@ export function Chapters() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className='rounded-full'>{tc('cancel')}</AlertDialogCancel>
+            <AlertDialogCancel>{tc('cancel')}</AlertDialogCancel>
             <AlertDialogAction
-              className='rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90'
-              onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+              className='text-destructive-foreground bg-destructive hover:bg-destructive/90'
+              onClick={() =>
+                deleteTarget && deleteMutation.mutate(deleteTarget.id)
+              }
             >
               {tc('delete')}
             </AlertDialogAction>

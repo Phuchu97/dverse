@@ -6,10 +6,7 @@ export function SettingsProfile() {
   const { t } = useTranslation('settings', { keyPrefix: 'profile' })
 
   return (
-    <ContentSection
-      title={t('title')}
-      desc={t('description')}
-    >
+    <ContentSection title={t('title')} desc={t('description')}>
       <ProfileForm />
     </ContentSection>
   )

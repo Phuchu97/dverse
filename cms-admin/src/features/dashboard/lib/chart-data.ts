@@ -15,9 +15,21 @@ export function buildChapterPipeline(stats: DashboardStats) {
   )
 
   return [
-    { labelKey: 'charts.pipeline.published', key: 'published', value: stats.publishedCount },
-    { labelKey: 'charts.pipeline.pendingReview', key: 'pending', value: stats.pendingCount },
-    { labelKey: 'charts.pipeline.inPipeline', key: 'pipeline', value: inPipeline },
+    {
+      labelKey: 'charts.pipeline.published',
+      key: 'published',
+      value: stats.publishedCount,
+    },
+    {
+      labelKey: 'charts.pipeline.pendingReview',
+      key: 'pending',
+      value: stats.pendingCount,
+    },
+    {
+      labelKey: 'charts.pipeline.inPipeline',
+      key: 'pipeline',
+      value: inPipeline,
+    },
   ]
     .filter((item) => item.value > 0)
     .map((item, index) => ({
@@ -28,11 +40,31 @@ export function buildChapterPipeline(stats: DashboardStats) {
 
 export function buildContentVolume(stats: DashboardStats) {
   return [
-    { labelKey: 'charts.volume.chapters', key: 'chapters', value: stats.chapterCount },
-    { labelKey: 'charts.volume.published', key: 'published', value: stats.publishedCount },
-    { labelKey: 'charts.volume.series', key: 'series', value: stats.seriesCount },
-    { labelKey: 'charts.volume.appUsers', key: 'appUsers', value: stats.appUserCount },
-    { labelKey: 'charts.volume.activeCps', key: 'activeCps', value: stats.cpCount },
+    {
+      labelKey: 'charts.volume.chapters',
+      key: 'chapters',
+      value: stats.chapterCount,
+    },
+    {
+      labelKey: 'charts.volume.published',
+      key: 'published',
+      value: stats.publishedCount,
+    },
+    {
+      labelKey: 'charts.volume.series',
+      key: 'series',
+      value: stats.seriesCount,
+    },
+    {
+      labelKey: 'charts.volume.appUsers',
+      key: 'appUsers',
+      value: stats.appUserCount,
+    },
+    {
+      labelKey: 'charts.volume.activeCps',
+      key: 'activeCps',
+      value: stats.cpCount,
+    },
   ]
     .filter((item) => item.value > 0)
     .map((item, index) => ({

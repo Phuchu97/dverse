@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { NavGroup, NavItem, SidebarData } from '@/components/layout/types'
 import {
   sidebarNavConfig,
   sidebarStaticData,
   type SidebarNavGroupConfig,
 } from '@/components/layout/data/sidebar-data'
+import type { NavGroup, NavItem, SidebarData } from '@/components/layout/types'
 
 function translateNavGroup(
   group: SidebarNavGroupConfig,

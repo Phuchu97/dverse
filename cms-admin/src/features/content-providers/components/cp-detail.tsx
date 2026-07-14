@@ -1,10 +1,17 @@
+import { useState } from 'react'
+import { format } from 'date-fns'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, Eye, Pencil } from 'lucide-react'
-import { format } from 'date-fns'
 import { vi } from 'date-fns/locale'
-import { useState } from 'react'
+import { ArrowLeft, Eye, Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { contentProvidersApi } from '@/lib/api'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { resolveMediaUrl } from '@/lib/media-url'
+import { cn } from '@/lib/utils'
+import { usePermission } from '@/hooks/usePermission'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { StatusPill } from '@/components/cms/status-pill'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -13,13 +20,6 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { contentProvidersApi } from '@/lib/api'
-import { resolveMediaUrl } from '@/lib/media-url'
-import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
-import { usePermission } from '@/hooks/usePermission'
-import { cn } from '@/lib/utils'
 import { CpContractPreviewDialog } from './cp-contract-preview-dialog'
 import { CPFormDialog } from './cp-form-dialog'
 
@@ -74,7 +74,10 @@ export function CPDetail({ cpId }: Props) {
     { key: 'chapters', value: summary?.chapterCount ?? 0 },
     { key: 'published', value: summary?.publishedCount ?? 0 },
     { key: 'pending', value: summary?.pendingCount ?? 0 },
-    { key: 'storage', value: storage ? `${Math.round(storage.storageKb / 1024)} MB` : '—' },
+    {
+      key: 'storage',
+      value: storage ? `${Math.round(storage.storageKb / 1024)} MB` : '—',
+    },
   ] as const
 
   const bank = cp?.bankAccountInfo
@@ -98,7 +101,6 @@ export function CPDetail({ cpId }: Props) {
             <Button
               variant='outline'
               size='sm'
-              className='rounded-full'
               onClick={() => setEditOpen(true)}
             >
               <Pencil className='me-2 h-3.5 w-3.5' />
@@ -112,7 +114,10 @@ export function CPDetail({ cpId }: Props) {
         ) : (
           <>
             <section className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start'>
-              <BezelCard padding='sm' innerClassName='flex flex-col gap-5 p-5 sm:p-6'>
+              <BezelCard
+                padding='sm'
+                innerClassName='flex flex-col gap-5 p-5 sm:p-6'
+              >
                 <div className='flex flex-wrap items-start gap-4'>
                   <div className='h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-muted/40 ring-1 ring-foreground/8'>
                     {cp?.logoUrl ? (
@@ -129,7 +134,9 @@ export function CPDetail({ cpId }: Props) {
                   </div>
                   <div className='min-w-0 flex-1 space-y-2'>
                     <div className='flex flex-wrap items-center gap-2'>
-                      <h1 className='text-2xl font-semibold tracking-tight'>{cp?.name}</h1>
+                      <h1 className='text-2xl font-semibold tracking-tight'>
+                        {cp?.name}
+                      </h1>
                       {cp?.status && <StatusPill status={cp.status} />}
                     </div>
                     <p className='text-sm text-muted-foreground'>
@@ -139,10 +146,14 @@ export function CPDetail({ cpId }: Props) {
                       <p
                         className={cn(
                           'text-xs font-medium',
-                          contractExpired ? 'text-destructive' : 'text-amber-600 dark:text-amber-400'
+                          contractExpired
+                            ? 'text-destructive'
+                            : 'text-amber-600 dark:text-amber-400'
                         )}
                       >
-                        {contractExpired ? t('contractExpired') : t('contractExpiring')}
+                        {contractExpired
+                          ? t('contractExpired')
+                          : t('contractExpiring')}
                         {cp?.contractExpireAt &&
                           ` · ${t('contractUntil', { date: formatDate(cp.contractExpireAt) })}`}
                       </p>
@@ -152,29 +163,31 @@ export function CPDetail({ cpId }: Props) {
 
                 <div className='grid gap-4 border-t border-foreground/6 pt-5 sm:grid-cols-2'>
                   <div>
-                    <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
+                    <p className='text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase'>
                       {t('email')}
                     </p>
                     <p className='mt-1 text-sm'>{cp?.contactEmail || '—'}</p>
                   </div>
                   <div>
-                    <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
+                    <p className='text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase'>
                       {t('phone')}
                     </p>
-                    <p className='mt-1 text-sm font-mono tabular-nums'>
+                    <p className='mt-1 font-mono text-sm tabular-nums'>
                       {cp?.contactPhone || '—'}
                     </p>
                   </div>
                   <div>
-                    <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
+                    <p className='text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase'>
                       {t('revenueShare')}
                     </p>
                     <p className='mt-1 font-mono text-sm tabular-nums'>
-                      {cp?.revenueSharePercent != null ? `${cp.revenueSharePercent}%` : '—'}
+                      {cp?.revenueSharePercent != null
+                        ? `${cp.revenueSharePercent}%`
+                        : '—'}
                     </p>
                   </div>
                   <div>
-                    <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
+                    <p className='text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase'>
                       {t('contract')}
                     </p>
                     <div className='mt-1 flex flex-wrap items-center gap-2'>
@@ -187,7 +200,7 @@ export function CPDetail({ cpId }: Props) {
                             type='button'
                             variant='outline'
                             size='sm'
-                            className='h-7 rounded-full px-3 text-xs'
+                            className='h-7 px-3 text-xs'
                             onClick={() => setContractOpen(true)}
                           >
                             <Eye className='me-1.5 h-3 w-3' />
@@ -195,7 +208,9 @@ export function CPDetail({ cpId }: Props) {
                           </Button>
                         </>
                       ) : (
-                        <p className='text-sm text-muted-foreground'>{t('noContract')}</p>
+                        <p className='text-sm text-muted-foreground'>
+                          {t('noContract')}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -203,46 +218,66 @@ export function CPDetail({ cpId }: Props) {
               </BezelCard>
 
               <BezelCard padding='sm' innerClassName='p-5'>
-                <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
+                <p className='text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase'>
                   {t('bank')}
                 </p>
                 {bank?.bankName || bank?.accountNumber ? (
                   <dl className='mt-4 space-y-3 text-sm'>
                     <div>
                       <dt className='text-muted-foreground'>{t('bankName')}</dt>
-                      <dd className='mt-0.5 font-medium'>{bank.bankName || '—'}</dd>
+                      <dd className='mt-0.5 font-medium'>
+                        {bank.bankName || '—'}
+                      </dd>
                     </div>
                     {bank.branch && (
                       <div>
-                        <dt className='text-muted-foreground'>{t('bankBranch')}</dt>
+                        <dt className='text-muted-foreground'>
+                          {t('bankBranch')}
+                        </dt>
                         <dd className='mt-0.5'>{bank.branch}</dd>
                       </div>
                     )}
                     <div>
-                      <dt className='text-muted-foreground'>{t('accountNumber')}</dt>
-                      <dd className='mt-0.5 font-mono tabular-nums'>{bank.accountNumber || '—'}</dd>
+                      <dt className='text-muted-foreground'>
+                        {t('accountNumber')}
+                      </dt>
+                      <dd className='mt-0.5 font-mono tabular-nums'>
+                        {bank.accountNumber || '—'}
+                      </dd>
                     </div>
                     <div>
-                      <dt className='text-muted-foreground'>{t('accountHolder')}</dt>
+                      <dt className='text-muted-foreground'>
+                        {t('accountHolder')}
+                      </dt>
                       <dd className='mt-0.5'>{bank.accountHolder || '—'}</dd>
                     </div>
                   </dl>
                 ) : (
-                  <p className='mt-4 text-sm text-muted-foreground'>{t('noBankInfo')}</p>
+                  <p className='mt-4 text-sm text-muted-foreground'>
+                    {t('noBankInfo')}
+                  </p>
                 )}
               </BezelCard>
             </section>
 
             <section className='grid gap-4'>
               <h2 className='text-sm font-medium'>{t('overview')}</h2>
-              <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-5' data-stagger-rows>
+              <div
+                className='grid gap-4 sm:grid-cols-2 xl:grid-cols-5'
+                data-stagger-rows
+              >
                 {kpiItems.map((item) => (
-                  <BezelCard key={item.key} padding='sm' innerClassName='px-5 py-4'>
-                    <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
+                  <BezelCard
+                    key={item.key}
+                    padding='sm'
+                    innerClassName='px-5 py-4'
+                  >
+                    <p className='text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase'>
                       {t(item.key)}
                     </p>
                     <p className='mt-2 font-mono text-3xl font-semibold tracking-tight tabular-nums'>
-                      {summaryLoading || (item.key === 'storage' && storageLoading) ? (
+                      {summaryLoading ||
+                      (item.key === 'storage' && storageLoading) ? (
                         <Skeleton className='h-9 w-16' />
                       ) : (
                         item.value
@@ -261,7 +296,9 @@ export function CPDetail({ cpId }: Props) {
         onOpenChange={setEditOpen}
         cp={cp}
         onSaved={() => {
-          queryClient.invalidateQueries({ queryKey: ['content-provider', cpId] })
+          queryClient.invalidateQueries({
+            queryKey: ['content-provider', cpId],
+          })
           queryClient.invalidateQueries({ queryKey: ['content-providers'] })
         }}
       />

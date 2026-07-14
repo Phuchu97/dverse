@@ -16,7 +16,8 @@ export type Permission = {
 export const rolesApi = {
   list: () => cmsApi.get<Role[]>('/roles'),
   create: (name: string) => cmsApi.post<Role>('/roles', { name }),
-  update: (id: string, name: string) => cmsApi.put<Role>(`/roles/${id}`, { name }),
+  update: (id: string, name: string) =>
+    cmsApi.put<Role>(`/roles/${id}`, { name }),
   delete: (id: string) => cmsApi.delete(`/roles/${id}`),
   listPermissions: () => cmsApi.get<Permission[]>('/permissions'),
   permissionsMatrix: () =>

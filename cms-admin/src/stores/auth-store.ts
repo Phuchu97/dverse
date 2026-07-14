@@ -1,7 +1,7 @@
 import { create } from 'zustand'
+import type { CmsAuthUser } from '@/lib/api/cms-auth'
 import { getCookie, setCookie, removeCookie } from '@/lib/cookies'
 import { hasPermission } from '@/lib/permissions'
-import type { CmsAuthUser } from '@/lib/api/cms-auth'
 
 const ACCESS_TOKEN = 'dverse_cms_token'
 

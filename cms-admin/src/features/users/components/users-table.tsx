@@ -12,7 +12,6 @@ import {
   useReactTable,
 } from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
-import { BezelCard } from '@/components/cms/bezel-card'
 import { cn } from '@/lib/utils'
 import { type NavigateFn, useTableUrlState } from '@/hooks/use-table-url-state'
 import {
@@ -23,9 +22,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsListEmptyState } from '@/components/cms/cms-list-empty-state'
+import { CmsNoResultsState } from '@/components/cms/cms-no-results-state'
 import { DataTablePagination, DataTableToolbar } from '@/components/data-table'
-import { useUserRoles } from '../data/use-user-data'
 import { type User } from '../data/schema'
+import { useUserRoles } from '../data/use-user-data'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { useUsersColumns } from './users-columns'
 
@@ -38,7 +40,6 @@ type DataTableProps = {
 export function UsersTable({ data, search, navigate }: DataTableProps) {
   const { t } = useTranslation('users', { keyPrefix: 'table' })
   const { t: ts } = useTranslation('users', { keyPrefix: 'statuses' })
-  const { t: td } = useTranslation('components', { keyPrefix: 'dataTable' })
   const roles = useUserRoles()
   const columns = useUsersColumns()
 
@@ -93,6 +94,15 @@ export function UsersTable({ data, search, navigate }: DataTableProps) {
     ensurePageInRange(table.getPageCount())
   }, [table, ensurePageInRange])
 
+  const usernameFilter =
+    (columnFilters.find((f) => f.id === 'username')?.value as string) ?? ''
+  const hasActiveFilters = columnFilters.some((f) => {
+    const v = f.value
+    if (Array.isArray(v)) return v.length > 0
+    return Boolean(v)
+  })
+  const isEmpty = table.getRowModel().rows.length === 0
+
   return (
     <div
       className={cn(
@@ -122,74 +132,76 @@ export function UsersTable({ data, search, navigate }: DataTableProps) {
           },
         ]}
       />
-      <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className='group/row'>
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead
-                      key={header.id}
-                      colSpan={header.colSpan}
-                      className={cn(
-                        'bg-background group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted',
-                        header.column.columnDef.meta?.className,
-                        header.column.columnDef.meta?.thClassName
-                      )}
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
+      {isEmpty ? (
+        hasActiveFilters ? (
+          <CmsNoResultsState
+            query={usernameFilter}
+            onClearFilters={() => table.resetColumnFilters()}
+          />
+        ) : (
+          <CmsListEmptyState />
+        )
+      ) : (
+        <>
+          <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
+            <Table>
+              <TableHeader>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow key={headerGroup.id} className='group/row'>
+                    {headerGroup.headers.map((header) => {
+                      return (
+                        <TableHead
+                          key={header.id}
+                          colSpan={header.colSpan}
+                          className={cn(
+                            'bg-background group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted',
+                            header.column.columnDef.meta?.className,
+                            header.column.columnDef.meta?.thClassName
                           )}
-                    </TableHead>
-                  )
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && 'selected'}
-                  className='group/row'
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={cn(
-                        'bg-background group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted',
-                        cell.column.columnDef.meta?.className,
-                        cell.column.columnDef.meta?.tdClassName
-                      )}
-                    >
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className='h-24 text-center'
-                >
-                  {td('noResults')}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </BezelCard>
-      <DataTablePagination table={table} className='mt-auto' />
-      <DataTableBulkActions table={table} />
+                        >
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(
+                                header.column.columnDef.header,
+                                header.getContext()
+                              )}
+                        </TableHead>
+                      )
+                    })}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {table.getRowModel().rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() && 'selected'}
+                    className='group/row'
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          'bg-background group-hover/row:bg-muted group-data-[state=selected]/row:bg-muted',
+                          cell.column.columnDef.meta?.className,
+                          cell.column.columnDef.meta?.tdClassName
+                        )}
+                      >
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext()
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </BezelCard>
+          <DataTablePagination table={table} className='mt-auto' />
+          <DataTableBulkActions table={table} />
+        </>
+      )}
     </div>
   )
 }

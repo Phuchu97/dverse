@@ -20,8 +20,7 @@ export function SignUp() {
         <CardHeader>
           <CardTitle className='text-lg tracking-tight'>{t('title')}</CardTitle>
           <CardDescription>
-            {t('description')}{' '}
-            {t('alreadyHaveAccount')}{' '}
+            {t('description')} {t('alreadyHaveAccount')}{' '}
             <Link
               to='/sign-in'
               className='underline underline-offset-4 hover:text-primary'

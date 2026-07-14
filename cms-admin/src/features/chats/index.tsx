@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Fragment } from 'react/jsx-runtime'
 import { format } from 'date-fns'
-import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   MoreVertical,
@@ -15,6 +14,7 @@ import {
   Video,
   MessagesSquare,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn, getDisplayNameInitials } from '@/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -206,14 +206,14 @@ export function Chats() {
                   <Button
                     size='icon'
                     variant='ghost'
-                    className='hidden size-8 rounded-full sm:inline-flex lg:size-10'
+                    className='hidden size-8 sm:inline-flex lg:size-10'
                   >
                     <Video size={22} className='stroke-muted-foreground' />
                   </Button>
                   <Button
                     size='icon'
                     variant='ghost'
-                    className='hidden size-8 rounded-full sm:inline-flex lg:size-10'
+                    className='hidden size-8 sm:inline-flex lg:size-10'
                   >
                     <Phone size={22} className='stroke-muted-foreground' />
                   </Button>

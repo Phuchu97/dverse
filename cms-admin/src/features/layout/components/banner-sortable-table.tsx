@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react'
+import { DragHandleDots2Icon } from '@radix-ui/react-icons'
+import { useMutation } from '@tanstack/react-query'
 import {
   DndContext,
   KeyboardSensor,
@@ -15,12 +18,12 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { DragHandleDots2Icon } from '@radix-ui/react-icons'
-import { useMutation } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { layoutApi, type Banner } from '@/lib/api/layout'
+import { resolveMediaUrl } from '@/lib/media-url'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -31,9 +34,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { layoutApi, type Banner } from '@/lib/api/layout'
-import { resolveMediaUrl } from '@/lib/media-url'
-import { cn } from '@/lib/utils'
 
 type Props = {
   items: Banner[]
@@ -71,7 +71,14 @@ function SortableBannerRow({
   visibilityPending?: boolean
   formatSchedule: (startsAt?: string, endsAt?: string) => string
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: item.id,
     disabled: !canReorder,
   })
@@ -85,7 +92,10 @@ function SortableBannerRow({
     <TableRow
       ref={setNodeRef}
       style={style}
-      className={cn('group transition-colors', isDragging && 'relative z-10 bg-muted/60 shadow-sm')}
+      className={cn(
+        'group transition-colors',
+        isDragging && 'relative z-10 bg-muted/60 shadow-sm'
+      )}
     >
       <TableCell className='w-10 py-3'>
         {canReorder ? (
@@ -99,7 +109,7 @@ function SortableBannerRow({
           </button>
         ) : null}
       </TableCell>
-      <TableCell className='w-12 font-mono text-xs tabular-nums text-muted-foreground'>
+      <TableCell className='w-12 font-mono text-xs text-muted-foreground tabular-nums'>
         {index + 1}
       </TableCell>
       <TableCell>
@@ -111,10 +121,14 @@ function SortableBannerRow({
       </TableCell>
       <TableCell>
         <div className='font-medium'>{item.title}</div>
-        {item.subtitle && <div className='text-xs text-muted-foreground'>{item.subtitle}</div>}
+        {item.subtitle && (
+          <div className='text-xs text-muted-foreground'>{item.subtitle}</div>
+        )}
       </TableCell>
       <TableCell className='max-w-[200px] truncate text-sm text-muted-foreground'>
-        {item.linkType === 'series' ? `series:${item.seriesId ?? '—'}` : item.linkUrl || '—'}
+        {item.linkType === 'series'
+          ? `series:${item.seriesId ?? '—'}`
+          : item.linkUrl || '—'}
       </TableCell>
       <TableCell className='text-xs text-muted-foreground'>
         {formatSchedule(item.startsAt, item.endsAt)}
@@ -198,45 +212,45 @@ export function BannerSortableTable({
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
-          <Table>
-            <TableHeader>
-              <TableRow className='hover:bg-transparent'>
-                <TableHead className='w-10' aria-hidden={!canReorder} />
-                <TableHead className='w-12'>#</TableHead>
-                <TableHead>{t('banner.columns.preview')}</TableHead>
-                <TableHead>{t('banner.columns.title')}</TableHead>
-                <TableHead>{t('banner.columns.link')}</TableHead>
-                <TableHead>{t('banner.columns.schedule')}</TableHead>
-                <TableHead>{t('banner.columns.visible')}</TableHead>
-                <TableHead className='w-24' />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item, index) => (
-                <SortableBannerRow
-                  key={item.id}
-                  item={item}
-                  index={index}
-                  canReorder={canReorder}
-                  canEdit={canEdit}
-                  canDelete={canDelete}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                  onVisibilityChange={onVisibilityChange}
-                  visibilityPending={visibilityPending}
-                  formatSchedule={formatSchedule}
-                />
-              ))}
-              {!items.length && (
-                <TableRow>
-                  <TableCell colSpan={8} className='h-24 text-center text-muted-foreground'>
-                    {t('banner.empty')}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+    >
+      <SortableContext
+        items={items.map((item) => item.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        <Table>
+          <TableHeader>
+            <TableRow className='hover:bg-transparent'>
+              <TableHead className='w-10' aria-hidden={!canReorder} />
+              <TableHead className='w-12'>#</TableHead>
+              <TableHead>{t('banner.columns.preview')}</TableHead>
+              <TableHead>{t('banner.columns.title')}</TableHead>
+              <TableHead>{t('banner.columns.link')}</TableHead>
+              <TableHead>{t('banner.columns.schedule')}</TableHead>
+              <TableHead>{t('banner.columns.visible')}</TableHead>
+              <TableHead className='w-24' />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((item, index) => (
+              <SortableBannerRow
+                key={item.id}
+                item={item}
+                index={index}
+                canReorder={canReorder}
+                canEdit={canEdit}
+                canDelete={canDelete}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onVisibilityChange={onVisibilityChange}
+                visibilityPending={visibilityPending}
+                formatSchedule={formatSchedule}
+              />
+            ))}
+          </TableBody>
         </Table>
       </SortableContext>
     </DndContext>

@@ -1,5 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {
+  DateTimePicker,
+  toIsoDatetime,
+} from '@/components/date-picker'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -8,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 type Props = {
@@ -26,7 +29,13 @@ export function ChapterScheduleDialog({
 }: Props) {
   const { t } = useTranslation('chapters', { keyPrefix: 'dialogs' })
   const { t: tc } = useTranslation('common')
-  const [datetime, setDatetime] = useState('')
+  const [selected, setSelected] = useState<Date | undefined>()
+
+  useEffect(() => {
+    if (!open) setSelected(undefined)
+  }, [open])
+
+  const iso = toIsoDatetime(selected)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -36,20 +45,20 @@ export function ChapterScheduleDialog({
         </DialogHeader>
         <div className='grid gap-2 py-2'>
           <Label>{t('publishAt')}</Label>
-          <Input
-            type='datetime-local'
-            value={datetime}
-            onChange={(e) => setDatetime(e.target.value)}
+          <DateTimePicker
+            selected={selected}
+            onSelect={setSelected}
+            disablePast
+            clearable
           />
         </div>
         <DialogFooter>
-          <Button variant='outline' className='rounded-full' onClick={() => onOpenChange(false)}>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>
             {tc('cancel')}
           </Button>
           <Button
-            className='rounded-full'
-            disabled={!datetime || loading}
-            onClick={() => onConfirm(new Date(datetime).toISOString())}
+            disabled={!iso || loading}
+            onClick={() => onConfirm(iso)}
           >
             {t('schedule')}
           </Button>

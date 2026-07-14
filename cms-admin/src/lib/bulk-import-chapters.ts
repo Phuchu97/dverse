@@ -1,6 +1,6 @@
 import { chaptersApi } from '@/lib/api/chapters'
-import type { UnlockDraft } from '@/features/chapters/components/chapter-unlock-form'
 import type { ParsedChapterDraft } from '@/lib/parse-document-chapters'
+import type { UnlockDraft } from '@/features/chapters/components/chapter-unlock-form'
 
 export type BulkImportConfig = UnlockDraft
 

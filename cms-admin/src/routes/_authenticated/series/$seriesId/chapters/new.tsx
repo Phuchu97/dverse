@@ -1,12 +1,14 @@
-import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
+import { createFileRoute } from '@tanstack/react-router'
 import { ChapterCreate } from '@/features/chapters/chapter-create'
 
 const searchSchema = z.object({
   chapterId: z.string().optional(),
 })
 
-export const Route = createFileRoute('/_authenticated/series/$seriesId/chapters/new')({
+export const Route = createFileRoute(
+  '/_authenticated/series/$seriesId/chapters/new'
+)({
   validateSearch: searchSchema,
   component: RouteComponent,
 })

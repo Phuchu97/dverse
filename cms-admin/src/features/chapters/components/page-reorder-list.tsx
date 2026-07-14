@@ -16,9 +16,9 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import type { ChapterPage } from '@/lib/api'
 import { resolveMediaUrl } from '@/lib/media-url'
+import { Button } from '@/components/ui/button'
 
 type Props = {
   pages: ChapterPage[]
@@ -26,18 +26,43 @@ type Props = {
   onDelete: (pageId: string) => void
 }
 
-function SortablePage({ page, onDelete }: { page: ChapterPage; onDelete: (id: string) => void }) {
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: page.id })
+function SortablePage({
+  page,
+  onDelete,
+}: {
+  page: ChapterPage
+  onDelete: (id: string) => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id: page.id })
   const style = { transform: CSS.Transform.toString(transform), transition }
 
   return (
-    <div ref={setNodeRef} style={style} className='flex items-center gap-2 rounded border p-2 bg-background'>
-      <button type='button' className='cursor-grab touch-none' {...attributes} {...listeners}>
+    <div
+      ref={setNodeRef}
+      style={style}
+      className='flex items-center gap-2 rounded border bg-background p-2'
+    >
+      <button
+        type='button'
+        className='cursor-grab touch-none'
+        {...attributes}
+        {...listeners}
+      >
         <GripVertical className='h-4 w-4 text-muted-foreground' />
       </button>
-      <img src={resolveMediaUrl(page.imageUrl)} alt='' className='h-16 w-12 object-cover rounded' />
+      <img
+        src={resolveMediaUrl(page.imageUrl)}
+        alt=''
+        className='h-16 w-12 rounded object-cover'
+      />
       <span className='text-sm text-muted-foreground'>#{page.pageNumber}</span>
-      <Button variant='ghost' size='icon' className='ms-auto' onClick={() => onDelete(page.id)}>
+      <Button
+        variant='ghost'
+        size='icon'
+        className='ms-auto'
+        onClick={() => onDelete(page.id)}
+      >
         <Trash2 className='h-4 w-4' />
       </Button>
     </div>
@@ -60,8 +85,15 @@ export function PageReorderList({ pages, onReorder, onDelete }: Props) {
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <SortableContext items={pages.map((p) => p.id)} strategy={verticalListSortingStrategy}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+    >
+      <SortableContext
+        items={pages.map((p) => p.id)}
+        strategy={verticalListSortingStrategy}
+      >
         <div className='grid gap-2'>
           {pages.map((page) => (
             <SortablePage key={page.id} page={page} onDelete={onDelete} />

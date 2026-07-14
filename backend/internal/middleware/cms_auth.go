@@ -74,6 +74,24 @@ func RequirePermission(authSvc *auth.Service, permission string) gin.HandlerFunc
 	}
 }
 
+func RequireAnyPermission(authSvc *auth.Service, permissions ...string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		claims, ok := c.Get("cmsClaims")
+		if !ok {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "unauthorized"})
+			return
+		}
+		cmsClaims := claims.(*auth.CmsClaims)
+		for _, permission := range permissions {
+			if authSvc.HasPermission(cmsClaims, permission) {
+				c.Next()
+				return
+			}
+		}
+		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"message": "permission denied"})
+	}
+}
+
 func GetCmsClaims(c *gin.Context) *auth.CmsClaims {
 	claims, _ := c.Get("cmsClaims")
 	if claims == nil {

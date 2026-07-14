@@ -1,10 +1,15 @@
-import { useMutation } from '@tanstack/react-query'
-import { UploadIcon } from '@radix-ui/react-icons'
 import { useRef, useState } from 'react'
+import { UploadIcon } from '@radix-ui/react-icons'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { BezelCard } from '@/components/cms/bezel-card'
-import { ChapterUnlockForm, type UnlockDraft } from '@/features/chapters/components/chapter-unlock-form'
+import { bulkImportChapters } from '@/lib/bulk-import-chapters'
+import {
+  SERIES_BULK_IMPORT_ACCEPT,
+  parseSeriesBulkDocument,
+  type ParsedChapterDraft,
+} from '@/lib/parse-document-chapters'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -16,13 +21,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { bulkImportChapters } from '@/lib/bulk-import-chapters'
+import { BezelCard } from '@/components/cms/bezel-card'
 import {
-  SERIES_BULK_IMPORT_ACCEPT,
-  parseSeriesBulkDocument,
-  type ParsedChapterDraft,
-} from '@/lib/parse-document-chapters'
-import { cn } from '@/lib/utils'
+  ChapterUnlockForm,
+  type UnlockDraft,
+} from '@/features/chapters/components/chapter-unlock-form'
 
 type Step = 'upload' | 'review' | 'importing' | 'done'
 
@@ -38,7 +41,7 @@ const defaultUnlock: UnlockDraft = {
   coinPrice: '',
   wffDays: '',
   previewPages: '',
-  previewPercent: '10',
+  previewPercent: '',
   specialTag: '',
 }
 
@@ -254,13 +257,17 @@ export function SeriesBulkImportDialog({
                 parsing && 'pointer-events-none opacity-60'
               )}
               onClick={() => !parsing && fileRef.current?.click()}
-              onKeyDown={(e) => e.key === 'Enter' && !parsing && fileRef.current?.click()}
+              onKeyDown={(e) =>
+                e.key === 'Enter' && !parsing && fileRef.current?.click()
+              }
             >
               <UploadIcon className='mx-auto mb-2 h-8 w-8 text-muted-foreground' />
               <p className='text-sm font-medium'>
                 {parsing ? t('parsing') : t('dropHint')}
               </p>
-              <p className='mt-1 text-xs text-muted-foreground'>{t('tocHint')}</p>
+              <p className='mt-1 text-xs text-muted-foreground'>
+                {t('tocHint')}
+              </p>
             </div>
             <input
               ref={fileRef}
@@ -276,7 +283,10 @@ export function SeriesBulkImportDialog({
             {parsing && (
               <BezelCard padding='sm' innerClassName='p-4 space-y-4'>
                 <ProgressRing percent={parsePercent} />
-                <ProgressBar percent={parsePercent} label={parseMessage || fileName} />
+                <ProgressBar
+                  percent={parsePercent}
+                  label={parseMessage || fileName}
+                />
               </BezelCard>
             )}
           </div>
@@ -287,7 +297,9 @@ export function SeriesBulkImportDialog({
             <div className='space-y-3 md:col-span-2'>
               <div className='flex flex-wrap items-center justify-between gap-2'>
                 <p className='text-sm text-muted-foreground'>
-                  <span className='font-medium text-foreground'>{fileName}</span>
+                  <span className='font-medium text-foreground'>
+                    {fileName}
+                  </span>
                   {' · '}
                   {t('selectedCount', {
                     selected: selectedCount,
@@ -324,8 +336,10 @@ export function SeriesBulkImportDialog({
                       />
                       <div className='min-w-0 flex-1'>
                         <p className='truncate font-medium'>{ch.title}</p>
-                        <p className='font-mono text-xs tabular-nums text-muted-foreground'>
-                          {t('chars', { count: ch.content.length.toLocaleString() })}
+                        <p className='font-mono text-xs text-muted-foreground tabular-nums'>
+                          {t('chars', {
+                            count: ch.content.length.toLocaleString(),
+                          })}
                         </p>
                       </div>
                     </li>
@@ -338,7 +352,9 @@ export function SeriesBulkImportDialog({
               <ChapterUnlockForm
                 draft={unlock}
                 contentFormat='light_novel'
-                onChange={(patch) => setUnlock((prev) => ({ ...prev, ...patch }))}
+                onChange={(patch) =>
+                  setUnlock((prev) => ({ ...prev, ...patch }))
+                }
               />
             </div>
           </div>
@@ -354,8 +370,10 @@ export function SeriesBulkImportDialog({
 
         {step === 'done' && (
           <BezelCard padding='sm' innerClassName='space-y-2 p-6 text-center'>
-            <p className='text-lg font-semibold tracking-tight'>{t('complete')}</p>
-            <p className='font-mono text-sm tabular-nums text-muted-foreground'>
+            <p className='text-lg font-semibold tracking-tight'>
+              {t('complete')}
+            </p>
+            <p className='font-mono text-sm text-muted-foreground tabular-nums'>
               {t('created', { count: importResult.created })}
               {importResult.failed > 0 &&
                 ` · ${t('failed', { count: importResult.failed })}`}
@@ -367,7 +385,6 @@ export function SeriesBulkImportDialog({
           {step === 'review' && (
             <Button
               variant='ghost'
-              className='rounded-full'
               onClick={() => {
                 reset()
               }}
@@ -378,7 +395,7 @@ export function SeriesBulkImportDialog({
           <div className='flex gap-2 sm:ms-auto'>
             {step === 'review' && (
               <Button
-                className='rounded-full transition-[transform] duration-300 active:scale-[0.98]'
+                className='transition-[transform] duration-300 active:scale-[0.98]'
                 disabled={selectedCount === 0 || importMutation.isPending}
                 onClick={() => importMutation.mutate()}
               >
@@ -386,10 +403,7 @@ export function SeriesBulkImportDialog({
               </Button>
             )}
             {step === 'done' && (
-              <Button
-                className='rounded-full'
-                onClick={() => handleOpenChange(false)}
-              >
+              <Button onClick={() => handleOpenChange(false)}>
                 {t('close')}
               </Button>
             )}

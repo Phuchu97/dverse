@@ -10,6 +10,7 @@
   "deleteTitle": "Xóa metadata?",
   "deleteDesc": "Xóa \"{{name}}\"? Liên kết với series sẽ được gỡ tự động. Hành động này không thể hoàn tác.",
   "empty": "Chưa có mục nào",
+  "emptyDescription": "Thêm mục đầu tiên hoặc điều chỉnh tìm kiếm để xem danh sách.",
   "visible": "Hiển thị",
   "hidden": "Ẩn",
   "tabs": {

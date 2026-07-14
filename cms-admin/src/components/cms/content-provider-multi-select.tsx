@@ -1,7 +1,9 @@
+import { useEffect, useMemo, useState } from 'react'
 import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons'
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { contentProvidersApi } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,9 +14,11 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { contentProvidersApi } from '@/lib/api'
-import { cn } from '@/lib/utils'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 
 type Props = {
   value: string[]
@@ -23,7 +27,7 @@ type Props = {
   placeholder?: string
 }
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 export function ContentProviderMultiSelect({
   value,
@@ -31,14 +35,19 @@ export function ContentProviderMultiSelect({
   disabled = false,
   placeholder,
 }: Props) {
-  const { t } = useTranslation('components', { keyPrefix: 'contentProviderMultiSelect' })
+  const { t } = useTranslation('components', {
+    keyPrefix: 'contentProviderMultiSelect',
+  })
   const { t: tc } = useTranslation('common')
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300)
+    const timer = window.setTimeout(
+      () => setDebouncedSearch(search.trim()),
+      300
+    )
     return () => window.clearTimeout(timer)
   }, [search])
 
@@ -80,7 +89,10 @@ export function ContentProviderMultiSelect({
     [data]
   )
 
-  const listedIds = useMemo(() => new Set(listedItems.map((cp) => cp.id)), [listedItems])
+  const listedIds = useMemo(
+    () => new Set(listedItems.map((cp) => cp.id)),
+    [listedItems]
+  )
 
   const missingSelectedIds = value.filter((id) => !listedIds.has(id))
 
@@ -106,7 +118,9 @@ export function ContentProviderMultiSelect({
   }, [listedItems, selectedQueries])
 
   const toggle = (id: string) => {
-    onChange(value.includes(id) ? value.filter((item) => item !== id) : [...value, id])
+    onChange(
+      value.includes(id) ? value.filter((item) => item !== id) : [...value, id]
+    )
   }
 
   const resolvedPlaceholder = placeholder ?? t('placeholder')
@@ -196,7 +210,11 @@ export function ContentProviderMultiSelect({
       {value.length > 0 && (
         <div className='flex flex-wrap gap-1.5'>
           {value.map((id) => (
-            <Badge key={id} variant='secondary' className='rounded-full font-normal'>
+            <Badge
+              key={id}
+              variant='secondary'
+              className='rounded-full font-normal'
+            >
               {labelById.get(id) ?? tc('loading')}
             </Badge>
           ))}

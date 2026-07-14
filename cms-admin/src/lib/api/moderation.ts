@@ -36,10 +36,8 @@ export const moderationApi = {
 
   getReport: (id: string) => cmsApi.get(`/reports/${id}`).then((r) => r.data),
 
-  patchReport: (
-    id: string,
-    data: { status: string; adminNotes?: string }
-  ) => cmsApi.patch(`/reports/${id}`, data).then((r) => r.data),
+  patchReport: (id: string, data: { status: string; adminNotes?: string }) =>
+    cmsApi.patch(`/reports/${id}`, data).then((r) => r.data),
 
   listForbiddenWords: (params?: {
     search?: string
@@ -51,8 +49,10 @@ export const moderationApi = {
   createForbiddenWord: (data: { word: string; isActive?: boolean }) =>
     cmsApi.post('/forbidden-words', data).then((r) => r.data),
 
-  updateForbiddenWord: (id: string, data: { word: string; isActive?: boolean }) =>
-    cmsApi.put(`/forbidden-words/${id}`, data).then((r) => r.data),
+  updateForbiddenWord: (
+    id: string,
+    data: { word: string; isActive?: boolean }
+  ) => cmsApi.put(`/forbidden-words/${id}`, data).then((r) => r.data),
 
   deleteForbiddenWord: (id: string) =>
     cmsApi.delete(`/forbidden-words/${id}`).then((r) => r.data),

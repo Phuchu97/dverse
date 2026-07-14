@@ -7,7 +7,11 @@ function apiOrigin() {
 /** Turn backend file paths into browser-loadable URLs. */
 export function resolveMediaUrl(url: string | undefined | null): string {
   if (!url) return ''
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
+  if (
+    url.startsWith('http://') ||
+    url.startsWith('https://') ||
+    url.startsWith('blob:')
+  ) {
     return url
   }
   const origin = apiOrigin()

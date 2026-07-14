@@ -50,11 +50,30 @@ func (h *ContentProviderHandler) List(c *gin.Context) {
 	if page > 1 {
 		offset = (page - 1) * perPage
 	}
+	var dateFrom, dateTo *time.Time
+	if v := c.Query("dateFrom"); v != "" {
+		if t, err := time.Parse("2006-01-02", v); err == nil {
+			dateFrom = &t
+		} else if t, err := time.Parse(time.RFC3339, v); err == nil {
+			dateFrom = &t
+		}
+	}
+	if v := c.Query("dateTo"); v != "" {
+		if t, err := time.Parse("2006-01-02", v); err == nil {
+			end := t.Add(24*time.Hour - time.Nanosecond)
+			dateTo = &end
+		} else if t, err := time.Parse(time.RFC3339, v); err == nil {
+			dateTo = &t
+		}
+	}
 	items, total, err := h.repo.ListContentProvidersFiltered(c.Request.Context(), filter, repository.CPFilter{
-		Status: c.Query("status"),
-		Search: c.Query("search"),
-		Limit:  perPage,
-		Offset: offset,
+		Status:       c.Query("status"),
+		Search:       c.Query("search"),
+		ContactEmail: c.Query("contactEmail"),
+		DateFrom:     dateFrom,
+		DateTo:       dateTo,
+		Limit:        perPage,
+		Offset:       offset,
 	})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})

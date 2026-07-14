@@ -14,7 +14,9 @@ export function staggerTableRows(container: HTMLElement | null) {
   if (!container) return
   const rows = container.querySelectorAll('[data-stagger-rows] tbody tr')
   if (!rows.length) return
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const prefersReduced = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  ).matches
   if (prefersReduced) return
   gsap.fromTo(
     rows,
@@ -25,7 +27,9 @@ export function staggerTableRows(container: HTMLElement | null) {
 
 export function animateEntrance(el: HTMLElement | null) {
   if (!el) return
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const prefersReduced = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  ).matches
   if (prefersReduced) return
   gsap.fromTo(el, fadeInUp.from, fadeInUp.to)
   staggerTableRows(el)

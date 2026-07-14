@@ -46,7 +46,10 @@ export function resolvePageBackground(pathname: string): PageBackgroundKey {
   return 'dashboard'
 }
 
-export function pageBackgroundSrc(pathname: string, theme: ThemeMode = 'dark'): string {
+export function pageBackgroundSrc(
+  pathname: string,
+  theme: ThemeMode = 'dark'
+): string {
   const key = resolvePageBackground(pathname)
   return PAGE_BACKGROUNDS[key][theme]
 }

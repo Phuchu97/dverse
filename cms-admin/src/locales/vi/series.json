@@ -1,5 +1,5 @@
 {
-  "eyebrow": "Catalog",
+  "eyebrow": "Series",
   "title": "Series",
   "description": "Quản lý tựa truyện, metadata, bản quyền và pipeline chapter theo từng CP.",
   "addSeries": "Thêm series",
@@ -11,7 +11,7 @@
   "seriesRemoved": "Đã xóa series",
   "empty": {
     "title": "Chưa có series nào",
-    "description": "Điều chỉnh bộ lọc hoặc tạo series đầu tiên để bắt đầu xây catalog truyện.",
+    "description": "Tạo series đầu tiên để bắt đầu xây danh sách truyện.",
     "action": "Tạo series đầu tiên"
   },
   "deleteDialog": {
@@ -72,7 +72,8 @@
     "titleDesc": "Tiêu đề Z-A"
   },
   "edit": {
-    "backToCatalog": "Quay lại catalog",
+    "backToSeries": "Quay lại series",
+    "viewChapters": "Danh sách chapter",
     "eyebrow": "Trình sửa series",
     "loading": "Đang tải...",
     "summaryDescription": "Metadata, phân loại, bản quyền và cài đặt xuất bản.",
@@ -86,7 +87,7 @@
     "sections": {
       "titlesCredits": "Tiêu đề và credits",
       "synopsis": "Tóm tắt",
-      "synopsisDesc": "Mô tả catalog hiển thị cho độc giả bằng tiếng Việt và tiếng Anh.",
+      "synopsisDesc": "Mô tả series hiển thị cho độc giả bằng tiếng Việt và tiếng Anh.",
       "publication": "Xuất bản",
       "taxonomy": "Phân loại",
       "taxonomyDesc": "Thể loại, trope và mood dùng cho khám phá và lọc.",
@@ -129,7 +130,7 @@
       "addRelated": "Thêm tựa liên quan",
       "noRelated": "Chưa có tựa liên quan.",
       "thumbnail": "Thumbnail",
-      "thumbnailDesc": "Ảnh bìa dọc cho thẻ catalog",
+      "thumbnailDesc": "Ảnh bìa dọc cho thẻ series",
       "banner": "Banner",
       "bannerDesc": "Ảnh hero rộng cho trang series",
       "licenseOwner": "Chủ sở hữu bản quyền",
@@ -147,7 +148,19 @@
     "title": "Lịch sử thay đổi",
     "loading": "Đang tải lịch sử thay đổi...",
     "unavailable": "Lịch sử thay đổi hiện không khả dụng.",
-    "empty": "Chưa có thay đổi nào. Chỉnh sửa và hành động vòng đời sẽ hiển thị tại đây."
+    "empty": "Chưa có thay đổi nào. Chỉnh sửa và hành động vòng đời sẽ hiển thị tại đây.",
+    "paginationLabel": "thay đổi",
+    "actions": {
+      "create": "Tạo mới",
+      "patch": "Cập nhật",
+      "update": "Cập nhật",
+      "duplicate": "Nhân bản",
+      "delete": "Xóa",
+      "archive": "Lưu trữ",
+      "unarchive": "Bỏ lưu trữ",
+      "related_update": "Cập nhật tựa liên quan",
+      "unknown": "{{action}}"
+    }
   },
   "bulkImport": {
     "title": "Nhập chapters từ file",
@@ -178,7 +191,7 @@
     "close": "Đóng"
   },
   "create": {
-    "eyebrow": "Mục catalog mới",
+    "eyebrow": "Series mới",
     "title": "Tạo series",
     "description": "Điền metadata và ảnh bìa bắt buộc. Bạn có thể chỉnh bản quyền, tựa liên quan và xếp hạng sau trên màn hình sửa.",
     "ownership": "Quyền sở hữu",
@@ -195,9 +208,9 @@
     "synopsisClassification": "Tóm tắt và phân loại",
     "titleType": "Loại tựa",
     "contentFormat": "Định dạng nội dung",
-    "synopsisPlaceholder": "Mô tả ngắn độc giả sẽ thấy trên catalog...",
+    "synopsisPlaceholder": "Mô tả ngắn độc giả sẽ thấy trên series...",
     "genres": "Thể loại",
-    "genresHint": "Chọn ít nhất một thể loại để lọc catalog.",
+    "genresHint": "Chọn ít nhất một thể loại để lọc series.",
     "noGenres": "Chưa cấu hình thể loại nào.",
     "noContentFormats": "Chưa cấu hình phân loại nội dung nào.",
     "noAgeRatings": "Chưa cấu hình phân loại độ tuổi nào.",

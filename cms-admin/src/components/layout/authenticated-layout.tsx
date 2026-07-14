@@ -1,13 +1,13 @@
 import { Outlet } from '@tanstack/react-router'
 import { getCookie } from '@/lib/cookies'
+import { PageTransition } from '@/lib/gsap/PageTransition'
 import { cn } from '@/lib/utils'
 import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
-import { AppSidebar } from '@/components/layout/app-sidebar'
 import { PageBackground } from '@/components/cms/page-background'
+import { AppSidebar } from '@/components/layout/app-sidebar'
 import { SkipToMain } from '@/components/skip-to-main'
-import { PageTransition } from '@/lib/gsap/PageTransition'
 
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode

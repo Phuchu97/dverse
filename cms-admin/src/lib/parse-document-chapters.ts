@@ -119,7 +119,9 @@ async function readEpubToc(
     }
   }
 
-  const ncxHref = [...manifest.values()].find((h) => h.toLowerCase().endsWith('.ncx'))
+  const ncxHref = [...manifest.values()].find((h) =>
+    h.toLowerCase().endsWith('.ncx')
+  )
   if (ncxHref) {
     const path = resolveRelativePath(opfDir, ncxHref)
     const ncxXml = await readZipText(zip, path)
@@ -132,7 +134,10 @@ async function readEpubToc(
   return []
 }
 
-function findNavHref(opfXml: string, manifest: Map<string, string>): string | null {
+function findNavHref(
+  opfXml: string,
+  manifest: Map<string, string>
+): string | null {
   const doc = new DOMParser().parseFromString(opfXml, 'application/xml')
   const items = doc.querySelectorAll('manifest item, package manifest item')
   for (const item of items) {
@@ -171,7 +176,10 @@ function readNcxToc(ncxXml: string): TocEntry[] {
   const entries: TocEntry[] = []
   doc.querySelectorAll('navPoint').forEach((point) => {
     const label = point.querySelector('navLabel text')?.textContent?.trim()
-    const href = point.querySelector('content')?.getAttribute('src')?.split('#')[0]
+    const href = point
+      .querySelector('content')
+      ?.getAttribute('src')
+      ?.split('#')[0]
     if (label && href) entries.push({ label, href })
   })
   return dedupeToc(entries)
@@ -245,7 +253,9 @@ async function parsePdfChapters(
 const CHAPTER_HEADING =
   /(?:^|\n)\s*(?:(?:第\s*[0-9０-９一二三四五六七八九十百千]+|[0-9０-９]+)\s*[章话回节]|(?:chương|chapter)\s*[0-9０-９ivxlcdm]+)\s*[:：.\-–—]?\s*(.*?)\s*(?:\n|$)/gim
 
-function splitTextIntoChapters(text: string): { title: string; content: string }[] {
+function splitTextIntoChapters(
+  text: string
+): { title: string; content: string }[] {
   const matches = [...text.matchAll(CHAPTER_HEADING)]
   if (matches.length < 2) {
     const trimmed = text.trim()
@@ -257,11 +267,16 @@ function splitTextIntoChapters(text: string): { title: string; content: string }
   for (let i = 0; i < matches.length; i++) {
     const match = matches[i]
     const start = match.index ?? 0
-    const end = i + 1 < matches.length ? (matches[i + 1].index ?? text.length) : text.length
+    const end =
+      i + 1 < matches.length
+        ? (matches[i + 1].index ?? text.length)
+        : text.length
     const slice = text.slice(start, end).trim()
     const headingLine = match[0].trim()
     const subtitle = match[1]?.trim()
-    const title = subtitle ? `${headingLine.split('\n').pop()?.trim() ?? headingLine}: ${subtitle}` : headingLine.replace(/\n/g, ' ')
+    const title = subtitle
+      ? `${headingLine.split('\n').pop()?.trim() ?? headingLine}: ${subtitle}`
+      : headingLine.replace(/\n/g, ' ')
     const body = slice.replace(match[0], '').trim()
     if (body) chapters.push({ title: title.slice(0, 200), content: body })
   }
@@ -272,7 +287,11 @@ function splitTextIntoChapters(text: string): { title: string; content: string }
   return chapters
 }
 
-function readXmlAttribute(xml: string, tag: string, attr: string): string | null {
+function readXmlAttribute(
+  xml: string,
+  tag: string,
+  attr: string
+): string | null {
   const doc = new DOMParser().parseFromString(xml, 'application/xml')
   if (doc.querySelector('parsererror')) return null
   const el = doc.getElementsByTagName(tag)[0]
@@ -282,21 +301,25 @@ function readXmlAttribute(xml: string, tag: string, attr: string): string | null
 function readManifest(opfXml: string): Map<string, string> {
   const doc = new DOMParser().parseFromString(opfXml, 'application/xml')
   const manifest = new Map<string, string>()
-  doc.querySelectorAll('manifest item, package manifest item').forEach((item) => {
-    const id = item.getAttribute('id')
-    const href = item.getAttribute('href')
-    if (id && href) manifest.set(id, href)
-  })
+  doc
+    .querySelectorAll('manifest item, package manifest item')
+    .forEach((item) => {
+      const id = item.getAttribute('id')
+      const href = item.getAttribute('href')
+      if (id && href) manifest.set(id, href)
+    })
   return manifest
 }
 
 function readSpine(opfXml: string): string[] {
   const doc = new DOMParser().parseFromString(opfXml, 'application/xml')
   const ids: string[] = []
-  doc.querySelectorAll('spine itemref, package spine itemref').forEach((item) => {
-    const idref = item.getAttribute('idref')
-    if (idref) ids.push(idref)
-  })
+  doc
+    .querySelectorAll('spine itemref, package spine itemref')
+    .forEach((item) => {
+      const idref = item.getAttribute('idref')
+      if (idref) ids.push(idref)
+    })
   return ids
 }
 

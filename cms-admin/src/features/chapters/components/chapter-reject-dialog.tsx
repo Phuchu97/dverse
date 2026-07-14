@@ -43,11 +43,10 @@ export function ChapterRejectDialog({
           />
         </div>
         <DialogFooter>
-          <Button variant='outline' className='rounded-full' onClick={() => onOpenChange(false)}>
+          <Button variant='outline' onClick={() => onOpenChange(false)}>
             {tc('cancel')}
           </Button>
           <Button
-            className='rounded-full'
             disabled={!reason.trim() || loading}
             onClick={() => onConfirm(reason.trim())}
           >

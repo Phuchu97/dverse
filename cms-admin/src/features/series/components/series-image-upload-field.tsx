@@ -1,12 +1,12 @@
-import { ImageIcon, UploadIcon } from '@radix-ui/react-icons'
 import { useState } from 'react'
+import { ImageIcon, UploadIcon } from '@radix-ui/react-icons'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { BezelCard } from '@/components/cms/bezel-card'
-import { Button } from '@/components/ui/button'
 import { uploadsApi } from '@/lib/api/uploads'
 import { resolveMediaUrl } from '@/lib/media-url'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { BezelCard } from '@/components/cms/bezel-card'
 
 type Props = {
   label: string
@@ -122,7 +122,7 @@ export function SeriesImageUploadField({
         type='button'
         variant='outline'
         size='sm'
-        className='w-full rounded-full transition-[transform,background-color] duration-300 active:scale-[0.98]'
+        className='w-full transition-[transform,background-color] duration-300 active:scale-[0.98]'
         disabled={uploading || disabled}
         onClick={openFilePicker}
       >
@@ -133,7 +133,7 @@ export function SeriesImageUploadField({
   )
 
   return (
-    <div className={cn('grid', compact ? 'gap-1.5' : 'gap-2')}>
+    <div className='grid gap-2'>
       <div>
         <p className={cn('font-medium', compact ? 'text-sm' : 'text-sm')}>
           {label}
@@ -153,7 +153,9 @@ export function SeriesImageUploadField({
           className={cn(
             'flex flex-col',
             fill ? 'w-full gap-2' : compact ? 'w-fit gap-2' : 'gap-3',
-            (aspect === 'portrait' || aspect === 'square') && !fill ? 'w-fit' : 'w-full'
+            (aspect === 'portrait' || aspect === 'square') && !fill
+              ? 'w-fit'
+              : 'w-full'
           )}
         >
           {uploadControl}

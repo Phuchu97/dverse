@@ -1,5 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, getRouteApi } from '@tanstack/react-router'
+import { useMemo, useState } from 'react'
 import {
   ArrowRightIcon,
   CopyIcon,
@@ -7,20 +6,19 @@ import {
   PlusIcon,
   TrashIcon,
 } from '@radix-ui/react-icons'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, getRouteApi } from '@tanstack/react-router'
 import { Archive, ArchiveRestore, List, Pencil } from 'lucide-react'
-import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { CmsDataTable } from '@/components/cms/cms-data-table'
-import { CmsEmptyState } from '@/components/cms/cms-empty-state'
-import { CmsPageHeader } from '@/components/cms/cms-page-header'
-import { StatusPill } from '@/components/cms/status-pill'
-import { ConfigDrawer } from '@/components/config-drawer'
-import { Header } from '@/components/layout/header'
-import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { contentProvidersApi, seriesApi } from '@/lib/api'
+import { taxonomyApi } from '@/lib/api/taxonomy'
+import { getContentFormatLabel } from '@/lib/content-format'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { resolveMediaUrl } from '@/lib/media-url'
+import { isOneshotSeries, getSeriesTypeLabel } from '@/lib/series-type'
+import { useTableUrlState } from '@/hooks/use-table-url-state'
+import { usePermission } from '@/hooks/usePermission'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,16 +38,23 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { contentProvidersApi, seriesApi } from '@/lib/api'
-import { taxonomyApi } from '@/lib/api/taxonomy'
-import { resolveMediaUrl } from '@/lib/media-url'
-import { getContentFormatLabel } from '@/lib/content-format'
-import { isOneshotSeries, getSeriesTypeLabel } from '@/lib/series-type'
-import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
-import { useTableUrlState } from '@/hooks/use-table-url-state'
-import { usePermission } from '@/hooks/usePermission'
+import { CmsDataTable } from '@/components/cms/cms-data-table'
+import { CmsEmptyState } from '@/components/cms/cms-empty-state'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { StatusPill } from '@/components/cms/status-pill'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
 import { SeriesCreateDialog } from './components/series-create-dialog'
-import { SeriesFiltersPanel, type SeriesFilters } from './components/series-filters'
+import {
+  DEFAULT_SERIES_FILTERS,
+  hasActiveSeriesFilters,
+  SeriesFiltersPanel,
+  type SeriesFilters,
+} from './components/series-filters'
 
 const route = getRouteApi('/_authenticated/series/')
 
@@ -61,7 +66,10 @@ export function SeriesList() {
   const queryClient = useQueryClient()
   const search = route.useSearch()
   const [createOpen, setCreateOpen] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string
+    title: string
+  } | null>(null)
   const canCreate = usePermission('series.create')
   const canEdit = usePermission('series.edit')
   const canDelete = usePermission('series.delete')
@@ -89,20 +97,25 @@ export function SeriesList() {
         searchKey: 'isArchived',
         type: 'string',
         deserialize: (v) => (v === 'true' ? 'yes' : v === 'false' ? 'no' : ''),
-        serialize: (v) => (v === 'yes' ? 'true' : v === 'no' ? 'false' : undefined),
+        serialize: (v) =>
+          v === 'yes' ? 'true' : v === 'no' ? 'false' : undefined,
       },
     ],
   })
 
   const filters: SeriesFilters = {
     search: globalFilter ?? '',
-    status: (columnFilters.find((f) => f.id === 'status')?.value as string) ?? '',
+    status:
+      (columnFilters.find((f) => f.id === 'status')?.value as string) ?? '',
     cpId: (columnFilters.find((f) => f.id === 'cpId')?.value as string) ?? '',
-    format: (columnFilters.find((f) => f.id === 'format')?.value as string) ?? '',
-    genreId: (columnFilters.find((f) => f.id === 'genreId')?.value as string) ?? '',
+    format:
+      (columnFilters.find((f) => f.id === 'format')?.value as string) ?? '',
+    genreId:
+      (columnFilters.find((f) => f.id === 'genreId')?.value as string) ?? '',
     sort: (search.sort as string) || 'created_desc',
     isArchived: (() => {
-      const v = columnFilters.find((f) => f.id === 'isArchived')?.value as string
+      const v = columnFilters.find((f) => f.id === 'isArchived')
+        ?.value as string
       if (v === 'yes') return true
       if (v === 'no') return false
       return undefined
@@ -118,8 +131,7 @@ export function SeriesList() {
       { id: 'genreId', value: f.genreId },
       {
         id: 'isArchived',
-        value:
-          f.isArchived === undefined ? '' : f.isArchived ? 'yes' : 'no',
+        value: f.isArchived === undefined ? '' : f.isArchived ? 'yes' : 'no',
       },
     ])
     routeNavigate({
@@ -129,7 +141,8 @@ export function SeriesList() {
 
   const { data: cps = [] } = useQuery({
     queryKey: ['content-providers'],
-    queryFn: async () => (await contentProvidersApi.list({ perPage: 100 })).data.items,
+    queryFn: async () =>
+      (await contentProvidersApi.list({ perPage: 100 })).data.items,
   })
 
   const { data: genres = [] } = useQuery({
@@ -200,6 +213,7 @@ export function SeriesList() {
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
+  const isFilteredEmpty = hasActiveSeriesFilters(filters)
 
   const cpById = useMemo(
     () => new Map(cps.map((cp) => [cp.id, cp.name])),
@@ -218,23 +232,25 @@ export function SeriesList() {
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <Main ref={containerRef} className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'>
+      <Main
+        ref={containerRef}
+        className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
+      >
         <CmsPageHeader
-          eyebrow={t('eyebrow')}
           title={t('title')}
           description={t('description')}
           actions={
             <>
               <Button
                 variant='outline'
-                className='rounded-full transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
+                className='transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
                 onClick={() => exportMutation.mutate()}
               >
                 <DownloadIcon className='me-2 h-4 w-4' /> {tc('export')}
               </Button>
               {canCreate && (
                 <Button
-                  className='group rounded-full px-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
+                  className='group px-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
                   onClick={() => setCreateOpen(true)}
                   disabled={!cps.length}
                 >
@@ -249,16 +265,20 @@ export function SeriesList() {
           }
         />
 
-        <SeriesFiltersPanel
-          filters={filters}
-          onChange={setFilters}
-          genres={genres}
-        />
-
         <CmsDataTable
+          filterPanel={
+            <SeriesFiltersPanel
+              filters={filters}
+              onChange={setFilters}
+              genres={genres}
+            />
+          }
           isLoading={isLoading}
           loadingClassName='h-[420px]'
           isEmpty={!isLoading && items.length === 0}
+          hasActiveFilters={isFilteredEmpty}
+          searchQuery={filters.search}
+          onClearFilters={() => setFilters(DEFAULT_SERIES_FILTERS)}
           empty={
             <CmsEmptyState
               illustration='emptySeries'
@@ -266,7 +286,7 @@ export function SeriesList() {
               description={t('empty.description')}
               action={
                 canCreate ? (
-                  <Button className='rounded-full' onClick={() => setCreateOpen(true)}>
+                  <Button onClick={() => setCreateOpen(true)}>
                     {t('empty.action')}
                   </Button>
                 ) : undefined
@@ -289,7 +309,9 @@ export function SeriesList() {
           <Table>
             <TableHeader>
               <TableRow className='hover:bg-transparent'>
-                <TableHead className='w-[3.5rem]'>{t('columns.cover')}</TableHead>
+                <TableHead className='w-[3.5rem]'>
+                  {t('columns.cover')}
+                </TableHead>
                 <TableHead>{t('columns.title')}</TableHead>
                 <TableHead>{t('columns.provider')}</TableHead>
                 <TableHead>{t('columns.format')}</TableHead>
@@ -313,7 +335,9 @@ export function SeriesList() {
                         className='flex aspect-[2/3] h-12 w-auto items-center justify-center rounded-md bg-muted/50 ring-1 ring-foreground/10'
                         aria-hidden
                       >
-                        <span className='text-[10px] text-muted-foreground'>—</span>
+                        <span className='text-[10px] text-muted-foreground'>
+                          —
+                        </span>
                       </div>
                     )}
                   </TableCell>
@@ -332,21 +356,27 @@ export function SeriesList() {
                           <span>{s.titleVn}</span>
                         )}
                         {isOneshotSeries(s.type) && (
-                          <span className='inline-flex rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground'>
+                          <span className='inline-flex rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium tracking-wider text-muted-foreground uppercase'>
                             {getSeriesTypeLabel(s.type)}
                           </span>
                         )}
-                        {s.isArchived && <StatusPill status='hidden' className='ms-0' />}
+                        {s.isArchived && (
+                          <StatusPill status='hidden' className='ms-0' />
+                        )}
                       </div>
                       {s.slug && (
-                        <p className='font-mono text-xs text-muted-foreground'>{s.slug}</p>
+                        <p className='font-mono text-xs text-muted-foreground'>
+                          {s.slug}
+                        </p>
                       )}
                     </div>
                   </TableCell>
                   <TableCell className='text-sm text-muted-foreground'>
                     {cpById.get(s.contentProviderId) ?? '—'}
                   </TableCell>
-                  <TableCell className='text-sm'>{getContentFormatLabel(s.format)}</TableCell>
+                  <TableCell className='text-sm'>
+                    {getContentFormatLabel(s.format)}
+                  </TableCell>
                   <TableCell className='max-w-[12rem] truncate text-sm text-muted-foreground'>
                     {(s.genreIds ?? [])
                       .map((id) => genreById.get(id))
@@ -363,13 +393,22 @@ export function SeriesList() {
                           variant='ghost'
                           size='icon'
                           className='h-8 w-8'
-                          title={isOneshotSeries(s.type) ? t('content') : t('chaptersLink')}
+                          title={
+                            isOneshotSeries(s.type)
+                              ? t('content')
+                              : t('chaptersLink')
+                          }
                           asChild
                         >
-                          <Link to='/series/$seriesId/chapters' params={{ seriesId: s.id }}>
+                          <Link
+                            to='/series/$seriesId/chapters'
+                            params={{ seriesId: s.id }}
+                          >
                             <List className='h-4 w-4' />
                             <span className='sr-only'>
-                              {isOneshotSeries(s.type) ? t('content') : t('chaptersLink')}
+                              {isOneshotSeries(s.type)
+                                ? t('content')
+                                : t('chaptersLink')}
                             </span>
                           </Link>
                         </Button>
@@ -382,7 +421,10 @@ export function SeriesList() {
                           title={tc('edit')}
                           asChild
                         >
-                          <Link to='/series/$seriesId/edit' params={{ seriesId: s.id }}>
+                          <Link
+                            to='/series/$seriesId/edit'
+                            params={{ seriesId: s.id }}
+                          >
                             <Pencil className='h-4 w-4' />
                             <span className='sr-only'>{tc('edit')}</span>
                           </Link>
@@ -405,7 +447,11 @@ export function SeriesList() {
                           variant='ghost'
                           size='icon'
                           className='h-8 w-8'
-                          title={s.isArchived ? t('actions.unarchive') : t('actions.archive')}
+                          title={
+                            s.isArchived
+                              ? t('actions.unarchive')
+                              : t('actions.archive')
+                          }
                           onClick={() =>
                             archiveMutation.mutate({
                               id: s.id,
@@ -419,7 +465,9 @@ export function SeriesList() {
                             <Archive className='h-4 w-4' />
                           )}
                           <span className='sr-only'>
-                            {s.isArchived ? t('actions.unarchive') : t('actions.archive')}
+                            {s.isArchived
+                              ? t('actions.unarchive')
+                              : t('actions.archive')}
                           </span>
                         </Button>
                       )}
@@ -429,7 +477,9 @@ export function SeriesList() {
                           size='icon'
                           className='h-8 w-8 text-destructive hover:text-destructive'
                           title={t('remove')}
-                          onClick={() => setDeleteTarget({ id: s.id, title: s.titleVn })}
+                          onClick={() =>
+                            setDeleteTarget({ id: s.id, title: s.titleVn })
+                          }
                         >
                           <TrashIcon className='h-4 w-4' />
                           <span className='sr-only'>{t('remove')}</span>
@@ -447,10 +497,15 @@ export function SeriesList() {
       <SeriesCreateDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        onCreated={() => queryClient.invalidateQueries({ queryKey: ['series'] })}
+        onCreated={() =>
+          queryClient.invalidateQueries({ queryKey: ['series'] })
+        }
       />
 
-      <AlertDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={() => setDeleteTarget(null)}
+      >
         <AlertDialogContent className='rounded-2xl'>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('deleteDialog.title')}</AlertDialogTitle>
@@ -459,10 +514,12 @@ export function SeriesList() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className='rounded-full'>{tc('cancel')}</AlertDialogCancel>
+            <AlertDialogCancel>{tc('cancel')}</AlertDialogCancel>
             <AlertDialogAction
-              className='rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90'
-              onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
+              className='text-destructive-foreground bg-destructive hover:bg-destructive/90'
+              onClick={() =>
+                deleteTarget && deleteMutation.mutate(deleteTarget.id)
+              }
             >
               {t('remove')}
             </AlertDialogAction>

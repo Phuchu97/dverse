@@ -1,6 +1,6 @@
-import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/stores/auth-store'
 import type { Chapter } from '@/lib/api'
+import { Button } from '@/components/ui/button'
 import {
   getActionLabel,
   getPermittedActions,
@@ -42,23 +42,30 @@ export function ChapterWorkflowActions({
   }
 
   return (
-    <div className={compact ? 'flex flex-wrap justify-end gap-1' : 'flex flex-wrap gap-2'}>
+    <div
+      className={
+        compact ? 'flex flex-wrap justify-end gap-1' : 'flex flex-wrap gap-2'
+      }
+    >
       {actions.map((action) => (
         <Button
           key={action}
           size='sm'
-          className='rounded-full'
           variant={
             action === 'reject' || action === 'unpublish'
               ? 'ghost'
-              : action === 'approve' || action === 'publish' || action === 'submit'
+              : action === 'approve' ||
+                  action === 'publish' ||
+                  action === 'submit'
                 ? 'default'
                 : 'outline'
           }
           disabled={loading}
           onClick={() => handle(action)}
         >
-          {compact ? getActionLabel(action).split(' ')[0] : getActionLabel(action)}
+          {compact
+            ? getActionLabel(action).split(' ')[0]
+            : getActionLabel(action)}
         </Button>
       ))}
     </div>

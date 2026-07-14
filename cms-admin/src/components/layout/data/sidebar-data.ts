@@ -46,7 +46,12 @@ export const sidebarNavConfig: SidebarNavGroupConfig[] = [
   {
     titleKey: 'groups.content',
     items: [
-      { titleKey: 'nav.dashboard', url: '/', icon: BarChart3 },
+      {
+        titleKey: 'nav.dashboard',
+        url: '/',
+        icon: BarChart3,
+        permission: ['analytics.view', 'analytics.view_own_cp'],
+      },
       {
         titleKey: 'nav.contentProviders',
         url: '/content-providers',
@@ -54,16 +59,37 @@ export const sidebarNavConfig: SidebarNavGroupConfig[] = [
       },
       { titleKey: 'nav.series', url: '/series', icon: BookOpen },
       { titleKey: 'nav.chapters', url: '/chapters', icon: FileText },
-      { titleKey: 'nav.metadata', url: '/metadata', icon: Tags, permission: 'metadata.view' },
+      {
+        titleKey: 'nav.metadata',
+        url: '/metadata',
+        icon: Tags,
+        permission: 'metadata.view',
+      },
       {
         titleKey: 'nav.layout',
         icon: LayoutTemplate,
         permission: 'layout.view',
         items: [
-          { titleKey: 'nav.layoutBanners', url: '/layout/banners', permission: 'layout.view' },
-          { titleKey: 'nav.layoutInfoPages', url: '/layout/info-pages', permission: 'layout.view' },
-          { titleKey: 'nav.layoutFaq', url: '/layout/faq', permission: 'layout.view' },
-          { titleKey: 'nav.layoutContact', url: '/layout/contact', permission: 'layout.view' },
+          {
+            titleKey: 'nav.layoutBanners',
+            url: '/layout/banners',
+            permission: 'layout.view',
+          },
+          {
+            titleKey: 'nav.layoutInfoPages',
+            url: '/layout/info-pages',
+            permission: 'layout.view',
+          },
+          {
+            titleKey: 'nav.layoutFaq',
+            url: '/layout/faq',
+            permission: 'layout.view',
+          },
+          {
+            titleKey: 'nav.layoutContact',
+            url: '/layout/contact',
+            permission: 'layout.view',
+          },
         ],
       },
       {
@@ -71,7 +97,11 @@ export const sidebarNavConfig: SidebarNavGroupConfig[] = [
         icon: ShieldBan,
         permission: 'moderation.view',
         items: [
-          { titleKey: 'nav.moderationReports', url: '/moderation/reports', permission: 'moderation.view' },
+          {
+            titleKey: 'nav.moderationReports',
+            url: '/moderation/reports',
+            permission: 'moderation.view',
+          },
           {
             titleKey: 'nav.moderationForbiddenWords',
             url: '/moderation/forbidden-words',

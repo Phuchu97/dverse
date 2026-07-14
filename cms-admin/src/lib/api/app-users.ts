@@ -16,8 +16,12 @@ export type AppUserListResponse = {
 }
 
 export const appUsersApi = {
-  list: (filter: { status?: string; search?: string; page?: number; perPage?: number }) =>
-    cmsApi.post<AppUserListResponse>('/app-users/list', filter),
+  list: (filter: {
+    status?: string
+    search?: string
+    page?: number
+    perPage?: number
+  }) => cmsApi.post<AppUserListResponse>('/app-users/list', filter),
   get: (id: string) => cmsApi.get<AppUser>(`/app-users/${id}`),
   updateStatus: (id: string, status: string) =>
     cmsApi.patch(`/app-users/${id}/status`, { status }),

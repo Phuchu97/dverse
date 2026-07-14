@@ -1,5 +1,5 @@
-import { CircleHelp } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { CircleHelp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
@@ -30,7 +30,9 @@ function GuideSection({
 }
 
 export function ForbiddenWordsImportGuide() {
-  const { t } = useTranslation('moderation', { keyPrefix: 'forbiddenWords.importGuide' })
+  const { t } = useTranslation('moderation', {
+    keyPrefix: 'forbiddenWords.importGuide',
+  })
   const [open, setOpen] = useState(false)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const hovering = useRef(false)
@@ -109,15 +111,18 @@ export function ForbiddenWordsImportGuide() {
               example={t('sections.csv.example')}
             />
 
-            <GuideSection title={t('sections.excel.title')} body={t('sections.excel.body')} />
+            <GuideSection
+              title={t('sections.excel.title')}
+              body={t('sections.excel.body')}
+            />
 
             <section className='space-y-2'>
-              <h4 className='text-sm font-semibold'>{t('sections.notes.title')}</h4>
+              <h4 className='text-sm font-semibold'>
+                {t('sections.notes.title')}
+              </h4>
               <ul className='list-disc space-y-1 ps-4 text-sm text-muted-foreground'>
                 {Array.isArray(notes) &&
-                  notes.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
+                  notes.map((item) => <li key={item}>{item}</li>)}
               </ul>
             </section>
           </div>

@@ -53,5 +53,14 @@
   "noContent": "Không có nội dung.",
   "contentNotModified": "Nội dung không thay đổi!",
   "sessionExpired": "Phiên đăng nhập đã hết hạn!",
-  "internalServerError": "Lỗi máy chủ nội bộ!"
+  "internalServerError": "Lỗi máy chủ nội bộ!",
+  "noResults": {
+    "title": "Không tìm thấy kết quả",
+    "description": "Không có mục nào khớp với từ khóa hoặc bộ lọc hiện tại. Thử đổi điều kiện tìm kiếm hoặc xóa bộ lọc để xem lại danh sách.",
+    "clearFilters": "Xóa bộ lọc"
+  },
+  "emptyList": {
+    "title": "Chưa có dữ liệu",
+    "description": "Danh sách hiện đang trống."
+  }
 }

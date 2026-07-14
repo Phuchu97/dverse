@@ -20,7 +20,12 @@ export const TASK_STATUS_VALUES = [
   'canceled',
 ] as const
 
-export const TASK_PRIORITY_VALUES = ['low', 'medium', 'high', 'critical'] as const
+export const TASK_PRIORITY_VALUES = [
+  'low',
+  'medium',
+  'high',
+  'critical',
+] as const
 
 export function useTaskLabels() {
   const { t } = useTranslation('tasks', { keyPrefix: 'mutateDrawer.labels' })
@@ -53,7 +58,9 @@ export function useTaskStatuses() {
 }
 
 export function useTaskPriorities() {
-  const { t } = useTranslation('tasks', { keyPrefix: 'mutateDrawer.priorities' })
+  const { t } = useTranslation('tasks', {
+    keyPrefix: 'mutateDrawer.priorities',
+  })
   return useMemo(
     () => [
       { label: t('low'), value: 'low' as const, icon: ArrowDown },

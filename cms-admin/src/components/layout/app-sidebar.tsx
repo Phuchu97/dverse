@@ -1,15 +1,15 @@
-import { useLayout } from '@/context/layout-provider'
 import { useAuthStore } from '@/stores/auth-store'
-import { useSidebarData } from '@/hooks/use-sidebar-data'
 import { filterSidebarData } from '@/lib/permissions'
+import { useLayout } from '@/context/layout-provider'
+import { useSidebarData } from '@/hooks/use-sidebar-data'
 import {
   Sidebar,
   SidebarContent,
   SidebarHeader,
   SidebarRail,
 } from '@/components/ui/sidebar'
-import { NavGroup } from './nav-group'
 import { AppTitle } from './app-title'
+import { NavGroup } from './nav-group'
 
 export function AppSidebar() {
   const { collapsible, variant } = useLayout()

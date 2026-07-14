@@ -1,5 +1,5 @@
-import { cn } from '@/lib/utils'
 import { illustrationSrc, type CmsIllustrationKey } from '@/lib/illustrations'
+import { cn } from '@/lib/utils'
 import { BezelCard } from './bezel-card'
 
 type CmsEmptyStateProps = {
@@ -26,15 +26,25 @@ export function CmsEmptyState({
   const content = (
     <div
       className={cn(
-        'flex min-h-56 items-center gap-8',
-        vertical ? 'flex-col py-6 text-center' : 'flex-col py-8 md:flex-row md:py-6',
+        'relative flex min-h-64 items-center gap-8 overflow-hidden',
+        vertical
+          ? 'flex-col px-6 py-10 text-center'
+          : 'flex-col px-6 py-10 md:flex-row md:px-8 md:py-8',
         plain && 'min-h-0',
         className
       )}
     >
       <div
+        aria-hidden
+        className='pointer-events-none absolute inset-0'
+        style={{
+          background:
+            'radial-gradient(ellipse at 30% 40%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 60%)',
+        }}
+      />
+      <div
         className={cn(
-          'relative shrink-0 overflow-hidden rounded-2xl',
+          'relative shrink-0 overflow-hidden rounded-2xl ring-1 ring-foreground/10',
           vertical ? 'h-36 w-36' : 'h-40 w-full md:h-48 md:w-72'
         )}
       >
@@ -47,13 +57,15 @@ export function CmsEmptyState({
       </div>
       <div
         className={cn(
-          'flex flex-col gap-3',
+          'relative flex flex-col gap-3',
           vertical ? 'items-center' : 'items-start'
         )}
       >
         <p className='text-lg font-medium tracking-tight'>{title}</p>
         {description ? (
-          <p className='max-w-md text-sm text-muted-foreground'>{description}</p>
+          <p className='max-w-md text-sm leading-relaxed text-muted-foreground'>
+            {description}
+          </p>
         ) : null}
         {action}
       </div>

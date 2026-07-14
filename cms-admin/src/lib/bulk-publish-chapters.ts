@@ -26,7 +26,10 @@ export async function bulkPublishChaptersInSeries(
     let total = options.totalCount ?? Number.POSITIVE_INFINITY
 
     while (ids.length < total) {
-      const { data } = await chaptersApi.listBySeries(seriesId, { page, perPage })
+      const { data } = await chaptersApi.listBySeries(seriesId, {
+        page,
+        perPage,
+      })
       ids.push(
         ...data.items
           .filter((chapter) => canBulkPublish(chapter.status))
@@ -43,7 +46,9 @@ export async function bulkPublishChaptersInSeries(
 
   for (let i = 0; i < ids.length; i += BATCH_SIZE) {
     const batch = ids.slice(i, i + BATCH_SIZE)
-    const { data } = await chaptersApi.bulkPublish(seriesId, { chapterIds: batch })
+    const { data } = await chaptersApi.bulkPublish(seriesId, {
+      chapterIds: batch,
+    })
     result.published += data.published
     result.skipped += data.skipped
     result.failed += data.failed

@@ -1,8 +1,14 @@
-import { useMutation } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import {
+  metadataApi,
+  metadataIdParam,
+  type MetadataItem,
+  type MetadataType,
+} from '@/lib/api/metadata'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,12 +20,6 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  metadataApi,
-  metadataIdParam,
-  type MetadataItem,
-  type MetadataType,
-} from '@/lib/api/metadata'
 
 type TabConfig = {
   type: MetadataType
@@ -120,25 +120,41 @@ export function MetadataFormDialog({
           className='space-y-4'
           onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
         >
-          <div className='space-y-2'>
+          <div className='grid gap-2'>
             <Label htmlFor='metadata-name'>{t('fields.name')}</Label>
-            <Input id='metadata-name' {...form.register('name', { required: true })} />
+            <Input
+              id='metadata-name'
+              {...form.register('name', { required: true })}
+            />
           </div>
           {showDescription && (
-            <div className='space-y-2'>
-              <Label htmlFor='metadata-description'>{t('fields.description')}</Label>
-              <Textarea id='metadata-description' rows={3} {...form.register('description')} />
+            <div className='grid gap-2'>
+              <Label htmlFor='metadata-description'>
+                {t('fields.description')}
+              </Label>
+              <Textarea
+                id='metadata-description'
+                rows={3}
+                {...form.register('description')}
+              />
             </div>
           )}
           {showMinAge && (
-            <div className='space-y-2'>
+            <div className='grid gap-2'>
               <Label htmlFor='metadata-min-age'>{t('fields.minAge')}</Label>
-              <Input id='metadata-min-age' type='number' min={0} {...form.register('minAge')} />
+              <Input
+                id='metadata-min-age'
+                type='number'
+                min={0}
+                {...form.register('minAge')}
+              />
             </div>
           )}
           {showSortOrder && (
-            <div className='space-y-2'>
-              <Label htmlFor='metadata-sort-order'>{t('fields.sortOrder')}</Label>
+            <div className='grid gap-2'>
+              <Label htmlFor='metadata-sort-order'>
+                {t('fields.sortOrder')}
+              </Label>
               <Input
                 id='metadata-sort-order'
                 type='number'
@@ -147,7 +163,11 @@ export function MetadataFormDialog({
             </div>
           )}
           <DialogFooter>
-            <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => onOpenChange(false)}
+            >
               {tc('cancel')}
             </Button>
             <Button type='submit' disabled={mutation.isPending}>

@@ -7,8 +7,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { DataTableColumnHeader } from '@/components/data-table'
 import { LongText } from '@/components/long-text'
 import { callTypes } from '../data/data'
-import { useUserRoles } from '../data/use-user-data'
 import { type User } from '../data/schema'
+import { useUserRoles } from '../data/use-user-data'
 import { DataTableRowActions } from './data-table-row-actions'
 
 export function useUsersColumns(): ColumnDef<User>[] {

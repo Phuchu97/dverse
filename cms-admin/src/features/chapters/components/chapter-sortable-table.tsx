@@ -1,3 +1,11 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  DragHandleDots2Icon,
+  TrashIcon,
+  UploadIcon,
+} from '@radix-ui/react-icons'
+import { useMutation } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import {
   DndContext,
   KeyboardSensor,
@@ -15,21 +23,13 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useMutation } from '@tanstack/react-query'
-import {
-  DragHandleDots2Icon,
-  TrashIcon,
-  UploadIcon,
-} from '@radix-ui/react-icons'
-import { Link } from '@tanstack/react-router'
 import { Eye } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { BezelCard } from '@/components/cms/bezel-card'
-import { StatusPill } from '@/components/cms/status-pill'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
+import { chaptersApi, type Chapter } from '@/lib/api'
+import { bulkPublishChaptersInSeries } from '@/lib/bulk-publish-chapters'
+import { isTextContentFormat } from '@/lib/content-format'
+import { cn } from '@/lib/utils'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +40,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
   TableBody,
@@ -48,10 +50,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { chaptersApi, type Chapter } from '@/lib/api'
-import { isTextContentFormat } from '@/lib/content-format'
-import { cn } from '@/lib/utils'
-import { bulkPublishChaptersInSeries } from '@/lib/bulk-publish-chapters'
+import { BezelCard } from '@/components/cms/bezel-card'
+import { StatusPill } from '@/components/cms/status-pill'
 import { canBulkPublish, canEditChapterContent } from '../lib/chapter-workflow'
 
 type Props = {
@@ -91,11 +91,17 @@ function SortableChapterRow({
   onDelete: (chapter: Chapter) => void
 }) {
   const { t } = useTranslation('chapters', { keyPrefix: 'table' })
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({
-      id: chapter.id,
-      disabled: !canReorder,
-    })
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: chapter.id,
+    disabled: !canReorder,
+  })
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -139,19 +145,21 @@ function SortableChapterRow({
           </button>
         ) : null}
       </TableCell>
-      <TableCell className='w-14 py-3 font-mono text-sm tabular-nums text-muted-foreground'>
+      <TableCell className='w-14 py-3 font-mono text-sm text-muted-foreground tabular-nums'>
         {chapter.chapterNumber}
       </TableCell>
       <TableCell className='py-3'>
         <Link
           to='/chapters/$chapterId'
           params={{ chapterId: chapter.id }}
-          className='font-medium leading-snug hover:underline'
+          className='leading-snug font-medium hover:underline'
         >
           {title}
         </Link>
         {chapter.titleEn && (
-          <p className='mt-0.5 truncate text-xs text-muted-foreground'>{chapter.titleEn}</p>
+          <p className='mt-0.5 truncate text-xs text-muted-foreground'>
+            {chapter.titleEn}
+          </p>
         )}
       </TableCell>
       <TableCell className='py-3'>
@@ -172,18 +180,18 @@ function SortableChapterRow({
           {!isTextContentFormat(chapter.format) &&
             canUpload &&
             canEditChapterContent(chapter.status) && (
-            <Button variant='ghost' size='icon' className='h-8 w-8' asChild>
-              <Link
-                to='/series/$seriesId/chapters/new'
-                params={{ seriesId }}
-                search={{ chapterId: chapter.id }}
-                title={t('upload')}
-              >
-                <UploadIcon className='h-4 w-4' />
-                <span className='sr-only'>{t('upload')}</span>
-              </Link>
-            </Button>
-          )}
+              <Button variant='ghost' size='icon' className='h-8 w-8' asChild>
+                <Link
+                  to='/series/$seriesId/chapters/new'
+                  params={{ seriesId }}
+                  search={{ chapterId: chapter.id }}
+                  title={t('upload')}
+                >
+                  <UploadIcon className='h-4 w-4' />
+                  <span className='sr-only'>{t('upload')}</span>
+                </Link>
+              </Button>
+            )}
           {allowDelete && (
             <Button
               variant='ghost'
@@ -223,7 +231,8 @@ export function ChapterSortableTable({
   const [publishAllOpen, setPublishAllOpen] = useState(false)
   const [publishProgress, setPublishProgress] = useState<string | null>(null)
   const isPaginated = (totalCount ?? chapters.length) > chapters.length
-  const canReorder = canReorderProp && !isOneshot && !isPaginated && items.length >= 2
+  const canReorder =
+    canReorderProp && !isOneshot && !isPaginated && items.length >= 2
   const showSelect = canPublish && !isOneshot
   const allowDelete = canDelete && !isOneshot
 
@@ -238,7 +247,11 @@ export function ChapterSortableTable({
   )
 
   const selectedPublishable = useMemo(
-    () => items.filter((chapter) => selectedIds.has(chapter.id) && canBulkPublish(chapter.status)),
+    () =>
+      items.filter(
+        (chapter) =>
+          selectedIds.has(chapter.id) && canBulkPublish(chapter.status)
+      ),
     [items, selectedIds]
   )
 
@@ -285,9 +298,7 @@ export function ChapterSortableTable({
         toast.message(tt('noChaptersPublished'))
       }
       if (skipped > 0 || failed > 0) {
-        toast.message(
-          tt('bulkPublishSkippedFailed', { skipped, failed })
-        )
+        toast.message(tt('bulkPublishSkippedFailed', { skipped, failed }))
       }
       setSelectedIds(new Set())
       setPublishAllOpen(false)
@@ -343,10 +354,12 @@ export function ChapterSortableTable({
     const newIndex = items.findIndex((c) => c.id === over.id)
     if (oldIndex < 0 || newIndex < 0) return
 
-    const reordered = arrayMove(items, oldIndex, newIndex).map((chapter, index) => ({
-      ...chapter,
-      chapterNumber: index + 1,
-    }))
+    const reordered = arrayMove(items, oldIndex, newIndex).map(
+      (chapter, index) => ({
+        ...chapter,
+        chapterNumber: index + 1,
+      })
+    )
 
     setItems(reordered)
     reorderMutation.mutate(reordered.map((c) => c.id))
@@ -362,9 +375,11 @@ export function ChapterSortableTable({
     <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
       <div className='flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-4 py-3'>
         <div className='space-y-1'>
-          <p className='text-sm font-medium'>{isOneshot ? t('content') : t('chapterList')}</p>
+          <p className='text-sm font-medium'>
+            {isOneshot ? t('content') : t('chapterList')}
+          </p>
           {showSelect && selectedIds.size > 0 && (
-            <p className='font-mono text-xs tabular-nums text-muted-foreground'>
+            <p className='font-mono text-xs text-muted-foreground tabular-nums'>
               {t('selectedCount', { count: selectedPublishable.length })}
             </p>
           )}
@@ -387,11 +402,12 @@ export function ChapterSortableTable({
                 <Button
                   type='button'
                   size='sm'
-                  className='rounded-full'
                   disabled={isPublishing}
                   onClick={() =>
                     bulkPublishMutation.mutate({
-                      chapterIds: selectedPublishable.map((chapter) => chapter.id),
+                      chapterIds: selectedPublishable.map(
+                        (chapter) => chapter.id
+                      ),
                     })
                   }
                 >
@@ -402,7 +418,6 @@ export function ChapterSortableTable({
                 type='button'
                 variant='outline'
                 size='sm'
-                className='rounded-full'
                 disabled={isPublishing || allPublished}
                 onClick={() => setPublishAllOpen(true)}
               >
@@ -429,7 +444,9 @@ export function ChapterSortableTable({
                   <TableHead className='w-10'>
                     <Checkbox
                       checked={allOnPageSelected}
-                      onCheckedChange={(value) => toggleSelectAllOnPage(value === true)}
+                      onCheckedChange={(value) =>
+                        toggleSelectAllOnPage(value === true)
+                      }
                       aria-label={t('selectAllPublishable')}
                     />
                   </TableHead>
@@ -475,11 +492,10 @@ export function ChapterSortableTable({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className='rounded-full' disabled={isPublishing}>
+            <AlertDialogCancel disabled={isPublishing}>
               {tc('cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
-              className='rounded-full'
               disabled={isPublishing}
               onClick={() => bulkPublishMutation.mutate({ all: true })}
             >

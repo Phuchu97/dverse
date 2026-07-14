@@ -1,8 +1,9 @@
-import { useMutation } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { layoutApi, type Banner } from '@/lib/api/layout'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -21,7 +22,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { SeriesImageUploadField } from '@/features/series/components/series-image-upload-field'
-import { layoutApi, type Banner } from '@/lib/api/layout'
 
 type FormValues = {
   title: string
@@ -56,7 +56,12 @@ function fromLocalDatetime(value: string) {
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString()
 }
 
-export function BannerFormDialog({ open, onOpenChange, item, onSuccess }: Props) {
+export function BannerFormDialog({
+  open,
+  onOpenChange,
+  item,
+  onSuccess,
+}: Props) {
   const { t } = useTranslation('layout')
   const { t: tc } = useTranslation('common')
   const isEdit = !!item
@@ -98,7 +103,10 @@ export function BannerFormDialog({ open, onOpenChange, item, onSuccess }: Props)
         imageUrl: values.imageUrl.trim(),
         linkType: values.linkType,
         linkUrl: values.linkType === 'external' ? values.linkUrl.trim() : '',
-        seriesId: values.linkType === 'series' && values.seriesId ? values.seriesId : undefined,
+        seriesId:
+          values.linkType === 'series' && values.seriesId
+            ? values.seriesId
+            : undefined,
         position: 'home_hero',
         platform: 'web',
         sortOrder: values.sortOrder,
@@ -120,17 +128,19 @@ export function BannerFormDialog({ open, onOpenChange, item, onSuccess }: Props)
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-lg'>
         <DialogHeader>
-          <DialogTitle>{isEdit ? t('banner.edit') : t('banner.add')}</DialogTitle>
+          <DialogTitle>
+            {isEdit ? t('banner.edit') : t('banner.add')}
+          </DialogTitle>
         </DialogHeader>
         <form
           className='grid gap-4'
           onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
         >
-          <div className='grid gap-1.5'>
+          <div className='grid gap-2'>
             <Label>{t('banner.fields.title')}</Label>
             <Input {...form.register('title', { required: true })} />
           </div>
-          <div className='grid gap-1.5'>
+          <div className='grid gap-2'>
             <Label>{t('banner.fields.subtitle')}</Label>
             <Input {...form.register('subtitle')} />
           </div>
@@ -143,51 +153,70 @@ export function BannerFormDialog({ open, onOpenChange, item, onSuccess }: Props)
             required
             embedded
           />
-          <div className='grid gap-1.5'>
+          <div className='grid gap-2'>
             <Label>{t('banner.fields.linkType')}</Label>
             <Select
               value={form.watch('linkType')}
-              onValueChange={(v) => form.setValue('linkType', v as 'external' | 'series')}
+              onValueChange={(v) =>
+                form.setValue('linkType', v as 'external' | 'series')
+              }
             >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='external'>{t('banner.linkTypes.external')}</SelectItem>
-                <SelectItem value='series'>{t('banner.linkTypes.series')}</SelectItem>
+                <SelectItem value='external'>
+                  {t('banner.linkTypes.external')}
+                </SelectItem>
+                <SelectItem value='series'>
+                  {t('banner.linkTypes.series')}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
           {form.watch('linkType') === 'external' ? (
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('banner.fields.linkUrl')}</Label>
-              <Input placeholder='https://... hoặc /tim-kiem' {...form.register('linkUrl')} />
+              <Input
+                placeholder='https://... hoặc /tim-kiem'
+                {...form.register('linkUrl')}
+              />
             </div>
           ) : (
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('banner.fields.seriesId')}</Label>
               <Input placeholder='UUID series' {...form.register('seriesId')} />
             </div>
           )}
           <div className='grid grid-cols-2 gap-3'>
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('banner.fields.sortOrder')}</Label>
-              <Input type='number' {...form.register('sortOrder', { valueAsNumber: true })} />
+              <Input
+                type='number'
+                {...form.register('sortOrder', { valueAsNumber: true })}
+              />
             </div>
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('banner.fields.startsAt')}</Label>
               <Input type='datetime-local' {...form.register('startsAt')} />
             </div>
           </div>
-          <div className='grid gap-1.5'>
+          <div className='grid gap-2'>
             <Label>{t('banner.fields.endsAt')}</Label>
             <Input type='datetime-local' {...form.register('endsAt')} />
           </div>
           <DialogFooter>
-            <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => onOpenChange(false)}
+            >
               {tc('cancel')}
             </Button>
-            <Button type='submit' disabled={mutation.isPending || !form.watch('imageUrl')}>
+            <Button
+              type='submit'
+              disabled={mutation.isPending || !form.watch('imageUrl')}
+            >
               {tc('save')}
             </Button>
           </DialogFooter>

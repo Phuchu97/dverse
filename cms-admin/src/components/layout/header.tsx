@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { cn } from '@/lib/utils'
 import { overlayHeaderScrolled } from '@/lib/overlays'
+import { cn } from '@/lib/utils'
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 
@@ -39,7 +39,10 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
           'relative flex h-full items-center gap-3 p-4 sm:gap-4',
           offset > 10 &&
             fixed &&
-            cn('after:absolute after:inset-0 after:-z-10', overlayHeaderScrolled)
+            cn(
+              'after:absolute after:inset-0 after:-z-10',
+              overlayHeaderScrolled
+            )
         )}
       >
         <SidebarTrigger variant='outline' className='max-md:scale-125' />

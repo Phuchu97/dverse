@@ -1,13 +1,20 @@
+import { useEffect, useMemo } from 'react'
+import { z } from 'zod'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo } from 'react'
-import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
-import { BezelCard } from '@/components/cms/bezel-card'
-import { ContentProviderCombobox } from '@/components/cms/content-provider-combobox'
+import { seriesApi } from '@/lib/api'
+import { taxonomyApi } from '@/lib/api/taxonomy'
+import { getContentFormatDisplay } from '@/lib/content-format'
+import {
+  getSeriesTypeDescription,
+  getSeriesTypeLabel,
+  SERIES_TYPES,
+} from '@/lib/series-type'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -35,13 +42,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
-import { seriesApi } from '@/lib/api'
-import { taxonomyApi } from '@/lib/api/taxonomy'
-import { getContentFormatDisplay } from '@/lib/content-format'
-import { getSeriesTypeDescription, getSeriesTypeLabel, SERIES_TYPES } from '@/lib/series-type'
-import { cn } from '@/lib/utils'
+import { Textarea } from '@/components/ui/textarea'
+import { BezelCard } from '@/components/cms/bezel-card'
+import { ContentProviderCombobox } from '@/components/cms/content-provider-combobox'
 import { SeriesImageUploadField } from './series-image-upload-field'
 
 type CreateSeriesForm = {
@@ -217,7 +221,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className='flex h-full max-h-[100dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl md:max-w-2xl'>
         <SheetHeader className='shrink-0 border-b px-6 py-5 text-start'>
-          <span className='mb-2 inline-flex w-fit rounded-full bg-foreground/[0.04] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground'>
+          <span className='mb-2 inline-flex w-fit rounded-full bg-foreground/[0.04] px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase'>
             {t('eyebrow')}
           </span>
           <SheetTitle className='text-2xl font-semibold tracking-tight'>
@@ -233,7 +237,9 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
             <form
               id='series-create-form'
               className='grid gap-8 py-6 pb-8'
-              onSubmit={form.handleSubmit((values) => createMutation.mutate(values))}
+              onSubmit={form.handleSubmit((values) =>
+                createMutation.mutate(values)
+              )}
             >
               <section className='grid gap-4'>
                 <h3 className='text-sm font-medium'>{t('ownership')}</h3>
@@ -271,7 +277,10 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                           <RequiredMark />
                         </FormLabel>
                         <FormControl>
-                          <Input placeholder={t('titleVnPlaceholder')} {...field} />
+                          <Input
+                            placeholder={t('titleVnPlaceholder')}
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -284,7 +293,10 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                       <FormItem>
                         <FormLabel>{t('fields.titleEn')}</FormLabel>
                         <FormControl>
-                          <Input placeholder={t('titleEnPlaceholder')} {...field} />
+                          <Input
+                            placeholder={t('titleEnPlaceholder')}
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -302,7 +314,10 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                           <RequiredMark />
                         </FormLabel>
                         <FormControl>
-                          <Input placeholder={t('authorPlaceholder')} {...field} />
+                          <Input
+                            placeholder={t('authorPlaceholder')}
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -315,7 +330,10 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                       <FormItem>
                         <FormLabel>{t('fields.artist')}</FormLabel>
                         <FormControl>
-                          <Input placeholder={t('artistPlaceholder')} {...field} />
+                          <Input
+                            placeholder={t('artistPlaceholder')}
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -329,7 +347,10 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                     <FormItem>
                       <FormLabel>{t('fields.publisher')}</FormLabel>
                       <FormControl>
-                        <Input placeholder={t('publisherPlaceholder')} {...field} />
+                        <Input
+                          placeholder={t('publisherPlaceholder')}
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -382,7 +403,9 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
               </section>
 
               <section className='grid gap-4'>
-                <h3 className='text-sm font-medium'>{t('synopsisClassification')}</h3>
+                <h3 className='text-sm font-medium'>
+                  {t('synopsisClassification')}
+                </h3>
                 <FormField
                   control={form.control}
                   name='type'
@@ -436,7 +459,8 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                         ) : (
                           contentFormats.map((fmt) => {
                             const code = fmt.code ?? fmt.id
-                            const { label, description } = getContentFormatDisplay(code, fmt)
+                            const { label, description } =
+                              getContentFormatDisplay(code, fmt)
                             return (
                               <button
                                 key={code}
@@ -499,17 +523,28 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                           {t('fields.status')}
                           <RequiredMark />
                         </FormLabel>
-                        <Select value={field.value} onValueChange={field.onChange}>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value='ongoing'>{ts('ongoing')}</SelectItem>
-                            <SelectItem value='completed'>{ts('completed')}</SelectItem>
-                            <SelectItem value='hiatus'>{ts('hiatus')}</SelectItem>
-                            <SelectItem value='upcoming'>{ts('upcoming')}</SelectItem>
+                            <SelectItem value='ongoing'>
+                              {ts('ongoing')}
+                            </SelectItem>
+                            <SelectItem value='completed'>
+                              {ts('completed')}
+                            </SelectItem>
+                            <SelectItem value='hiatus'>
+                              {ts('hiatus')}
+                            </SelectItem>
+                            <SelectItem value='upcoming'>
+                              {ts('upcoming')}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -525,7 +560,10 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                           {t('fields.ageRating')}
                           <RequiredMark />
                         </FormLabel>
-                        <Select value={field.value} onValueChange={field.onChange}>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder={ta('placeholder')} />
@@ -560,7 +598,9 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                     {t('genres')}
                     <RequiredMark />
                   </h3>
-                  <p className='text-xs text-muted-foreground'>{t('genresHint')}</p>
+                  <p className='text-xs text-muted-foreground'>
+                    {t('genresHint')}
+                  </p>
                 </div>
                 <FormField
                   control={form.control}
@@ -583,7 +623,9 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
                                       field.onChange([...field.value, genre.id])
                                     } else {
                                       field.onChange(
-                                        field.value.filter((id) => id !== genre.id)
+                                        field.value.filter(
+                                          (id) => id !== genre.id
+                                        )
                                       )
                                     }
                                   }}
@@ -634,7 +676,6 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
           <Button
             type='button'
             variant='outline'
-            className='rounded-full'
             onClick={() => onOpenChange(false)}
           >
             {tc('cancel')}
@@ -642,7 +683,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
           <Button
             type='submit'
             form='series-create-form'
-            className='group rounded-full px-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
+            className='group px-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
             disabled={createMutation.isPending}
           >
             {createMutation.isPending ? t('creating') : t('submit')}

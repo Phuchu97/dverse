@@ -57,7 +57,6 @@
       "schedule": "Lịch",
       "visible": "Hiển thị"
     },
-    "reorderHint": "Kéo thả để đổi thứ tự hiển thị trên trang chủ",
     "reorderSuccess": "Đã cập nhật thứ tự banner",
     "reorderDisabledSearch": "Xóa bộ lọc tìm kiếm để sắp xếp thứ tự"
   },
@@ -94,7 +93,6 @@
       "question": "Câu hỏi",
       "visible": "Hiển thị"
     },
-    "reorderHint": "Kéo thả để đổi thứ tự hiển thị trên web",
     "reorderSuccess": "Đã cập nhật thứ tự FAQ",
     "reorderDisabledSearch": "Xóa bộ lọc tìm kiếm để sắp xếp thứ tự"
   },

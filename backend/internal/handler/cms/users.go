@@ -124,6 +124,8 @@ func (h *CmsUserHandler) List(c *gin.Context) {
 	}
 	items, total, err := h.repo.ListCmsUsers(c.Request.Context(), repository.CmsUserFilter{
 		Search: c.Query("search"),
+		RoleID: c.Query("roleId"),
+		Status: c.Query("status"),
 		Limit:  perPage,
 		Offset: offset,
 	})

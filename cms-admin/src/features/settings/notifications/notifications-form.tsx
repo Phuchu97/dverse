@@ -81,7 +81,9 @@ export function NotificationsForm() {
                     <FormControl>
                       <RadioGroupItem value='all' />
                     </FormControl>
-                    <FormLabel className='font-normal'>{t('allMessages')}</FormLabel>
+                    <FormLabel className='font-normal'>
+                      {t('allMessages')}
+                    </FormLabel>
                   </FormItem>
                   <FormItem className='flex items-center'>
                     <FormControl>
@@ -95,7 +97,9 @@ export function NotificationsForm() {
                     <FormControl>
                       <RadioGroupItem value='none' />
                     </FormControl>
-                    <FormLabel className='font-normal'>{t('nothing')}</FormLabel>
+                    <FormLabel className='font-normal'>
+                      {t('nothing')}
+                    </FormLabel>
                   </FormItem>
                 </RadioGroup>
               </FormControl>
@@ -112,7 +116,9 @@ export function NotificationsForm() {
               render={({ field }) => (
                 <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
                   <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>{t('communication')}</FormLabel>
+                    <FormLabel>
+                      {t('communication')}
+                    </FormLabel>
                     <FormDescription>{t('communicationDesc')}</FormDescription>
                   </div>
                   <FormControl>
@@ -130,7 +136,9 @@ export function NotificationsForm() {
               render={({ field }) => (
                 <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
                   <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>{t('marketing')}</FormLabel>
+                    <FormLabel>
+                      {t('marketing')}
+                    </FormLabel>
                     <FormDescription>{t('marketingDesc')}</FormDescription>
                   </div>
                   <FormControl>
@@ -148,7 +156,7 @@ export function NotificationsForm() {
               render={({ field }) => (
                 <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
                   <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>{t('social')}</FormLabel>
+                    <FormLabel>{t('social')}</FormLabel>
                     <FormDescription>{t('socialDesc')}</FormDescription>
                   </div>
                   <FormControl>
@@ -166,7 +174,7 @@ export function NotificationsForm() {
               render={({ field }) => (
                 <FormItem className='flex flex-row items-center justify-between rounded-lg border p-4'>
                   <div className='space-y-0.5'>
-                    <FormLabel className='text-base'>{t('security')}</FormLabel>
+                    <FormLabel>{t('security')}</FormLabel>
                     <FormDescription>{t('securityDesc')}</FormDescription>
                   </div>
                   <FormControl>

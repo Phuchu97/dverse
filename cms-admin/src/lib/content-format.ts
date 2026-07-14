@@ -36,7 +36,8 @@ export function getContentFormatDisplay(
 ): { label: string; description: string } {
   return {
     label: metadata?.name?.trim() || getContentFormatLabel(code),
-    description: metadata?.description?.trim() || getContentFormatDescription(code),
+    description:
+      metadata?.description?.trim() || getContentFormatDescription(code),
   }
 }
 

@@ -12,8 +12,13 @@ export type CmsUser = {
 }
 
 export const cmsUsersApi = {
-  list: (params?: { search?: string; page?: number; perPage?: number }) =>
-    cmsApi.get<PaginatedListResponse<CmsUser>>('/users', { params }),
+  list: (params?: {
+    search?: string
+    roleId?: string
+    status?: string
+    page?: number
+    perPage?: number
+  }) => cmsApi.get<PaginatedListResponse<CmsUser>>('/users', { params }),
   create: (data: {
     name: string
     email: string

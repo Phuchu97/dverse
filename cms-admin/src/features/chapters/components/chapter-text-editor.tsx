@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { chaptersApi } from '@/lib/api'
 import {
   ONESHOT_DOCUMENT_ACCEPT,
   importOneshotDocument,
 } from '@/lib/import-oneshot-document'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 
 type Props = { chapterId: string; allowDocumentImport?: boolean }
 
@@ -59,9 +59,13 @@ export function ChapterTextEditor({
           {allowDocumentImport ? t('importOneshot') : t('importTxt')}
           <input
             type='file'
-            accept={allowDocumentImport ? ONESHOT_DOCUMENT_ACCEPT : '.txt,text/plain'}
+            accept={
+              allowDocumentImport ? ONESHOT_DOCUMENT_ACCEPT : '.txt,text/plain'
+            }
             className='hidden'
-            onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])}
+            onChange={(e) =>
+              e.target.files?.[0] && importFile(e.target.files[0])
+            }
           />
         </label>
       </div>
@@ -77,7 +81,6 @@ export function ChapterTextEditor({
       )}
       <Button
         size='sm'
-        className='rounded-full'
         onClick={() => saveMutation.mutate()}
         disabled={saveMutation.isPending}
       >

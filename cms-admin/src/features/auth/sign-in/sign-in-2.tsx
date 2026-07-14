@@ -18,10 +18,11 @@ export function SignIn2() {
     <AuthSplitShell>
       <Card className='border-0 bg-transparent shadow-none'>
         <CardHeader className='px-0'>
-          <CardTitle className='text-2xl tracking-tight'>{t('title')}</CardTitle>
+          <CardTitle className='text-2xl tracking-tight'>
+            {t('title')}
+          </CardTitle>
           <CardDescription>
-            {t('signIn2Desc')}{' '}
-            {t('noAccount')}{' '}
+            {t('signIn2Desc')} {t('noAccount')}{' '}
             <Link
               to='/sign-up'
               className='text-nowrap underline underline-offset-4 hover:text-primary'
