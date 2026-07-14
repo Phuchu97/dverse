@@ -44,12 +44,7 @@ export function ConfigDrawer() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button
-          size='icon'
-          variant='ghost'
-          aria-label={t('openSettings')}
-          className='rounded-full'
-        >
+        <Button size='icon' variant='ghost' aria-label={t('openSettings')}>
           <LayoutDashboard aria-hidden='true' />
         </Button>
       </SheetTrigger>
@@ -105,7 +100,7 @@ function SectionTitle({
           type='button'
           size='icon'
           variant='secondary'
-          className='size-4 rounded-full'
+          className='size-4'
           onClick={onReset}
           aria-label={resetAriaLabel}
         >
@@ -173,7 +168,9 @@ function RadioGroupItem({
 
 function ThemeConfig() {
   const { defaultTheme, theme, setTheme } = useTheme()
-  const { t } = useTranslation('components', { keyPrefix: 'configDrawer.theme' })
+  const { t } = useTranslation('components', {
+    keyPrefix: 'configDrawer.theme',
+  })
   return (
     <div>
       <SectionTitle
@@ -213,7 +210,9 @@ function ThemeConfig() {
 
 function SidebarConfig() {
   const { defaultVariant, variant, setVariant } = useLayout()
-  const { t } = useTranslation('components', { keyPrefix: 'configDrawer.sidebar' })
+  const { t } = useTranslation('components', {
+    keyPrefix: 'configDrawer.sidebar',
+  })
   return (
     <div className='max-md:hidden'>
       <SectionTitle
@@ -259,7 +258,9 @@ function SidebarConfig() {
 function LayoutConfig() {
   const { open, setOpen } = useSidebar()
   const { defaultCollapsible, collapsible, setCollapsible } = useLayout()
-  const { t } = useTranslation('components', { keyPrefix: 'configDrawer.layout' })
+  const { t } = useTranslation('components', {
+    keyPrefix: 'configDrawer.layout',
+  })
 
   const radioState = open ? 'default' : collapsible
 
@@ -317,7 +318,9 @@ function LayoutConfig() {
 
 function DirConfig() {
   const { defaultDir, dir, setDir } = useDirection()
-  const { t } = useTranslation('components', { keyPrefix: 'configDrawer.direction' })
+  const { t } = useTranslation('components', {
+    keyPrefix: 'configDrawer.direction',
+  })
   return (
     <div>
       <SectionTitle

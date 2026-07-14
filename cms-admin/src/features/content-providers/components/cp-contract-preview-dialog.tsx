@@ -1,5 +1,6 @@
 import { DownloadIcon } from '@radix-ui/react-icons'
 import { useTranslation } from 'react-i18next'
+import { resolveMediaUrl } from '@/lib/media-url'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -8,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { resolveMediaUrl } from '@/lib/media-url'
 
 type Props = {
   open: boolean
@@ -27,7 +27,9 @@ export function CpContractPreviewDialog({
   contractUrl,
   fileName,
 }: Props) {
-  const { t } = useTranslation('contentProviders', { keyPrefix: 'contractPreview' })
+  const { t } = useTranslation('contentProviders', {
+    keyPrefix: 'contractPreview',
+  })
   const resolvedUrl = resolveMediaUrl(contractUrl)
   const canPreviewPdf = contractUrl ? isPdf(contractUrl) : false
 
@@ -54,8 +56,10 @@ export function CpContractPreviewDialog({
             />
           ) : (
             <div className='flex h-[min(40dvh,420px)] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-foreground/10 bg-muted/15 px-6 text-center'>
-              <p className='max-w-sm text-sm text-muted-foreground'>{t('docHint')}</p>
-              <Button asChild variant='outline' className='rounded-full'>
+              <p className='max-w-sm text-sm text-muted-foreground'>
+                {t('docHint')}
+              </p>
+              <Button asChild variant='outline'>
                 <a href={resolvedUrl} target='_blank' rel='noopener noreferrer'>
                   <DownloadIcon className='me-2 h-4 w-4' />
                   {t('download')}
@@ -67,18 +71,14 @@ export function CpContractPreviewDialog({
 
         <DialogFooter className='border-t px-6 py-4'>
           {contractUrl && (
-            <Button asChild variant='outline' className='rounded-full'>
+            <Button asChild variant='outline'>
               <a href={resolvedUrl} target='_blank' rel='noopener noreferrer'>
                 <DownloadIcon className='me-2 h-4 w-4' />
                 {t('download')}
               </a>
             </Button>
           )}
-          <Button
-            type='button'
-            className='rounded-full'
-            onClick={() => onOpenChange(false)}
-          >
+          <Button type='button' onClick={() => onOpenChange(false)}>
             {t('close')}
           </Button>
         </DialogFooter>

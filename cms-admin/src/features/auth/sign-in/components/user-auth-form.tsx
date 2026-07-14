@@ -8,8 +8,8 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { IconFacebook, IconGithub } from '@/assets/brand-icons'
 import { useAuthStore } from '@/stores/auth-store'
-import { cn } from '@/lib/utils'
 import { authApi } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -71,9 +71,7 @@ export function UserAuthForm({
 
       const targetPath = redirectTo || '/'
       navigate({ to: targetPath, replace: true })
-      toast.success(
-        t('signIn.welcomeBack', { name: user.name || data.email })
-      )
+      toast.success(t('signIn.welcomeBack', { name: user.name || data.email }))
     } catch {
       toast.error(t('signIn.invalidCredentials'))
     } finally {
@@ -95,10 +93,7 @@ export function UserAuthForm({
             <FormItem>
               <FormLabel>{t('signIn.email')}</FormLabel>
               <FormControl>
-                <Input
-                  placeholder={t('signIn.emailPlaceholder')}
-                  {...field}
-                />
+                <Input placeholder={t('signIn.emailPlaceholder')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

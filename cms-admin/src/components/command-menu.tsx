@@ -1,12 +1,12 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowRight, ChevronRight, Moon, Sun } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { useAuthStore } from '@/stores/auth-store'
+import { filterSidebarData } from '@/lib/permissions'
 import { useSearch } from '@/context/search-provider'
 import { useTheme } from '@/context/theme-provider'
 import { useSidebarData } from '@/hooks/use-sidebar-data'
-import { useAuthStore } from '@/stores/auth-store'
-import { filterSidebarData } from '@/lib/permissions'
 import {
   CommandDialog,
   CommandEmpty,

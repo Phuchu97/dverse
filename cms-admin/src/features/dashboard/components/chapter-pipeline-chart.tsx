@@ -1,14 +1,8 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts'
-import { BezelCard } from '@/components/cms/bezel-card'
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { DashboardStats } from '@/lib/api/dashboard'
+import { BezelCard } from '@/components/cms/bezel-card'
 import { buildChapterPipeline, formatCount } from '../lib/chart-data'
 import { DashboardChartTooltip } from './dashboard-chart-tooltip'
 
@@ -33,7 +27,7 @@ export function ChapterPipelineChart({ stats }: Props) {
   return (
     <BezelCard padding='sm' innerClassName='flex h-full flex-col p-5 sm:p-6'>
       <div className='mb-6 space-y-1'>
-        <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
+        <p className='text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase'>
           {t('charts.pipeline.eyebrow')}
         </p>
         <h2 className='text-lg font-semibold tracking-tight'>
@@ -99,8 +93,12 @@ export function ChapterPipelineChart({ stats }: Props) {
                     </span>
                   </div>
                   <div className='flex items-baseline gap-2 font-mono tabular-nums'>
-                    <span className='font-medium'>{formatCount(item.value)}</span>
-                    <span className='text-xs text-muted-foreground'>{pct}%</span>
+                    <span className='font-medium'>
+                      {formatCount(item.value)}
+                    </span>
+                    <span className='text-xs text-muted-foreground'>
+                      {pct}%
+                    </span>
                   </div>
                 </li>
               )

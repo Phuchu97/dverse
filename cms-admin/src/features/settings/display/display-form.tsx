@@ -39,9 +39,11 @@ export function DisplayForm() {
   const displayFormSchema = useMemo(
     () =>
       z.object({
-        items: z.array(z.string()).refine((value) => value.some((item) => item), {
-          message: t('validation.minOne'),
-        }),
+        items: z
+          .array(z.string())
+          .refine((value) => value.some((item) => item), {
+            message: t('validation.minOne'),
+          }),
       }),
     [t]
   )
@@ -63,7 +65,7 @@ export function DisplayForm() {
           render={() => (
             <FormItem>
               <div className='mb-4'>
-                <FormLabel className='text-base'>{t('sidebar')}</FormLabel>
+                <FormLabel>{t('sidebar')}</FormLabel>
                 <FormDescription>{t('sidebarDesc')}</FormDescription>
               </div>
               {itemIds.map((itemId) => (
@@ -84,7 +86,9 @@ export function DisplayForm() {
                               return checked
                                 ? field.onChange([...field.value, itemId])
                                 : field.onChange(
-                                    field.value?.filter((value) => value !== itemId)
+                                    field.value?.filter(
+                                      (value) => value !== itemId
+                                    )
                                   )
                             }}
                           />

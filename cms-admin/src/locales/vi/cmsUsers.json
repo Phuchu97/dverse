@@ -3,6 +3,17 @@
   "description": "Tài khoản quản trị nội bộ.",
   "addUser": "Thêm người dùng",
   "userSaved": "Đã lưu người dùng",
+  "searchPlaceholder": "Tên hoặc email...",
+  "filters": {
+    "allRoles": "Tất cả vai trò",
+    "allStatuses": "Tất cả trạng thái",
+    "statusActive": "Hoạt động",
+    "statusInactive": "Ngừng"
+  },
+  "empty": {
+    "title": "Chưa có người dùng",
+    "description": "Tạo tài khoản CMS đầu tiên để bắt đầu."
+  },
   "dialog": {
     "createTitle": "Tạo người dùng CMS",
     "editTitle": "Sửa người dùng CMS",

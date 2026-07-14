@@ -92,7 +92,6 @@ describe('ConfigDrawer (integration)', () => {
       )
       expect(getCookie('vite-ui-theme')).toBe('dark')
     })
-
   })
 
   describe('sidebar variant', () => {

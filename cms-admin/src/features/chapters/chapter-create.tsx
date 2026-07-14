@@ -1,4 +1,10 @@
+import { useRef, useState, useEffect, useMemo } from 'react'
+import { z } from 'zod'
+import { useForm } from 'react-hook-form'
+import { ArrowLeftIcon, UploadIcon } from '@radix-ui/react-icons'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   DndContext,
   KeyboardSensor,
@@ -17,23 +23,33 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeftIcon, UploadIcon } from '@radix-ui/react-icons'
-import { useRef, useState, useEffect, useMemo } from 'react'
-import { useForm } from 'react-hook-form'
+import {
+  CircleHelp,
+  Columns2,
+  GripVerticalIcon,
+  Rows3,
+  Trash2,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
-import { BezelCard } from '@/components/cms/bezel-card'
-import { SeriesImageUploadField } from '@/features/series/components/series-image-upload-field'
-import { CmsPageHeader } from '@/components/cms/cms-page-header'
-import { ConfigDrawer } from '@/components/config-drawer'
-import { Header } from '@/components/layout/header'
-import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { chaptersApi, seriesApi } from '@/lib/api'
+import {
+  getContentFormatLabel,
+  isImageContentFormat,
+  isTextContentFormat,
+} from '@/lib/content-format'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import {
+  ONESHOT_DOCUMENT_ACCEPT,
+  importOneshotDocument,
+} from '@/lib/import-oneshot-document'
+import { isOneshotSeries } from '@/lib/series-type'
+import { cn } from '@/lib/utils'
+import {
+  DateTimePicker,
+  parseLocalDatetime,
+  toLocalDatetime,
+} from '@/components/date-picker'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -43,11 +59,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -58,20 +69,20 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import { chaptersApi, seriesApi } from '@/lib/api'
 import {
-  getContentFormatLabel,
-  isImageContentFormat,
-  isTextContentFormat,
-} from '@/lib/content-format'
-import { isOneshotSeries } from '@/lib/series-type'
-import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
-import {
-  ONESHOT_DOCUMENT_ACCEPT,
-  importOneshotDocument,
-} from '@/lib/import-oneshot-document'
-import { cn } from '@/lib/utils'
-import { CircleHelp, Columns2, GripVerticalIcon, Rows3, Trash2 } from 'lucide-react'
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { SeriesImageUploadField } from '@/features/series/components/series-image-upload-field'
 
 type ChapterFormValues = {
   chapterNumber: number
@@ -130,9 +141,10 @@ function SortableUploadItem({
   onRemove: (id: string) => void
 }) {
   const { t } = useTranslation('chapters', { keyPrefix: 'create' })
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
-    id: item.id,
-  })
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({
+      id: item.id,
+    })
 
   return (
     <li
@@ -140,9 +152,7 @@ function SortableUploadItem({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         'rounded-xl bg-muted/40 p-3 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]',
-        layoutMode === 'vertical'
-          ? 'mx-auto w-[220px]'
-          : 'w-[220px] shrink-0'
+        layoutMode === 'vertical' ? 'mx-auto w-[220px]' : 'w-[220px] shrink-0'
       )}
     >
       <div className='mb-2 flex items-center gap-2'>
@@ -154,7 +164,9 @@ function SortableUploadItem({
         >
           <GripVerticalIcon className='h-4 w-4' />
         </button>
-        <p className='font-mono text-xs tabular-nums text-muted-foreground'>#{index + 1}</p>
+        <p className='font-mono text-xs text-muted-foreground tabular-nums'>
+          #{index + 1}
+        </p>
         <div className='min-w-0 flex-1'>
           <p className='truncate text-sm'>{item.file.name}</p>
         </div>
@@ -162,7 +174,7 @@ function SortableUploadItem({
           type='button'
           variant='ghost'
           size='icon'
-          className='h-8 w-8 rounded-full text-muted-foreground hover:text-destructive'
+          className='h-8 w-8 text-muted-foreground hover:text-destructive'
           onClick={() => onRemove(item.id)}
           aria-label={t('removeImage')}
         >
@@ -196,9 +208,9 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
   const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
   const [imageFiles, setImageFiles] = useState<LocalImageFile[]>([])
-  const [previewLayoutMode, setPreviewLayoutMode] = useState<'vertical' | 'horizontal'>(
-    'vertical'
-  )
+  const [previewLayoutMode, setPreviewLayoutMode] = useState<
+    'vertical' | 'horizontal'
+  >('vertical')
   const [textContent, setTextContent] = useState('')
   const isCompleting = !!existingChapterId
   const sensors = useSensors(
@@ -226,7 +238,8 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
 
   const { data: existingText } = useQuery({
     queryKey: ['chapter-text', existingChapterId],
-    queryFn: async () => (await chaptersApi.getTextContent(existingChapterId!)).data,
+    queryFn: async () =>
+      (await chaptersApi.getTextContent(existingChapterId!)).data,
     enabled: !!existingChapterId && isTextContentFormat(series?.format),
   })
 
@@ -282,7 +295,8 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
         volumeNumber: existingChapter.volumeNumber ?? null,
         thumbnailUrl: existingChapter.thumbnailUrl ?? '',
         unlockType:
-          (existingChapter.unlockType as ChapterFormValues['unlockType']) ?? 'free',
+          (existingChapter.unlockType as ChapterFormValues['unlockType']) ??
+          'free',
         coinPrice: existingChapter.coinPrice ?? 0,
         wffDays: existingChapter.wffDays ?? null,
         previewPagesCount: existingChapter.previewPagesCount ?? null,
@@ -326,7 +340,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
         coinPrice: values.coinPrice ?? 0,
         wffDays: values.wffDays ?? undefined,
         previewPagesCount: values.previewPagesCount ?? undefined,
-        previewPercent: values.previewPercent ?? undefined,
+        previewPercent: undefined,
       }
 
       let chapterId = existingChapterId
@@ -381,8 +395,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
       navigate({ to: '/chapters/$chapterId', params: { chapterId } })
     },
     onError: (error: unknown) => {
-      const message =
-        error instanceof Error ? error.message : t('saveFailed')
+      const message = error instanceof Error ? error.message : t('saveFailed')
       toast.error(message)
     },
   })
@@ -471,7 +484,7 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
         ref={containerRef}
         className='mx-auto flex w-full max-w-[960px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
       >
-        <Button variant='ghost' size='sm' className='w-fit rounded-full' asChild>
+        <Button variant='ghost' size='sm' className='w-fit' asChild>
           <Link to='/series/$seriesId/chapters' params={{ seriesId }}>
             <ArrowLeftIcon className='me-1 h-4 w-4' />
             {t('backToChapters')}
@@ -479,7 +492,6 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
         </Button>
 
         <CmsPageHeader
-          eyebrow={oneshot ? t('eyebrowOneshot') : t('eyebrowNew')}
           title={isCompleting ? t('titleComplete') : t('titleCreate')}
           description={
             series
@@ -511,7 +523,9 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                           min={1}
                           disabled={oneshot}
                           {...field}
-                          onChange={(e) => field.onChange(parseInt(e.target.value, 10))}
+                          onChange={(e) =>
+                            field.onChange(parseInt(e.target.value, 10))
+                          }
                         />
                       </FormControl>
                       <FormMessage />
@@ -531,7 +545,9 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                           value={field.value ?? ''}
                           onChange={(e) =>
                             field.onChange(
-                              e.target.value ? parseInt(e.target.value, 10) : null
+                              e.target.value
+                                ? parseInt(e.target.value, 10)
+                                : null
                             )
                           }
                         />
@@ -550,7 +566,10 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                         <RequiredMark />
                       </FormLabel>
                       <FormControl>
-                        <Input placeholder={tf('titleVnPlaceholder')} {...field} />
+                        <Input
+                          placeholder={tf('titleVnPlaceholder')}
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -563,7 +582,10 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                     <FormItem className='sm:col-span-2'>
                       <FormLabel>{tf('titleEn')}</FormLabel>
                       <FormControl>
-                        <Input placeholder={tf('titleEnPlaceholder')} {...field} />
+                        <Input
+                          placeholder={tf('titleEnPlaceholder')}
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -596,12 +618,15 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
             <BezelCard>
               <StepBadge
                 step={2}
-                label={isImageFormat ? t('stepUploadPages') : t('stepChapterText')}
+                label={
+                  isImageFormat ? t('stepUploadPages') : t('stepChapterText')
+                }
               />
               {isImageFormat ? (
                 <div className='space-y-4'>
                   <p className='text-xs text-muted-foreground'>
-                    <span className='text-destructive'>*</span> {t('contentRequiredHint')}
+                    <span className='text-destructive'>*</span>{' '}
+                    {t('contentRequiredHint')}
                   </p>
                   <div
                     role='button'
@@ -612,11 +637,14 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                       'hover:bg-foreground/[0.03] active:scale-[0.99]'
                     )}
                     onClick={() => fileRef.current?.click()}
-                    onKeyDown={(e) => e.key === 'Enter' && fileRef.current?.click()}
+                    onKeyDown={(e) =>
+                      e.key === 'Enter' && fileRef.current?.click()
+                    }
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {
                       e.preventDefault()
-                      if (e.dataTransfer.files.length) addImageFiles(e.dataTransfer.files)
+                      if (e.dataTransfer.files.length)
+                        addImageFiles(e.dataTransfer.files)
                     }}
                   >
                     <UploadIcon className='mx-auto mb-2 h-8 w-8 text-muted-foreground' />
@@ -657,9 +685,13 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                             <div className='inline-flex rounded-full bg-muted/40 p-1'>
                               <Button
                                 type='button'
-                                variant={previewLayoutMode === 'vertical' ? 'default' : 'ghost'}
+                                variant={
+                                  previewLayoutMode === 'vertical'
+                                    ? 'default'
+                                    : 'ghost'
+                                }
                                 size='icon'
-                                className='h-8 w-8 rounded-full'
+                                className='h-8 w-8'
                                 onClick={() => setPreviewLayoutMode('vertical')}
                                 aria-label={tr('verticalReading')}
                               >
@@ -667,10 +699,16 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                               </Button>
                               <Button
                                 type='button'
-                                variant={previewLayoutMode === 'horizontal' ? 'default' : 'ghost'}
+                                variant={
+                                  previewLayoutMode === 'horizontal'
+                                    ? 'default'
+                                    : 'ghost'
+                                }
                                 size='icon'
-                                className='h-8 w-8 rounded-full'
-                                onClick={() => setPreviewLayoutMode('horizontal')}
+                                className='h-8 w-8'
+                                onClick={() =>
+                                  setPreviewLayoutMode('horizontal')
+                                }
                                 aria-label={tr('horizontalReading')}
                               >
                                 <Columns2 className='h-4 w-4' />
@@ -708,28 +746,34 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                       </SortableContext>
                     </DndContext>
                   )}
-                  {isCompleting && (existingChapter?.pages?.length ?? 0) > 0 && (
-                    <p className='text-xs text-muted-foreground'>
-                      {t('existingPagesKept', {
-                        count: existingChapter?.pages?.length ?? 0,
-                      })}
-                    </p>
-                  )}
+                  {isCompleting &&
+                    (existingChapter?.pages?.length ?? 0) > 0 && (
+                      <p className='text-xs text-muted-foreground'>
+                        {t('existingPagesKept', {
+                          count: existingChapter?.pages?.length ?? 0,
+                        })}
+                      </p>
+                    )}
                 </div>
               ) : (
                 <div className='space-y-3'>
                   <div className='flex items-center justify-between'>
                     <p className='text-xs text-muted-foreground'>
-                      {oneshot ? t('pasteOrImportOneshot') : t('pasteOrImportTxt')}
+                      {oneshot
+                        ? t('pasteOrImportOneshot')
+                        : t('pasteOrImportTxt')}
                     </p>
                     <label className='cursor-pointer text-xs text-primary hover:underline'>
                       {t('importFile')}
                       <input
                         type='file'
-                        accept={oneshot ? ONESHOT_DOCUMENT_ACCEPT : '.txt,text/plain'}
+                        accept={
+                          oneshot ? ONESHOT_DOCUMENT_ACCEPT : '.txt,text/plain'
+                        }
                         className='hidden'
                         onChange={(e) =>
-                          e.target.files?.[0] && importTextFile(e.target.files[0])
+                          e.target.files?.[0] &&
+                          importTextFile(e.target.files[0])
                         }
                       />
                     </label>
@@ -756,7 +800,10 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                         {tf('accessType')}
                         <RequiredMark />
                       </FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
                         <FormControl>
                           <SelectTrigger className='w-full'>
                             <SelectValue />
@@ -813,7 +860,9 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                             value={field.value ?? ''}
                             onChange={(e) =>
                               field.onChange(
-                                e.target.value ? parseInt(e.target.value, 10) : null
+                                e.target.value
+                                  ? parseInt(e.target.value, 10)
+                                  : null
                               )
                             }
                           />
@@ -838,34 +887,9 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                             value={field.value ?? ''}
                             onChange={(e) =>
                               field.onChange(
-                                e.target.value ? parseInt(e.target.value, 10) : null
-                              )
-                            }
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
-                {isTextFormat && (
-                  <FormField
-                    control={form.control}
-                    name='previewPercent'
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{tf('previewPercent')}</FormLabel>
-                        <FormControl>
-                          <Input
-                            type='number'
-                            min={0}
-                            max={100}
-                            step={1}
-                            className='w-full'
-                            value={field.value ?? ''}
-                            onChange={(e) =>
-                              field.onChange(
-                                e.target.value ? parseFloat(e.target.value) : null
+                                e.target.value
+                                  ? parseInt(e.target.value, 10)
+                                  : null
                               )
                             }
                           />
@@ -883,7 +907,9 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                       <FormLabel>{tf('specialTag')}</FormLabel>
                       <Select
                         value={field.value || 'none'}
-                        onValueChange={(v) => field.onChange(v === 'none' ? '' : v)}
+                        onValueChange={(v) =>
+                          field.onChange(v === 'none' ? '' : v)
+                        }
                       >
                         <FormControl>
                           <SelectTrigger className='w-full'>
@@ -908,24 +934,37 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                   render={({ field }) => (
                     <FormItem>
                       <div className='flex items-center gap-1.5'>
-                        <FormLabel className='mb-0'>{tf('schedulePublish')}</FormLabel>
+                        <FormLabel className='mb-0'>
+                          {tf('schedulePublish')}
+                        </FormLabel>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <button
                               type='button'
-                              className='inline-flex shrink-0 rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+                              className='inline-flex shrink-0 rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
                               aria-label={tf('schedulePublishAria')}
                             >
                               <CircleHelp className='h-3.5 w-3.5' />
                             </button>
                           </TooltipTrigger>
-                          <TooltipContent side='top' className='max-w-[240px] text-pretty'>
+                          <TooltipContent
+                            side='top'
+                            className='max-w-[240px] text-pretty'
+                          >
                             {tf('schedulePublishHelp')}
                           </TooltipContent>
                         </Tooltip>
                       </div>
                       <FormControl>
-                        <Input type='datetime-local' className='w-full' {...field} />
+                        <DateTimePicker
+                          selected={parseLocalDatetime(field.value ?? '')}
+                          onSelect={(date) =>
+                            field.onChange(toLocalDatetime(date))
+                          }
+                          disablePast
+                          clearable
+                          className='w-full'
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -943,26 +982,34 @@ export function ChapterCreate({ seriesId, existingChapterId }: Props) {
                 <Button
                   type='button'
                   variant='outline'
-                  className='rounded-full'
                   disabled={saveMutation.isPending}
-                  onClick={() => navigate({ to: '/series/$seriesId/chapters', params: { seriesId } })}
+                  onClick={() =>
+                    navigate({
+                      to: '/series/$seriesId/chapters',
+                      params: { seriesId },
+                    })
+                  }
                 >
                   {tc('cancel')}
                 </Button>
                 <Button
                   type='button'
                   variant='secondary'
-                  className='rounded-full transition-[transform,opacity] duration-300 active:scale-[0.98]'
+                  className='transition-[transform,opacity] duration-300 active:scale-[0.98]'
                   disabled={saveMutation.isPending}
-                  onClick={form.handleSubmit((values) => onSubmit(values, false))}
+                  onClick={form.handleSubmit((values) =>
+                    onSubmit(values, false)
+                  )}
                 >
                   {t('saveDraft')}
                 </Button>
                 <Button
                   type='button'
-                  className='rounded-full transition-[transform,opacity] duration-300 active:scale-[0.98]'
+                  className='transition-[transform,opacity] duration-300 active:scale-[0.98]'
                   disabled={saveMutation.isPending}
-                  onClick={form.handleSubmit((values) => onSubmit(values, true))}
+                  onClick={form.handleSubmit((values) =>
+                    onSubmit(values, true)
+                  )}
                 >
                   {t('saveAndSubmit')}
                 </Button>

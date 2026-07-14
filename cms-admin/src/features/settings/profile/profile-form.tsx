@@ -117,8 +117,7 @@ export function ProfileForm() {
                 </SelectContent>
               </Select>
               <FormDescription>
-                {t('emailDesc')}{' '}
-                <Link to='/'>{t('emailSettings')}</Link>.
+                {t('emailDesc')} <Link to='/'>{t('emailSettings')}</Link>.
               </FormDescription>
               <FormMessage />
             </FormItem>

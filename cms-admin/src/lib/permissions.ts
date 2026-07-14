@@ -9,7 +9,10 @@ export function hasPermission(permissions: string[], code: string): boolean {
   return permissions.includes(code)
 }
 
-export function hasAnyPermission(permissions: string[], codes: string[]): boolean {
+export function hasAnyPermission(
+  permissions: string[],
+  codes: string[]
+): boolean {
   return codes.some((code) => hasPermission(permissions, code))
 }
 
@@ -23,11 +26,11 @@ export function userHasAnyPermission(codes: string[]): boolean {
 
 /** Minimum permission(s) required to access a CMS route by pathname. */
 export function getRoutePermission(pathname: string): string | string[] | null {
-  if (
-    pathname === '/' ||
-    pathname.startsWith('/settings') ||
-    pathname.startsWith('/errors')
-  ) {
+  if (pathname === '/') {
+    return ['analytics.view', 'analytics.view_own_cp']
+  }
+
+  if (pathname.startsWith('/settings') || pathname.startsWith('/errors')) {
     return null
   }
 
@@ -81,7 +84,10 @@ export function getRoutePermission(pathname: string): string | string[] | null {
   return null
 }
 
-export function canAccessRoute(pathname: string, permissions: string[]): boolean {
+export function canAccessRoute(
+  pathname: string,
+  permissions: string[]
+): boolean {
   const required = getRoutePermission(pathname)
   if (!required) return true
   if (Array.isArray(required)) {
@@ -135,7 +141,10 @@ function filterNavItem(item: NavItem, permissions: string[]): NavItem | null {
   return item
 }
 
-export function filterSidebarData(data: SidebarData, permissions: string[]): SidebarData {
+export function filterSidebarData(
+  data: SidebarData,
+  permissions: string[]
+): SidebarData {
   const navGroups = data.navGroups
     .map((group) => {
       const items = group.items

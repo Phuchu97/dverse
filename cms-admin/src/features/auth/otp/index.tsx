@@ -18,7 +18,9 @@ export function Otp() {
     <AuthLayout>
       <Card className='max-w-md gap-4'>
         <CardHeader>
-          <CardTitle className='text-base tracking-tight'>{t('title')}</CardTitle>
+          <CardTitle className='text-base tracking-tight'>
+            {t('title')}
+          </CardTitle>
           <CardDescription>
             <Trans ns='auth' i18nKey='otp.description' />
           </CardDescription>

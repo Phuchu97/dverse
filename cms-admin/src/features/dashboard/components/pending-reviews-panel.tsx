@@ -1,9 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Eye } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { BezelCard } from '@/components/cms/bezel-card'
-import { CmsEmptyState } from '@/components/cms/cms-empty-state'
-import { StatusPill } from '@/components/cms/status-pill'
+import type { Chapter } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -14,7 +12,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import type { Chapter } from '@/lib/api'
+import { BezelCard } from '@/components/cms/bezel-card'
+import { CmsListEmptyState } from '@/components/cms/cms-list-empty-state'
+import { StatusPill } from '@/components/cms/status-pill'
 
 type Props = {
   items: Chapter[]
@@ -28,7 +28,7 @@ export function PendingReviewsPanel({ items, loading }: Props) {
   return (
     <BezelCard padding='sm' innerClassName='p-0'>
       <div className='border-b border-border/40 px-5 py-5 sm:px-6'>
-        <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
+        <p className='text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase'>
           {t('pendingReviews.eyebrow')}
         </p>
         <h2 className='mt-1 text-lg font-semibold tracking-tight'>
@@ -44,14 +44,8 @@ export function PendingReviewsPanel({ items, loading }: Props) {
           <Skeleton className='h-32 w-full rounded-xl' />
         </div>
       ) : items.length === 0 ? (
-        <div className='px-4 py-2'>
-          <CmsEmptyState
-            illustration='emptyChapters'
-            title={t('pendingReviews.emptyTitle')}
-            description={t('pendingReviews.emptyDescription')}
-            layout='vertical'
-            plain
-          />
+        <div className='px-2 py-2'>
+          <CmsListEmptyState plain className='min-h-56 py-10' />
         </div>
       ) : (
         <div className='overflow-x-auto'>
@@ -80,14 +74,21 @@ export function PendingReviewsPanel({ items, loading }: Props) {
                     <StatusPill status={ch.status} />
                   </TableCell>
                   <TableCell className='text-end'>
-                    <Button variant='ghost' size='icon' className='h-8 w-8' asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      className='h-8 w-8'
+                      asChild
+                    >
                       <Link
                         to='/chapters/$chapterId'
                         params={{ chapterId: ch.id }}
                         title={t('pendingReviews.review')}
                       >
                         <Eye className='h-4 w-4' />
-                        <span className='sr-only'>{t('pendingReviews.review')}</span>
+                        <span className='sr-only'>
+                          {t('pendingReviews.review')}
+                        </span>
                       </Link>
                     </Button>
                   </TableCell>

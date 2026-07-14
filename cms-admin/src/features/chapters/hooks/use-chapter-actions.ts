@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import i18n from '@/lib/i18n'
 import { chaptersApi } from '@/lib/api'
+import i18n from '@/lib/i18n'
 import type { ChapterWorkflowAction } from '../lib/chapter-workflow'
 
 type Options = {
@@ -48,15 +48,17 @@ export function useChapterActions({ chapterId, onSuccess }: Options) {
       queryClient.invalidateQueries({ queryKey: ['chapters'] })
       queryClient.invalidateQueries({ queryKey: ['chapters-global'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard-pending'] })
-      queryClient.invalidateQueries({ queryKey: ['chapter-approval-logs', chapterId] })
+      queryClient.invalidateQueries({
+        queryKey: ['chapter-approval-logs', chapterId],
+      })
       toast.success(t(`chapters:actionSuccess.${action}`))
       onSuccess?.()
     },
     onError: (error: unknown) => {
       const message =
         error && typeof error === 'object' && 'response' in error
-          ? (error as { response?: { data?: { message?: string } } }).response?.data
-              ?.message
+          ? (error as { response?: { data?: { message?: string } } }).response
+              ?.data?.message
           : undefined
       toast.error(message ?? t('chapters:toast.statusUpdateFailed'))
     },

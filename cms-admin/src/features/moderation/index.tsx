@@ -1,21 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Eye, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Eye, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { ConfigDrawer } from '@/components/config-drawer'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import {
-  CmsDataTable,
-  CmsDataTableFilterField,
-  CmsDataTableFilterPanel,
-} from '@/components/cms/cms-data-table'
-import { Header } from '@/components/layout/header'
-import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+  moderationApi,
+  type ForbiddenWord,
+  type ReportItem,
+} from '@/lib/api/moderation'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { usePermission } from '@/hooks/usePermission'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -44,13 +39,20 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
-import { usePermission } from '@/hooks/usePermission'
 import {
-  moderationApi,
-  type ForbiddenWord,
-  type ReportItem,
-} from '@/lib/api/moderation'
-import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+  CmsDataTable,
+  CmsDataTableFilterField,
+  CmsDataTableFilterPanel,
+} from '@/components/cms/cms-data-table'
+import { CmsListEmptyState } from '@/components/cms/cms-list-empty-state'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
 import { ForbiddenWordsImportGuide } from './components/forbidden-words-import-guide'
 
 function ModerationPageShell({
@@ -72,11 +74,11 @@ function ModerationPageShell({
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <Main ref={containerRef} className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
-          <h2 className='text-2xl font-bold tracking-tight'>{title}</h2>
-          <p className='text-muted-foreground'>{description}</p>
-        </div>
+      <Main
+        ref={containerRef}
+        className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
+      >
+        <CmsPageHeader title={title} description={description} />
         {children}
       </Main>
     </>
@@ -137,23 +139,33 @@ function ReportReviewDialog({
         </DialogHeader>
         <div className='grid gap-3 text-sm'>
           <div>
-            <span className='text-muted-foreground'>{t('reports.columns.reporter')}: </span>
+            <span className='text-muted-foreground'>
+              {t('reports.columns.reporter')}:{' '}
+            </span>
             {item.reporterName || item.reporterEmail || '—'}
           </div>
           <div>
-            <span className='text-muted-foreground'>{t('reports.columns.entity')}: </span>
+            <span className='text-muted-foreground'>
+              {t('reports.columns.entity')}:{' '}
+            </span>
             {t(`reports.entityTypes.${item.entityType as 'comment'}`, {
               defaultValue: item.entityType,
             })}
             {item.entityLabel ? ` — ${item.entityLabel}` : ''}
           </div>
           <div>
-            <span className='text-muted-foreground'>{t('reports.columns.reason')}: </span>
-            {t(`reports.reasons.${item.reason as 'spam'}`, { defaultValue: item.reason })}
+            <span className='text-muted-foreground'>
+              {t('reports.columns.reason')}:{' '}
+            </span>
+            {t(`reports.reasons.${item.reason as 'spam'}`, {
+              defaultValue: item.reason,
+            })}
           </div>
           {item.details && (
             <div>
-              <div className='text-muted-foreground'>{t('reports.fields.details')}</div>
+              <div className='text-muted-foreground'>
+                {t('reports.fields.details')}
+              </div>
               <p className='mt-1 rounded-md border p-3'>{item.details}</p>
             </div>
           )}
@@ -163,7 +175,7 @@ function ReportReviewDialog({
             className='grid gap-4'
             onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
           >
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('reports.columns.status')}</Label>
               <Select
                 value={form.watch('status')}
@@ -173,18 +185,28 @@ function ReportReviewDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value='pending'>{t('reports.status.pending')}</SelectItem>
-                  <SelectItem value='confirmed'>{t('reports.status.confirmed')}</SelectItem>
-                  <SelectItem value='dismissed'>{t('reports.status.dismissed')}</SelectItem>
+                  <SelectItem value='pending'>
+                    {t('reports.status.pending')}
+                  </SelectItem>
+                  <SelectItem value='confirmed'>
+                    {t('reports.status.confirmed')}
+                  </SelectItem>
+                  <SelectItem value='dismissed'>
+                    {t('reports.status.dismissed')}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('reports.fields.adminNotes')}</Label>
               <Textarea rows={3} {...form.register('adminNotes')} />
             </div>
             <DialogFooter>
-              <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => onOpenChange(false)}
+              >
                 {tc('cancel')}
               </Button>
               <Button type='submit' disabled={mutation.isPending}>
@@ -211,7 +233,14 @@ export function ModerationReportsPage() {
   const pageSize = 20
 
   const { data, isLoading } = useQuery({
-    queryKey: ['moderation', 'reports', search, statusFilter, entityFilter, page],
+    queryKey: [
+      'moderation',
+      'reports',
+      search,
+      statusFilter,
+      entityFilter,
+      page,
+    ],
     queryFn: async () =>
       await moderationApi.listReports({
         search: search || undefined,
@@ -232,7 +261,7 @@ export function ModerationReportsPage() {
     >
       <CmsDataTable
         filterPanel={
-          <CmsDataTableFilterPanel>
+          <CmsDataTableFilterPanel className='grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
             <CmsDataTableFilterField label={tc('search')}>
               <Input
                 value={search}
@@ -257,9 +286,15 @@ export function ModerationReportsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value='all'>{tc('allStatuses')}</SelectItem>
-                  <SelectItem value='pending'>{t('reports.status.pending')}</SelectItem>
-                  <SelectItem value='confirmed'>{t('reports.status.confirmed')}</SelectItem>
-                  <SelectItem value='dismissed'>{t('reports.status.dismissed')}</SelectItem>
+                  <SelectItem value='pending'>
+                    {t('reports.status.pending')}
+                  </SelectItem>
+                  <SelectItem value='confirmed'>
+                    {t('reports.status.confirmed')}
+                  </SelectItem>
+                  <SelectItem value='dismissed'>
+                    {t('reports.status.dismissed')}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </CmsDataTableFilterField>
@@ -275,16 +310,36 @@ export function ModerationReportsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value='all'>{t('reports.entityTypes.all')}</SelectItem>
-                  <SelectItem value='comment'>{t('reports.entityTypes.comment')}</SelectItem>
-                  <SelectItem value='series'>{t('reports.entityTypes.series')}</SelectItem>
-                  <SelectItem value='chapter'>{t('reports.entityTypes.chapter')}</SelectItem>
+                  <SelectItem value='all'>
+                    {t('reports.entityTypes.all')}
+                  </SelectItem>
+                  <SelectItem value='comment'>
+                    {t('reports.entityTypes.comment')}
+                  </SelectItem>
+                  <SelectItem value='series'>
+                    {t('reports.entityTypes.series')}
+                  </SelectItem>
+                  <SelectItem value='chapter'>
+                    {t('reports.entityTypes.chapter')}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </CmsDataTableFilterField>
           </CmsDataTableFilterPanel>
         }
         isLoading={isLoading}
+        isEmpty={!isLoading && items.length === 0}
+        hasActiveFilters={Boolean(
+          search.trim() || statusFilter || entityFilter
+        )}
+        searchQuery={search}
+        onClearFilters={() => {
+          setSearch('')
+          setStatusFilter('')
+          setEntityFilter('')
+          setPage(1)
+        }}
+        empty={<CmsListEmptyState title={t('reports.empty')} />}
         pagination={{ page, pageSize, total, onPageChange: setPage }}
         staggerRows
       >
@@ -304,7 +359,9 @@ export function ModerationReportsPage() {
               <TableRow key={item.id}>
                 <TableCell>
                   <div className='font-medium'>{item.reporterName || '—'}</div>
-                  <div className='text-xs text-muted-foreground'>{item.reporterEmail}</div>
+                  <div className='text-xs text-muted-foreground'>
+                    {item.reporterEmail}
+                  </div>
                 </TableCell>
                 <TableCell>
                   <div className='text-sm'>
@@ -319,7 +376,9 @@ export function ModerationReportsPage() {
                   )}
                 </TableCell>
                 <TableCell className='text-sm'>
-                  {t(`reports.reasons.${item.reason as 'spam'}`, { defaultValue: item.reason })}
+                  {t(`reports.reasons.${item.reason as 'spam'}`, {
+                    defaultValue: item.reason,
+                  })}
                 </TableCell>
                 <TableCell>
                   <Badge variant={reportStatusVariant(item.status)}>
@@ -333,7 +392,12 @@ export function ModerationReportsPage() {
                 </TableCell>
                 <TableCell className='text-end'>
                   {canEdit && (
-                    <Button variant='ghost' size='icon' className='h-8 w-8' onClick={() => setReviewTarget(item)}>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      className='h-8 w-8'
+                      onClick={() => setReviewTarget(item)}
+                    >
                       <Eye className='h-4 w-4' />
                       <span className='sr-only'>{t('reports.review')}</span>
                     </Button>
@@ -341,13 +405,6 @@ export function ModerationReportsPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {!items.length && (
-              <TableRow>
-                <TableCell colSpan={6} className='h-24 text-center text-muted-foreground'>
-                  {t('reports.empty')}
-                </TableCell>
-              </TableRow>
-            )}
           </TableBody>
         </Table>
       </CmsDataTable>
@@ -397,7 +454,9 @@ function ForbiddenWordFormDialog({
         ? moderationApi.updateForbiddenWord(item.id, values)
         : moderationApi.createForbiddenWord(values),
     onSuccess: () => {
-      toast.success(item ? t('forbiddenWords.updated') : t('forbiddenWords.created'))
+      toast.success(
+        item ? t('forbiddenWords.updated') : t('forbiddenWords.created')
+      )
       onSuccess()
       onOpenChange(false)
     },
@@ -408,13 +467,15 @@ function ForbiddenWordFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle>{item ? t('forbiddenWords.edit') : t('forbiddenWords.add')}</DialogTitle>
+          <DialogTitle>
+            {item ? t('forbiddenWords.edit') : t('forbiddenWords.add')}
+          </DialogTitle>
         </DialogHeader>
         <form
           className='grid gap-4'
           onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
         >
-          <div className='grid gap-1.5'>
+          <div className='grid gap-2'>
             <Label>{t('forbiddenWords.fields.word')}</Label>
             <Input {...form.register('word', { required: true })} />
           </div>
@@ -426,7 +487,11 @@ function ForbiddenWordFormDialog({
             <Label>{t('forbiddenWords.fields.active')}</Label>
           </div>
           <DialogFooter>
-            <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => onOpenChange(false)}
+            >
               {tc('cancel')}
             </Button>
             <Button type='submit' disabled={mutation.isPending}>
@@ -485,11 +550,15 @@ function ForbiddenWordImportDialog({
           </DialogTitle>
         </DialogHeader>
         <div className='grid gap-4'>
-          <div className='grid gap-1.5'>
+          <div className='grid gap-2'>
             <Label>{t('forbiddenWords.fields.bulkWords')}</Label>
-            <Textarea rows={6} value={bulk} onChange={(e) => setBulk(e.target.value)} />
+            <Textarea
+              rows={6}
+              value={bulk}
+              onChange={(e) => setBulk(e.target.value)}
+            />
           </div>
-          <div className='grid gap-1.5'>
+          <div className='grid gap-2'>
             <Label>File (.txt / .csv)</Label>
             <Input
               type='file'
@@ -499,7 +568,11 @@ function ForbiddenWordImportDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
+          <Button
+            type='button'
+            variant='outline'
+            onClick={() => onOpenChange(false)}
+          >
             {tc('cancel')}
           </Button>
           <Button
@@ -530,7 +603,9 @@ export function ModerationForbiddenWordsPage() {
   const pageSize = 50
 
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['moderation', 'forbidden-words'] })
+    queryClient.invalidateQueries({
+      queryKey: ['moderation', 'forbidden-words'],
+    })
 
   const { data, isLoading } = useQuery({
     queryKey: ['moderation', 'forbidden-words', search, page],
@@ -543,7 +618,8 @@ export function ModerationForbiddenWordsPage() {
   })
 
   const deleteMutation = useMutation({
-    mutationFn: (item: ForbiddenWord) => moderationApi.deleteForbiddenWord(item.id),
+    mutationFn: (item: ForbiddenWord) =>
+      moderationApi.deleteForbiddenWord(item.id),
     onSuccess: () => {
       invalidate()
       setDeleteTarget(null)
@@ -592,6 +668,31 @@ export function ModerationForbiddenWordsPage() {
           ) : undefined
         }
         isLoading={isLoading}
+        isEmpty={!isLoading && items.length === 0}
+        hasActiveFilters={Boolean(search.trim())}
+        searchQuery={search}
+        onClearFilters={() => {
+          setSearch('')
+          setPage(1)
+        }}
+        empty={
+          <CmsListEmptyState
+            title={t('forbiddenWords.empty')}
+            action={
+              canCreate ? (
+                <Button
+                  onClick={() => {
+                    setEditing(null)
+                    setDialogOpen(true)
+                  }}
+                >
+                  <Plus className='me-2 h-4 w-4' />
+                  {t('forbiddenWords.add')}
+                </Button>
+              ) : undefined
+            }
+          />
+        }
         pagination={{ page, pageSize, total, onPageChange: setPage }}
         staggerRows
       >
@@ -647,13 +748,6 @@ export function ModerationForbiddenWordsPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {!items.length && (
-              <TableRow>
-                <TableCell colSpan={3} className='h-24 text-center text-muted-foreground'>
-                  {t('forbiddenWords.empty')}
-                </TableCell>
-              </TableRow>
-            )}
           </TableBody>
         </Table>
       </CmsDataTable>
@@ -675,10 +769,14 @@ export function ModerationForbiddenWordsPage() {
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title={t('forbiddenWords.deleteTitle')}
-        desc={t('forbiddenWords.deleteDesc', { word: deleteTarget?.word ?? '' })}
+        desc={t('forbiddenWords.deleteDesc', {
+          word: deleteTarget?.word ?? '',
+        })}
         confirmText={tc('delete')}
         destructive
-        handleConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget)}
+        handleConfirm={() =>
+          deleteTarget && deleteMutation.mutate(deleteTarget)
+        }
         isLoading={deleteMutation.isPending}
       />
     </ModerationPageShell>

@@ -1,10 +1,16 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { SeriesEdit } from '@/features/series/series-edit'
 import { seriesApi } from '@/lib/api'
 import { Button } from '@/components/ui/button'
+import { SeriesEdit } from '@/features/series/series-edit'
 
-function SeriesEditRouteError({ error, reset }: { error: Error; reset: () => void }) {
+function SeriesEditRouteError({
+  error,
+  reset,
+}: {
+  error: Error
+  reset: () => void
+}) {
   const { t } = useTranslation('series', { keyPrefix: 'edit' })
 
   return (
@@ -14,12 +20,10 @@ function SeriesEditRouteError({ error, reset }: { error: Error; reset: () => voi
         {error.message || t('loadErrorDesc')}
       </p>
       <div className='flex gap-3'>
-        <Button variant='outline' className='rounded-full' asChild>
-          <Link to='/series'>{t('backToCatalog')}</Link>
+        <Button variant='outline' asChild>
+          <Link to='/series'>{t('backToSeries')}</Link>
         </Button>
-        <Button className='rounded-full' onClick={() => reset()}>
-          {t('tryAgain')}
-        </Button>
+        <Button onClick={() => reset()}>{t('tryAgain')}</Button>
       </div>
     </div>
   )

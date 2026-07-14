@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { format, isValid } from 'date-fns'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { BezelCard } from '@/components/cms/bezel-card'
 import { chaptersApi } from '@/lib/api'
+import { BezelCard } from '@/components/cms/bezel-card'
 
 type Props = { chapterId: string }
 
@@ -16,7 +16,11 @@ function formatAuditDate(value: string | undefined) {
 export function ChapterAuditPanel({ chapterId }: Props) {
   const { t } = useTranslation('chapters', { keyPrefix: 'audit' })
 
-  const { data: logs = [], isLoading, isError } = useQuery({
+  const {
+    data: logs = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ['chapter-audit', chapterId],
     queryFn: async () => (await chaptersApi.auditLogs(chapterId)).data,
     retry: false,

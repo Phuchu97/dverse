@@ -3,6 +3,10 @@
   "description": "Tài khoản người dùng cuối và kiểm duyệt.",
   "searchPlaceholder": "Biệt danh, email hoặc số điện thoại",
   "userBanned": "Đã cấm người dùng",
+  "empty": {
+    "title": "Chưa có người dùng nào",
+    "description": "Người dùng app sẽ xuất hiện tại đây khi họ đăng ký."
+  },
   "columns": {
     "nickname": "Biệt danh",
     "email": "Email",

@@ -153,7 +153,42 @@ func (r *Repository) ListSeries(ctx context.Context, f SeriesFilter) ([]models.S
 	}
 	var items []models.Series
 	err := q.Order(order).Limit(f.Limit).Offset(f.Offset).Find(&items).Error
-	return items, total, err
+	if err != nil {
+		return nil, 0, err
+	}
+	r.attachSeriesGenreIDs(ctx, items)
+	return items, total, nil
+}
+
+// attachSeriesGenreIDs batch-loads genre IDs for list responses (GenreIDs is gorm:"-").
+func (r *Repository) attachSeriesGenreIDs(ctx context.Context, items []models.Series) {
+	if len(items) == 0 {
+		return
+	}
+	ids := make([]string, len(items))
+	byID := make(map[string]*models.Series, len(items))
+	for i := range items {
+		ids[i] = items[i].ID
+		byID[items[i].ID] = &items[i]
+		items[i].GenreIDs = nil
+	}
+	type row struct {
+		SeriesID string `gorm:"column:series_id"`
+		GenreID  string `gorm:"column:genre_id"`
+	}
+	var rows []row
+	if err := r.db.WithContext(ctx).
+		Table("series_genres").
+		Select("series_id, genre_id").
+		Where("series_id IN ?", ids).
+		Find(&rows).Error; err != nil {
+		return
+	}
+	for _, row := range rows {
+		if s := byID[row.SeriesID]; s != nil {
+			s.GenreIDs = append(s.GenreIDs, row.GenreID)
+		}
+	}
 }
 
 func (r *Repository) GetSeries(ctx context.Context, id string) (*models.Series, error) {
@@ -338,6 +373,8 @@ type AppUserFilter struct {
 
 type CmsUserFilter struct {
 	Search string
+	RoleID string
+	Status string
 	Limit  int
 	Offset int
 }
@@ -386,6 +423,12 @@ func (r *Repository) ListCmsUsers(ctx context.Context, f CmsUserFilter) ([]model
 	if f.Search != "" {
 		like := "%" + strings.ToLower(f.Search) + "%"
 		q = q.Where("LOWER(name) LIKE ? OR LOWER(email) LIKE ?", like, like)
+	}
+	if f.RoleID != "" {
+		q = q.Where("role_id = ?", f.RoleID)
+	}
+	if f.Status != "" {
+		q = q.Where("status = ?", f.Status)
 	}
 	var total int64
 	if err := q.Count(&total).Error; err != nil {

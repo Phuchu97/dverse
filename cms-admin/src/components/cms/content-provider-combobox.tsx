@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { contentProvidersApi } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -11,9 +13,11 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { contentProvidersApi } from '@/lib/api'
-import { cn } from '@/lib/utils'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 
 type Props = {
   value: string
@@ -24,7 +28,7 @@ type Props = {
   allLabel?: string
 }
 
-const MIN_SEARCH_LENGTH = 2
+const DEFAULT_PAGE_SIZE = 10
 
 export function ContentProviderCombobox({
   value,
@@ -34,7 +38,9 @@ export function ContentProviderCombobox({
   allowAll = false,
   allLabel,
 }: Props) {
-  const { t } = useTranslation('components', { keyPrefix: 'contentProviderCombobox' })
+  const { t } = useTranslation('components', {
+    keyPrefix: 'contentProviderCombobox',
+  })
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -43,7 +49,10 @@ export function ContentProviderCombobox({
   const resolvedAllLabel = allLabel ?? t('allProviders')
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300)
+    const timer = window.setTimeout(
+      () => setDebouncedSearch(search.trim()),
+      300
+    )
     return () => window.clearTimeout(timer)
   }, [search])
 
@@ -60,20 +69,25 @@ export function ContentProviderCombobox({
     enabled: Boolean(value),
   })
 
-  const canSearch = debouncedSearch.length >= MIN_SEARCH_LENGTH
-
   const { data: results = [], isFetching } = useQuery({
     queryKey: ['content-providers', 'search', debouncedSearch],
     queryFn: async () =>
-      (await contentProvidersApi.list({
-        search: debouncedSearch,
-        status: 'active',
-        perPage: 50,
-      })).data.items,
-    enabled: open && canSearch,
+      (
+        await contentProvidersApi.list({
+          search: debouncedSearch || undefined,
+          status: 'active',
+          perPage: DEFAULT_PAGE_SIZE,
+        })
+      ).data.items,
+    enabled: open,
   })
 
-  const label = !value && allowAll ? resolvedAllLabel : (selected?.name ?? resolvedPlaceholder)
+  const label =
+    !value && allowAll
+      ? resolvedAllLabel
+      : (selected?.name ?? resolvedPlaceholder)
+  const showLoading = isFetching && results.length === 0
+  const showEmpty = !showLoading && results.length === 0
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -105,62 +119,51 @@ export function ContentProviderCombobox({
             onValueChange={setSearch}
           />
           <CommandList>
-            {allowAll && !canSearch && (
-              <CommandGroup>
-                <CommandItem
-                  value='all-providers'
-                  onSelect={() => {
-                    onChange('')
-                    setOpen(false)
-                  }}
-                >
-                  <CheckIcon
-                    className={cn(
-                      'me-2 h-4 w-4 shrink-0',
-                      !value ? 'opacity-100' : 'opacity-0'
-                    )}
-                  />
-                  {resolvedAllLabel}
-                </CommandItem>
-              </CommandGroup>
-            )}
-            {!canSearch && !allowAll && (
-              <CommandEmpty>
-                {t('minSearchHint', { count: MIN_SEARCH_LENGTH })}
-              </CommandEmpty>
-            )}
-            {!canSearch && allowAll && (
-              <p className='px-3 py-2 text-xs text-muted-foreground'>
-                {t('minSearchHint', { count: MIN_SEARCH_LENGTH })}
-              </p>
-            )}
-            {canSearch && isFetching && (
+            {showLoading ? (
               <CommandEmpty>{t('searching')}</CommandEmpty>
-            )}
-            {canSearch && !isFetching && results.length === 0 && (
-              <CommandEmpty>{t('empty')}</CommandEmpty>
-            )}
-            {canSearch && results.length > 0 && (
-              <CommandGroup>
-                {results.map((cp) => (
-                  <CommandItem
-                    key={cp.id}
-                    value={cp.id}
-                    onSelect={() => {
-                      onChange(cp.id)
-                      setOpen(false)
-                    }}
-                  >
-                    <CheckIcon
-                      className={cn(
-                        'me-2 h-4 w-4 shrink-0',
-                        value === cp.id ? 'opacity-100' : 'opacity-0'
-                      )}
-                    />
-                    <span className='truncate'>{cp.name}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
+            ) : (
+              <>
+                {(allowAll || results.length > 0) && (
+                  <CommandGroup>
+                    {allowAll && (
+                      <CommandItem
+                        value='all-providers'
+                        onSelect={() => {
+                          onChange('')
+                          setOpen(false)
+                        }}
+                      >
+                        <CheckIcon
+                          className={cn(
+                            'me-2 h-4 w-4 shrink-0',
+                            !value ? 'opacity-100' : 'opacity-0'
+                          )}
+                        />
+                        {resolvedAllLabel}
+                      </CommandItem>
+                    )}
+                    {results.map((cp) => (
+                      <CommandItem
+                        key={cp.id}
+                        value={cp.id}
+                        onSelect={() => {
+                          onChange(cp.id)
+                          setOpen(false)
+                        }}
+                      >
+                        <CheckIcon
+                          className={cn(
+                            'me-2 h-4 w-4 shrink-0',
+                            value === cp.id ? 'opacity-100' : 'opacity-0'
+                          )}
+                        />
+                        <span className='truncate'>{cp.name}</span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+                {showEmpty && <CommandEmpty>{t('empty')}</CommandEmpty>}
+              </>
             )}
           </CommandList>
         </Command>

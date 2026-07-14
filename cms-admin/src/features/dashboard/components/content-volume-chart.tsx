@@ -10,8 +10,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { BezelCard } from '@/components/cms/bezel-card'
 import type { DashboardStats } from '@/lib/api/dashboard'
+import { BezelCard } from '@/components/cms/bezel-card'
 import { buildContentVolume, formatCount } from '../lib/chart-data'
 import { DashboardChartTooltip } from './dashboard-chart-tooltip'
 
@@ -34,7 +34,7 @@ export function ContentVolumeChart({ stats }: Props) {
   return (
     <BezelCard padding='sm' innerClassName='flex h-full flex-col p-5 sm:p-6'>
       <div className='mb-6 space-y-1'>
-        <p className='text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground'>
+        <p className='text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase'>
           {t('charts.volume.eyebrow')}
         </p>
         <h2 className='text-lg font-semibold tracking-tight'>

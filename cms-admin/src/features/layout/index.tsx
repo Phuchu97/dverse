@@ -1,17 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Minus, Plus } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { ConfigDrawer } from '@/components/config-drawer'
-import { ConfirmDialog } from '@/components/confirm-dialog'
-import { CmsDataTable } from '@/components/cms/cms-data-table'
-import { Header } from '@/components/layout/header'
-import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import {
+  layoutApi,
+  type Banner,
+  type ContactSettings,
+  type FaqItem,
+  type InfoPageSection,
+} from '@/lib/api/layout'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { usePermission } from '@/hooks/usePermission'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -42,15 +43,16 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { usePermission } from '@/hooks/usePermission'
-import {
-  layoutApi,
-  type Banner,
-  type ContactSettings,
-  type FaqItem,
-  type InfoPageSection,
-} from '@/lib/api/layout'
-import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { CmsDataTable } from '@/components/cms/cms-data-table'
+import { CmsListEmptyState } from '@/components/cms/cms-list-empty-state'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
 import { BannerFormDialog } from './components/banner-form-dialog'
 import { BannerSortableTable } from './components/banner-sortable-table'
 import { FaqSortableTable } from './components/faq-sortable-table'
@@ -61,7 +63,12 @@ type InfoSlug = (typeof INFO_SLUGS)[number]
 function formatSchedule(startsAt?: string, endsAt?: string) {
   if (!startsAt && !endsAt) return '—'
   const fmt = (v?: string) =>
-    v ? new Date(v).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '∞'
+    v
+      ? new Date(v).toLocaleString('vi-VN', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        })
+      : '∞'
   return `${fmt(startsAt)} → ${fmt(endsAt)}`
 }
 
@@ -81,13 +88,15 @@ function BannersPanel() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['layout', 'banners', search, page],
-    queryFn: async () => (await layoutApi.listBanners({ search, page, perPage: pageSize })).data,
+    queryFn: async () =>
+      (await layoutApi.listBanners({ search, page, perPage: pageSize })).data,
   })
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
   const canReorder = canEdit && !search.trim() && total <= pageSize
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['layout', 'banners'] })
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ['layout', 'banners'] })
 
   const visibilityMutation = useMutation({
     mutationFn: ({ item, isVisible }: { item: Banner; isVisible: boolean }) =>
@@ -131,12 +140,37 @@ function BannersPanel() {
         }
         hint={
           canReorder
-            ? t('banner.reorderHint')
+            ? ''
             : items.length >= 2 && search.trim()
               ? t('banner.reorderDisabledSearch')
               : undefined
         }
         isLoading={isLoading}
+        isEmpty={!isLoading && items.length === 0}
+        hasActiveFilters={Boolean(search.trim())}
+        searchQuery={search}
+        onClearFilters={() => {
+          setSearch('')
+          setPage(1)
+        }}
+        empty={
+          <CmsListEmptyState
+            title={t('banner.empty')}
+            action={
+              canCreate ? (
+                <Button
+                  onClick={() => {
+                    setEditing(null)
+                    setDialogOpen(true)
+                  }}
+                >
+                  <Plus className='me-2 h-4 w-4' />
+                  {t('banner.add')}
+                </Button>
+              ) : undefined
+            }
+          />
+        }
         pagination={{ page, pageSize, total, onPageChange: setPage }}
       >
         <BannerSortableTable
@@ -172,7 +206,9 @@ function BannersPanel() {
         desc={t('banner.deleteDesc', { title: deleteTarget?.title ?? '' })}
         confirmText={tc('delete')}
         destructive
-        handleConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget)}
+        handleConfirm={() =>
+          deleteTarget && deleteMutation.mutate(deleteTarget)
+        }
         isLoading={deleteMutation.isPending}
       />
     </>
@@ -197,7 +233,13 @@ function InfoPageEditor({ slug }: { slug: InfoSlug }) {
     sections: InfoPageSection[]
     isVisible: boolean
   }>({
-    defaultValues: { title: '', eyebrow: '', intro: '', sections: [], isVisible: true },
+    defaultValues: {
+      title: '',
+      eyebrow: '',
+      intro: '',
+      sections: [],
+      isVisible: true,
+    },
   })
 
   useEffect(() => {
@@ -235,15 +277,18 @@ function InfoPageEditor({ slug }: { slug: InfoSlug }) {
       className='max-w-2xl space-y-4'
       onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
     >
-      <div className='grid gap-1.5'>
+      <div className='grid gap-2'>
         <Label>{t('infoPages.fields.title')}</Label>
-        <Input {...form.register('title', { required: true })} disabled={!canEdit} />
+        <Input
+          {...form.register('title', { required: true })}
+          disabled={!canEdit}
+        />
       </div>
-      <div className='grid gap-1.5'>
+      <div className='grid gap-2'>
         <Label>{t('infoPages.fields.eyebrow')}</Label>
         <Input {...form.register('eyebrow')} disabled={!canEdit} />
       </div>
-      <div className='grid gap-1.5'>
+      <div className='grid gap-2'>
         <Label>{t('infoPages.fields.intro')}</Label>
         <Textarea rows={3} {...form.register('intro')} disabled={!canEdit} />
       </div>
@@ -275,7 +320,11 @@ function InfoPageEditor({ slug }: { slug: InfoSlug }) {
               value={sections[i]?.heading ?? ''}
               onChange={(e) => {
                 const next = [...sections]
-                next[i] = { ...next[i], heading: e.target.value, body: next[i]?.body ?? '' }
+                next[i] = {
+                  ...next[i],
+                  heading: e.target.value,
+                  body: next[i]?.body ?? '',
+                }
                 form.setValue('sections', next)
               }}
               disabled={!canEdit}
@@ -286,7 +335,11 @@ function InfoPageEditor({ slug }: { slug: InfoSlug }) {
               value={sections[i]?.body ?? ''}
               onChange={(e) => {
                 const next = [...sections]
-                next[i] = { ...next[i], body: e.target.value, heading: next[i]?.heading }
+                next[i] = {
+                  ...next[i],
+                  body: e.target.value,
+                  heading: next[i]?.heading,
+                }
                 form.setValue('sections', next)
               }}
               disabled={!canEdit}
@@ -297,7 +350,9 @@ function InfoPageEditor({ slug }: { slug: InfoSlug }) {
           <Button
             type='button'
             variant='outline'
-            onClick={() => form.setValue('sections', [...sections, { body: '' }])}
+            onClick={() =>
+              form.setValue('sections', [...sections, { body: '' }])
+            }
           >
             <Plus className='me-2 h-4 w-4' />
             {t('infoPages.fields.addSection')}
@@ -369,13 +424,15 @@ function FaqPanel() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['layout', 'faq', search, page],
-    queryFn: async () => (await layoutApi.listFaq({ search, page, perPage: pageSize })).data,
+    queryFn: async () =>
+      (await layoutApi.listFaq({ search, page, perPage: pageSize })).data,
   })
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
   const canReorder = canEdit && !search.trim() && total <= pageSize
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['layout', 'faq'] })
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ['layout', 'faq'] })
 
   useEffect(() => {
     if (!dialogOpen) return
@@ -440,12 +497,37 @@ function FaqPanel() {
         }
         hint={
           canReorder
-            ? t('faq.reorderHint')
+            ? ''
             : items.length >= 2 && search.trim()
               ? t('faq.reorderDisabledSearch')
               : undefined
         }
         isLoading={isLoading}
+        isEmpty={!isLoading && items.length === 0}
+        hasActiveFilters={Boolean(search.trim())}
+        searchQuery={search}
+        onClearFilters={() => {
+          setSearch('')
+          setPage(1)
+        }}
+        empty={
+          <CmsListEmptyState
+            title={t('faq.empty')}
+            action={
+              canCreate ? (
+                <Button
+                  onClick={() => {
+                    setEditing(null)
+                    setDialogOpen(true)
+                  }}
+                >
+                  <Plus className='me-2 h-4 w-4' />
+                  {t('faq.add')}
+                </Button>
+              ) : undefined
+            }
+          />
+        }
         pagination={{ page, pageSize, total, onPageChange: setPage }}
       >
         <FaqSortableTable
@@ -473,18 +555,27 @@ function FaqPanel() {
           </DialogHeader>
           <form
             className='grid gap-4'
-            onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}
+            onSubmit={form.handleSubmit((values) =>
+              saveMutation.mutate(values)
+            )}
           >
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('faq.fields.question')}</Label>
               <Input {...form.register('question', { required: true })} />
             </div>
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('faq.fields.answer')}</Label>
-              <Textarea rows={5} {...form.register('answer', { required: true })} />
+              <Textarea
+                rows={5}
+                {...form.register('answer', { required: true })}
+              />
             </div>
             <DialogFooter>
-              <Button type='button' variant='outline' onClick={() => setDialogOpen(false)}>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => setDialogOpen(false)}
+              >
                 {tc('cancel')}
               </Button>
               <Button type='submit' disabled={saveMutation.isPending}>
@@ -502,7 +593,9 @@ function FaqPanel() {
         desc={t('faq.deleteDesc', { question: deleteTarget?.question ?? '' })}
         confirmText={tc('delete')}
         destructive
-        handleConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget)}
+        handleConfirm={() =>
+          deleteTarget && deleteMutation.mutate(deleteTarget)
+        }
         isLoading={deleteMutation.isPending}
       />
     </>
@@ -525,7 +618,12 @@ function ContactPanel() {
   const { data: messages, isLoading: messagesLoading } = useQuery({
     queryKey: ['layout', 'contact-messages', msgPage],
     queryFn: async () =>
-      (await layoutApi.listContactMessages({ page: msgPage, perPage: pageSize })).data,
+      (
+        await layoutApi.listContactMessages({
+          page: msgPage,
+          perPage: pageSize,
+        })
+      ).data,
   })
 
   const form = useForm<ContactSettings>({
@@ -552,7 +650,9 @@ function ContactPanel() {
         formSuccessMessage: values.formSuccessMessage,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['layout', 'contact-settings'] })
+      queryClient.invalidateQueries({
+        queryKey: ['layout', 'contact-settings'],
+      })
       toast.success(t('contact.saved'))
     },
     onError: () => toast.error(tc('somethingWentWrong')),
@@ -562,7 +662,9 @@ function ContactPanel() {
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       layoutApi.patchContactMessage(id, status),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['layout', 'contact-messages'] })
+      queryClient.invalidateQueries({
+        queryKey: ['layout', 'contact-messages'],
+      })
       toast.success(t('contact.statusUpdated'))
     },
     onError: () => toast.error(tc('somethingWentWrong')),
@@ -580,19 +682,25 @@ function ContactPanel() {
         ) : (
           <form
             className='grid gap-4'
-            onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}
+            onSubmit={form.handleSubmit((values) =>
+              saveMutation.mutate(values)
+            )}
           >
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('contact.fields.supportEmail')}</Label>
               <Input {...form.register('supportEmail')} disabled={!canEdit} />
             </div>
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('contact.fields.hotline')}</Label>
               <Input {...form.register('hotline')} disabled={!canEdit} />
             </div>
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('contact.fields.address')}</Label>
-              <Textarea rows={2} {...form.register('address')} disabled={!canEdit} />
+              <Textarea
+                rows={2}
+                {...form.register('address')}
+                disabled={!canEdit}
+              />
             </div>
             <div className='flex items-center gap-2'>
               <Switch
@@ -602,13 +710,21 @@ function ContactPanel() {
               />
               <Label>{t('contact.fields.formEnabled')}</Label>
             </div>
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('contact.fields.formIntro')}</Label>
-              <Textarea rows={3} {...form.register('formIntro')} disabled={!canEdit} />
+              <Textarea
+                rows={3}
+                {...form.register('formIntro')}
+                disabled={!canEdit}
+              />
             </div>
-            <div className='grid gap-1.5'>
+            <div className='grid gap-2'>
               <Label>{t('contact.fields.formSuccessMessage')}</Label>
-              <Textarea rows={2} {...form.register('formSuccessMessage')} disabled={!canEdit} />
+              <Textarea
+                rows={2}
+                {...form.register('formSuccessMessage')}
+                disabled={!canEdit}
+              />
             </div>
             {canEdit && (
               <Button type='submit' disabled={saveMutation.isPending}>
@@ -620,9 +736,13 @@ function ContactPanel() {
       </section>
 
       <section>
-        <h3 className='mb-4 text-lg font-semibold'>{t('contact.messagesTitle')}</h3>
+        <h3 className='mb-4 text-lg font-semibold'>
+          {t('contact.messagesTitle')}
+        </h3>
         <CmsDataTable
           isLoading={messagesLoading}
+          isEmpty={!messagesLoading && msgItems.length === 0}
+          empty={<CmsListEmptyState title={t('contact.emptyMessages')} />}
           pagination={{
             page: msgPage,
             pageSize,
@@ -651,27 +771,40 @@ function ContactPanel() {
                       {msg.message}
                     </div>
                   </TableCell>
-                  <TableCell className='text-sm'>{msg.subject || '—'}</TableCell>
+                  <TableCell className='text-sm'>
+                    {msg.subject || '—'}
+                  </TableCell>
                   <TableCell>
                     {canEdit ? (
                       <Select
                         value={msg.status}
-                        onValueChange={(status) => statusMutation.mutate({ id: msg.id, status })}
+                        onValueChange={(status) =>
+                          statusMutation.mutate({ id: msg.id, status })
+                        }
                       >
-                        <SelectTrigger className='h-8 w-32'>
+                        <SelectTrigger className='h-10 w-32'>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value='new'>{t('contact.status.new')}</SelectItem>
-                          <SelectItem value='read'>{t('contact.status.read')}</SelectItem>
-                          <SelectItem value='resolved'>{t('contact.status.resolved')}</SelectItem>
+                          <SelectItem value='new'>
+                            {t('contact.status.new')}
+                          </SelectItem>
+                          <SelectItem value='read'>
+                            {t('contact.status.read')}
+                          </SelectItem>
+                          <SelectItem value='resolved'>
+                            {t('contact.status.resolved')}
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     ) : (
                       <Badge variant='secondary'>
-                        {t(`contact.status.${msg.status as 'new' | 'read' | 'resolved'}`, {
-                          defaultValue: msg.status,
-                        })}
+                        {t(
+                          `contact.status.${msg.status as 'new' | 'read' | 'resolved'}`,
+                          {
+                            defaultValue: msg.status,
+                          }
+                        )}
                       </Badge>
                     )}
                   </TableCell>
@@ -680,13 +813,6 @@ function ContactPanel() {
                   </TableCell>
                 </TableRow>
               ))}
-              {!msgItems.length && (
-                <TableRow>
-                  <TableCell colSpan={4} className='h-24 text-center text-muted-foreground'>
-                    {t('contact.emptyMessages')}
-                  </TableCell>
-                </TableRow>
-              )}
             </TableBody>
           </Table>
         </CmsDataTable>
@@ -722,7 +848,10 @@ export function LayoutInfoPagesPage() {
 export function LayoutFaqPage() {
   const { t } = useTranslation('layout')
   return (
-    <LayoutPageShell title={t('pages.faq.title')} description={t('pages.faq.description')}>
+    <LayoutPageShell
+      title={t('pages.faq.title')}
+      description={t('pages.faq.description')}
+    >
       <FaqPanel />
     </LayoutPageShell>
   )
@@ -759,11 +888,11 @@ function LayoutPageShell({
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <Main ref={containerRef} className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
-          <h2 className='text-2xl font-bold tracking-tight'>{title}</h2>
-          <p className='text-muted-foreground'>{description}</p>
-        </div>
+      <Main
+        ref={containerRef}
+        className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
+      >
+        <CmsPageHeader title={title} description={description} />
         {children}
       </Main>
     </>

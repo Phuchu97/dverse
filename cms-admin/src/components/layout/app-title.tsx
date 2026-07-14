@@ -1,14 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Logo } from '@/assets/logo'
+import { useAuthStore } from '@/stores/auth-store'
+import { useRoleLabel } from '@/hooks/use-role-label'
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { useRoleLabel } from '@/hooks/use-role-label'
-import { useAuthStore } from '@/stores/auth-store'
 
 export function AppTitle() {
   const { setOpenMobile } = useSidebar()

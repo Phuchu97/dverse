@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BezelCard } from '@/components/cms/bezel-card'
-import { ContentProviderCombobox } from '@/components/cms/content-provider-combobox'
+import type { TaxonomyItem } from '@/lib/api/taxonomy'
+import { CONTENT_FORMATS, getContentFormatLabel } from '@/lib/content-format'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -11,10 +12,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { TaxonomyItem } from '@/lib/api/taxonomy'
+import { BezelCard } from '@/components/cms/bezel-card'
 import { CMS_FILTER_CONTROL_CLASS } from '@/components/cms/cms-data-table'
-import { CONTENT_FORMATS, getContentFormatLabel } from '@/lib/content-format'
-import { cn } from '@/lib/utils'
+import { CMS_FORM_FIELD_CLASS } from '@/components/cms/cms-form-field'
+import { ContentProviderCombobox } from '@/components/cms/content-provider-combobox'
 
 export type SeriesFilters = {
   search: string
@@ -24,6 +25,28 @@ export type SeriesFilters = {
   format: string
   genreId: string
   isArchived?: boolean
+}
+
+export const DEFAULT_SERIES_FILTERS: SeriesFilters = {
+  search: '',
+  status: '',
+  cpId: '',
+  format: '',
+  genreId: '',
+  sort: 'created_desc',
+  isArchived: undefined,
+}
+
+export function hasActiveSeriesFilters(filters: SeriesFilters): boolean {
+  return (
+    filters.search.trim() !== '' ||
+    Boolean(filters.status) ||
+    Boolean(filters.cpId) ||
+    Boolean(filters.format) ||
+    Boolean(filters.genreId) ||
+    filters.isArchived !== undefined ||
+    filters.sort !== DEFAULT_SERIES_FILTERS.sort
+  )
 }
 
 type Props = {
@@ -42,10 +65,8 @@ function FilterField({
   className?: string
 }) {
   return (
-    <div className={cn(className, CMS_FILTER_CONTROL_CLASS)}>
-      <Label className='mb-1.5 block text-xs font-medium text-muted-foreground'>
-        {label}
-      </Label>
+    <div className={cn(className, CMS_FORM_FIELD_CLASS, CMS_FILTER_CONTROL_CLASS)}>
+      <Label className='text-sm font-medium'>{label}</Label>
       {children}
     </div>
   )
@@ -54,12 +75,13 @@ function FilterField({
 export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
   const { t } = useTranslation('series', { keyPrefix: 'filters' })
   const { t: ts } = useTranslation('series', { keyPrefix: 'status' })
-  const set = (patch: Partial<SeriesFilters>) => onChange({ ...filters, ...patch })
+  const set = (patch: Partial<SeriesFilters>) =>
+    onChange({ ...filters, ...patch })
 
   return (
     <BezelCard padding='sm' innerClassName='grid gap-5'>
-      <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-12'>
-        <FilterField label={t('search')} className='lg:col-span-5'>
+      <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+        <FilterField label={t('search')}>
           <Input
             value={filters.search}
             onChange={(e) => set({ search: e.target.value })}
@@ -67,7 +89,7 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
             className='h-10'
           />
         </FilterField>
-        <FilterField label={t('provider')} className='lg:col-span-7'>
+        <FilterField label={t('provider')}>
           <ContentProviderCombobox
             value={filters.cpId}
             onChange={(cpId) => set({ cpId })}
@@ -76,9 +98,6 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
             placeholder={t('allProviders')}
           />
         </FilterField>
-      </div>
-
-      <div className='grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5'>
         <FilterField label={t('status')}>
           <Select
             value={filters.status || 'all'}
@@ -96,7 +115,9 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
             </SelectContent>
           </Select>
         </FilterField>
+      </div>
 
+      <div className='grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
         <FilterField label={t('format')}>
           <Select
             value={filters.format || 'all'}
@@ -161,7 +182,7 @@ export function SeriesFiltersPanel({ filters, onChange, genres }: Props) {
           </Select>
         </FilterField>
 
-        <FilterField label={t('sort')} className='col-span-2 sm:col-span-1'>
+        <FilterField label={t('sort')}>
           <Select
             value={filters.sort || 'created_desc'}
             onValueChange={(v) => set({ sort: v })}

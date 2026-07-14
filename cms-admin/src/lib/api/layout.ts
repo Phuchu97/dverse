@@ -66,11 +66,22 @@ export type ContactMessage = {
 }
 
 export const layoutApi = {
-  listBanners: (params?: { search?: string; page?: number; perPage?: number }) =>
-    cmsApi.get<{ items: Banner[]; total: number; page: number; perPage: number }>('/banners', { params }),
+  listBanners: (params?: {
+    search?: string
+    page?: number
+    perPage?: number
+  }) =>
+    cmsApi.get<{
+      items: Banner[]
+      total: number
+      page: number
+      perPage: number
+    }>('/banners', { params }),
 
-  createBanner: (data: Partial<Banner>) => cmsApi.post<Banner>('/banners', data),
-  updateBanner: (id: string, data: Partial<Banner>) => cmsApi.put<Banner>(`/banners/${id}`, data),
+  createBanner: (data: Partial<Banner>) =>
+    cmsApi.post<Banner>('/banners', data),
+  updateBanner: (id: string, data: Partial<Banner>) =>
+    cmsApi.put<Banner>(`/banners/${id}`, data),
   setBannerVisibility: (id: string, isVisible: boolean) =>
     cmsApi.patch(`/banners/${id}/visibility`, { isVisible }),
   reorderBanners: (bannerIds: string[]) =>
@@ -83,7 +94,12 @@ export const layoutApi = {
     cmsApi.put<InfoPage>(`/info-pages/${slug}`, data),
 
   listFaq: (params?: { search?: string; page?: number; perPage?: number }) =>
-    cmsApi.get<{ items: FaqItem[]; total: number; page: number; perPage: number }>('/faq', { params }),
+    cmsApi.get<{
+      items: FaqItem[]
+      total: number
+      page: number
+      perPage: number
+    }>('/faq', { params }),
   createFaq: (data: { question: string; answer: string }) =>
     cmsApi.post<FaqItem>('/faq', data),
   updateFaq: (id: string, data: { question: string; answer: string }) =>
@@ -97,7 +113,10 @@ export const layoutApi = {
   updateContactSettings: (data: Partial<ContactSettings>) =>
     cmsApi.put<ContactSettings>('/contact-settings', data),
   listContactMessages: (params?: { page?: number; perPage?: number }) =>
-    cmsApi.get<{ items: ContactMessage[]; total: number }>('/contact-messages', { params }),
+    cmsApi.get<{ items: ContactMessage[]; total: number }>(
+      '/contact-messages',
+      { params }
+    ),
   patchContactMessage: (id: string, status: string) =>
     cmsApi.patch(`/contact-messages/${id}`, { status }),
 }

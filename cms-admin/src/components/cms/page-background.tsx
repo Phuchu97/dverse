@@ -1,6 +1,4 @@
 import { useRouterState } from '@tanstack/react-router'
-import { cn } from '@/lib/utils'
-import { useTheme } from '@/context/theme-provider'
 import {
   pageBackgroundOpacity,
   pageBackgroundScrim,
@@ -8,11 +6,10 @@ import {
   resolvePageBackground,
   type ThemeMode,
 } from '@/lib/page-backgrounds'
+import { cn } from '@/lib/utils'
+import { useTheme } from '@/context/theme-provider'
 
-const POSITION: Record<
-  ReturnType<typeof resolvePageBackground>,
-  string
-> = {
+const POSITION: Record<ReturnType<typeof resolvePageBackground>, string> = {
   dashboard: 'object-right-top',
   contentProviders: 'object-right-bottom',
   series: 'object-right-center',

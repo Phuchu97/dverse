@@ -78,7 +78,7 @@ export function TasksMultiDeleteDialog<TData>({
             <Trans ns='tasks' i18nKey='multiDelete.confirmPrompt' />
           </p>
 
-          <Label className='my-4 flex flex-col items-start gap-1.5'>
+          <Label className='my-4 flex flex-col items-start gap-2'>
             <span>{t('typeConfirm', { word: CONFIRM_WORD })}</span>
             <Input
               value={value}

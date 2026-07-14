@@ -1,9 +1,23 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { ArrowLeftIcon } from '@radix-ui/react-icons'
 import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeftIcon } from '@radix-ui/react-icons'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { chaptersApi, seriesApi, type Chapter } from '@/lib/api'
+import {
+  getContentFormatLabel,
+  isImageContentFormat,
+  isTextContentFormat,
+} from '@/lib/content-format'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { isOneshotSeries } from '@/lib/series-type'
+import { cn } from '@/lib/utils'
+import { usePermission } from '@/hooks/usePermission'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
 import { BezelCard } from '@/components/cms/bezel-card'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
 import { ConfigDrawer } from '@/components/config-drawer'
@@ -12,27 +26,16 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
 import { SeriesImageUploadField } from '@/features/series/components/series-image-upload-field'
-import { chaptersApi, seriesApi, type Chapter } from '@/lib/api'
-import {
-  getContentFormatLabel,
-  isImageContentFormat,
-  isTextContentFormat,
-} from '@/lib/content-format'
-import { isOneshotSeries } from '@/lib/series-type'
-import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
-import { cn } from '@/lib/utils'
-import { usePermission } from '@/hooks/usePermission'
 import { ChapterApprovalTimeline } from './components/chapter-approval-timeline'
 import { ChapterReaderContentPanel } from './components/chapter-reader-content-panel'
 import { ChapterRejectDialog } from './components/chapter-reject-dialog'
 import { ChapterScheduleDialog } from './components/chapter-schedule-dialog'
 import { ChapterTextEditor } from './components/chapter-text-editor'
-import { ChapterUnlockForm, type UnlockDraft } from './components/chapter-unlock-form'
+import {
+  ChapterUnlockForm,
+  type UnlockDraft,
+} from './components/chapter-unlock-form'
 import { ChapterWorkflowPanel } from './components/chapter-workflow-panel'
 import { useChapterActions } from './hooks/use-chapter-actions'
 import {
@@ -62,21 +65,29 @@ function chapterToDraft(chapter: Chapter): ChapterEditDraft {
     titleVn: chapter.titleVn ?? '',
     titleEn: chapter.titleEn ?? '',
     chapterNumber: String(chapter.chapterNumber ?? ''),
-    volumeNumber: chapter.volumeNumber != null ? String(chapter.volumeNumber) : '',
+    volumeNumber:
+      chapter.volumeNumber != null ? String(chapter.volumeNumber) : '',
     thumbnailUrl: chapter.thumbnailUrl ?? '',
     unlockType: chapter.unlockType || 'free',
     coinPrice: String(chapter.coinPrice ?? 0),
     wffDays: chapter.wffDays != null ? String(chapter.wffDays) : '',
     previewPages:
-      chapter.previewPagesCount != null ? String(chapter.previewPagesCount) : '',
+      chapter.previewPagesCount != null
+        ? String(chapter.previewPagesCount)
+        : '',
     previewPercent:
       chapter.previewPercent != null ? String(chapter.previewPercent) : '',
     specialTag: chapter.specialTag ?? '',
   }
 }
 
-function isDraftDirty(chapter: Chapter, draft: ChapterEditDraft, chapterNumberLocked: boolean) {
-  const volume = chapter.volumeNumber != null ? String(chapter.volumeNumber) : ''
+function isDraftDirty(
+  chapter: Chapter,
+  draft: ChapterEditDraft,
+  chapterNumberLocked: boolean
+) {
+  const volume =
+    chapter.volumeNumber != null ? String(chapter.volumeNumber) : ''
   const metaDirty =
     draft.titleVn !== (chapter.titleVn ?? '') ||
     draft.titleEn !== (chapter.titleEn ?? '') ||
@@ -92,7 +103,9 @@ function isDraftDirty(chapter: Chapter, draft: ChapterEditDraft, chapterNumberLo
     draft.wffDays !==
       (chapter.wffDays != null ? String(chapter.wffDays) : '') ||
     draft.previewPages !==
-      (chapter.previewPagesCount != null ? String(chapter.previewPagesCount) : '') ||
+      (chapter.previewPagesCount != null
+        ? String(chapter.previewPagesCount)
+        : '') ||
     draft.previewPercent !==
       (chapter.previewPercent != null ? String(chapter.previewPercent) : '') ||
     draft.specialTag !== (chapter.specialTag ?? '')
@@ -104,6 +117,9 @@ export function ChapterDetail({ chapterId }: Props) {
   const { t } = useTranslation('chapters', { keyPrefix: 'detail' })
   const { t: tf } = useTranslation('chapters', { keyPrefix: 'form' })
   const { t: tu } = useTranslation('chapters', { keyPrefix: 'unlockTypes' })
+  const { t: tc } = useTranslation('common')
+  const navigate = useNavigate()
+  const { history } = useRouter()
   const containerRef = useGsapEntrance<HTMLDivElement>()
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [rejectOpen, setRejectOpen] = useState(false)
@@ -121,7 +137,11 @@ export function ChapterDetail({ chapterId }: Props) {
     specialTag: '',
   })
 
-  const { data: chapter, isLoading, refetch } = useQuery({
+  const {
+    data: chapter,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ['chapter', chapterId],
     queryFn: async () => (await chaptersApi.get(chapterId)).data,
   })
@@ -146,7 +166,8 @@ export function ChapterDetail({ chapterId }: Props) {
   })
 
   const saveMutation = useMutation({
-    mutationFn: (data: Record<string, unknown>) => chaptersApi.patch(chapterId, data),
+    mutationFn: (data: Record<string, unknown>) =>
+      chaptersApi.patch(chapterId, data),
     onSuccess: () => {
       refetch()
       toast.success(t('updated'))
@@ -189,7 +210,9 @@ export function ChapterDetail({ chapterId }: Props) {
     const payload: Record<string, unknown> = {
       titleVn: draft.titleVn.trim(),
       titleEn: draft.titleEn.trim() || null,
-      volumeNumber: draft.volumeNumber ? parseInt(draft.volumeNumber, 10) : null,
+      volumeNumber: draft.volumeNumber
+        ? parseInt(draft.volumeNumber, 10)
+        : null,
       unlockType: draft.unlockType,
       coinPrice: parseInt(draft.coinPrice, 10) || 0,
       wffDays: draft.wffDays ? parseInt(draft.wffDays, 10) : null,
@@ -197,10 +220,7 @@ export function ChapterDetail({ chapterId }: Props) {
         isImageFormat && draft.previewPages
           ? parseInt(draft.previewPages, 10)
           : null,
-      previewPercent:
-        isTextFormat && draft.unlockType !== 'free' && draft.previewPercent
-          ? parseFloat(draft.previewPercent)
-          : null,
+      previewPercent: null,
       specialTag: draft.specialTag || null,
     }
 
@@ -232,16 +252,33 @@ export function ChapterDetail({ chapterId }: Props) {
         ref={containerRef}
         className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
       >
-        <Button variant='ghost' size='sm' className='w-fit rounded-full' asChild>
-          <Link to='/series/$seriesId/chapters' params={{ seriesId: chapter.seriesId }}>
-            <ArrowLeftIcon className='me-1 h-4 w-4' />
-            {oneshot ? t('backToOneshot') : t('backToChapters')}
-          </Link>
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          className='w-fit'
+          onClick={() => {
+            if (window.history.length > 1) {
+              history.go(-1)
+              return
+            }
+            navigate({
+              to: oneshot
+                ? '/series/$seriesId/edit'
+                : '/series/$seriesId/chapters',
+              params: { seriesId: chapter.seriesId },
+            })
+          }}
+        >
+          <ArrowLeftIcon className='me-1 h-4 w-4' />
+          {tc('goBack')}
         </Button>
 
         <CmsPageHeader
-          eyebrow={oneshot ? t('eyebrowOneshot') : series?.titleVn ?? t('eyebrowChapter')}
-          title={chapter.titleVn || t('titleFallback', { number: chapter.chapterNumber })}
+          title={
+            chapter.titleVn ||
+            t('titleFallback', { number: chapter.chapterNumber })
+          }
           description={t('description', {
             format: formatLabel,
             count: pageCount,
@@ -262,8 +299,13 @@ export function ChapterDetail({ chapterId }: Props) {
         />
 
         {!editable && (
-          <BezelCard padding='sm' innerClassName='text-sm text-muted-foreground'>
-            {chapter.status === 'scheduled' ? t('lockedScheduled') : t('lockedLive')}
+          <BezelCard
+            padding='sm'
+            innerClassName='text-sm text-muted-foreground'
+          >
+            {chapter.status === 'scheduled'
+              ? t('lockedScheduled')
+              : t('lockedLive')}
           </BezelCard>
         )}
 
@@ -275,9 +317,11 @@ export function ChapterDetail({ chapterId }: Props) {
             )}
           >
             <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
-              <h3 className='mb-4 text-sm font-semibold tracking-tight'>{t('metadata')}</h3>
+              <h3 className='mb-4 text-sm font-semibold tracking-tight'>
+                {t('metadata')}
+              </h3>
               <div className='grid gap-3 sm:grid-cols-2'>
-                <div className='grid gap-1.5'>
+                <div className='grid gap-2'>
                   <Label>{tf('titleVn')}</Label>
                   <Input
                     value={draft.titleVn}
@@ -287,7 +331,7 @@ export function ChapterDetail({ chapterId }: Props) {
                     }
                   />
                 </div>
-                <div className='grid gap-1.5'>
+                <div className='grid gap-2'>
                   <Label>{tf('titleEn')}</Label>
                   <Input
                     value={draft.titleEn}
@@ -297,31 +341,37 @@ export function ChapterDetail({ chapterId }: Props) {
                     }
                   />
                 </div>
-                <div className='grid gap-1.5'>
+                <div className='grid gap-2'>
                   <Label>{t('chapterNumber')}</Label>
                   <Input
                     type='number'
                     value={draft.chapterNumber}
                     disabled={!editable || chapterNumberLocked}
                     onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, chapterNumber: e.target.value }))
+                      setDraft((prev) => ({
+                        ...prev,
+                        chapterNumber: e.target.value,
+                      }))
                     }
                   />
                 </div>
-                <div className='grid gap-1.5'>
+                <div className='grid gap-2'>
                   <Label>{tf('volume')}</Label>
                   <Input
                     type='number'
                     value={draft.volumeNumber}
                     disabled={!editable}
                     onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, volumeNumber: e.target.value }))
+                      setDraft((prev) => ({
+                        ...prev,
+                        volumeNumber: e.target.value,
+                      }))
                     }
                   />
                 </div>
-                <div className='grid gap-1.5 sm:col-span-2'>
+                <div className='grid gap-2 sm:col-span-2'>
                   <Label>{t('format')}</Label>
-                  <p className='flex h-9 items-center text-sm text-muted-foreground'>
+                  <p className='flex h-10 items-center text-sm text-muted-foreground'>
                     {formatLabel}
                   </p>
                 </div>
@@ -333,15 +383,28 @@ export function ChapterDetail({ chapterId }: Props) {
                 draft={unlockDraft}
                 disabled={!editable}
                 contentFormat={isTextFormat ? 'light_novel' : 'manga'}
-                onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+                onChange={(patch) =>
+                  setDraft((prev) => ({ ...prev, ...patch }))
+                }
               />
             ) : (
               <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
-                <h3 className='mb-2 text-sm font-semibold tracking-tight'>{t('unlockSettings')}</h3>
+                <h3 className='mb-2 text-sm font-semibold tracking-tight'>
+                  {t('unlockSettings')}
+                </h3>
                 <p className='text-sm text-muted-foreground'>
-                  {tu(chapter.unlockType as 'free' | 'coin' | 'wff' | 'ticket' | 'locked' | 'vip', {
-                    defaultValue: chapter.unlockType,
-                  })}
+                  {tu(
+                    chapter.unlockType as
+                      | 'free'
+                      | 'coin'
+                      | 'wff'
+                      | 'ticket'
+                      | 'locked'
+                      | 'vip',
+                    {
+                      defaultValue: chapter.unlockType,
+                    }
+                  )}
                   {chapter.coinPrice
                     ? ` · ${t('coinsSuffix', { count: chapter.coinPrice })}`
                     : ''}
@@ -356,16 +419,21 @@ export function ChapterDetail({ chapterId }: Props) {
               />
             )}
             {isTextFormat && !editable && (
-              <BezelCard padding='sm' innerClassName='p-4 text-sm text-muted-foreground'>
+              <BezelCard
+                padding='sm'
+                innerClassName='p-4 text-sm text-muted-foreground'
+              >
                 {t('textLocked')}
               </BezelCard>
             )}
 
             <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
-              <h3 className='mb-3 text-sm font-semibold tracking-tight'>{t('publication')}</h3>
+              <h3 className='mb-3 text-sm font-semibold tracking-tight'>
+                {t('publication')}
+              </h3>
               <dl className='grid gap-3 sm:grid-cols-2'>
                 <div className='rounded-xl bg-muted/30 px-3 py-2.5'>
-                  <dt className='text-[11px] font-medium uppercase tracking-wider text-muted-foreground'>
+                  <dt className='text-[11px] font-medium tracking-wider text-muted-foreground uppercase'>
                     {t('scheduledAt')}
                   </dt>
                   <dd className='mt-1 font-mono text-sm tabular-nums'>
@@ -373,7 +441,7 @@ export function ChapterDetail({ chapterId }: Props) {
                   </dd>
                 </div>
                 <div className='rounded-xl bg-muted/30 px-3 py-2.5'>
-                  <dt className='text-[11px] font-medium uppercase tracking-wider text-muted-foreground'>
+                  <dt className='text-[11px] font-medium tracking-wider text-muted-foreground uppercase'>
                     {t('publishedAt')}
                   </dt>
                   <dd className='mt-1 font-mono text-sm tabular-nums'>
@@ -394,7 +462,7 @@ export function ChapterDetail({ chapterId }: Props) {
           </div>
 
           {!chapterNumberLocked && (
-            <aside className='lg:col-span-4 lg:sticky lg:top-24 lg:self-start'>
+            <aside className='lg:sticky lg:top-24 lg:col-span-4 lg:self-start'>
               <BezelCard padding='sm' innerClassName='p-4 sm:p-5'>
                 <SeriesImageUploadField
                   label={tf('thumbnail')}

@@ -1,7 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon } from '@radix-ui/react-icons'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
 import { cn, getPageNumbers } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 type Props = {
   page: number
@@ -20,7 +20,9 @@ export function CmsTablePagination({
   onPageChange,
   className,
 }: Props) {
-  const { t } = useTranslation('components', { keyPrefix: 'cmsTablePagination' })
+  const { t } = useTranslation('components', {
+    keyPrefix: 'cmsTablePagination',
+  })
   const resolvedLabel = label ?? t('defaultLabel')
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const pageNumbers = getPageNumbers(page, pageCount)
@@ -44,7 +46,7 @@ export function CmsTablePagination({
           type='button'
           variant='outline'
           size='icon'
-          className='h-8 w-8 shrink-0 rounded-full transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
+          className='h-8 w-8 shrink-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
           aria-label={t('prevPage')}
@@ -57,7 +59,7 @@ export function CmsTablePagination({
             pageNumber === '...' ? (
               <span
                 key={`ellipsis-${index}`}
-                className='flex h-8 min-w-8 items-center justify-center px-1 font-mono text-sm tabular-nums text-muted-foreground'
+                className='flex h-8 min-w-8 items-center justify-center px-1 font-mono text-sm text-muted-foreground tabular-nums'
                 aria-hidden
               >
                 …
@@ -87,7 +89,7 @@ export function CmsTablePagination({
           type='button'
           variant='outline'
           size='icon'
-          className='h-8 w-8 shrink-0 rounded-full transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
+          className='h-8 w-8 shrink-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
           disabled={page >= pageCount}
           onClick={() => onPageChange(page + 1)}
           aria-label={t('nextPage')}

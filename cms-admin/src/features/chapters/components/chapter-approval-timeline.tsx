@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { format, isValid } from 'date-fns'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { BezelCard } from '@/components/cms/bezel-card'
 import { chaptersApi } from '@/lib/api'
+import { BezelCard } from '@/components/cms/bezel-card'
 import { getChapterStatusLabel } from '../lib/chapter-workflow'
 
 type Props = { chapterId: string }

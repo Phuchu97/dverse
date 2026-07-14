@@ -1,18 +1,19 @@
 {
   "global": {
     "eyebrow": "Vận hành",
-    "title": "Hàng chờ duyệt chapter",
-    "description": "Kiểm duyệt chapter trên mọi series — submit, duyệt, lên lịch và xuất bản từ một pipeline.",
+    "title": "Chapters",
+    "description": "Kiểm duyệt chapter trên mọi series.",
     "searchPlaceholder": "Tiêu đề hoặc số chapter",
+    "status": "Trạng thái",
     "format": "Định dạng",
     "provider": "Nhà cung cấp",
     "allFormats": "Tất cả định dạng",
     "allProviders": "Tất cả CP",
-    "emptyTitle": "Không có chapter trong hàng chờ",
-    "emptyDescription": "Điều chỉnh bộ lọc hoặc chờ editor submit chapter để duyệt.",
+    "allStatuses": "Tất cả trạng thái",
     "updateFailed": "Không thể cập nhật chapter",
     "updated": "Đã cập nhật",
     "columns": {
+      "thumbnail": "Ảnh",
       "number": "#",
       "title": "Tiêu đề",
       "format": "Định dạng",
@@ -30,6 +31,16 @@
     "actions": {
       "view": "Xem chi tiết",
       "upload": "Tải nội dung lên"
+    },
+    "addChapter": {
+      "button": "Thêm chapter",
+      "title": "Thêm chapter",
+      "description": "Chọn series để mở trang tạo chapter mới.",
+      "seriesLabel": "Series",
+      "seriesPlaceholder": "Chọn series...",
+      "seriesSearch": "Tìm theo tiêu đề hoặc slug...",
+      "seriesEmpty": "Không tìm thấy series.",
+      "continue": "Tiếp tục"
     }
   },
   "pipeline": {
@@ -119,7 +130,7 @@
     "eyebrowNew": "Chapter mới",
     "titleComplete": "Hoàn thiện nội dung chapter",
     "titleCreate": "Tạo chapter",
-    "descriptionWithSeries": "{{title}} · {{format}} · Điền thông tin chapter, upload nội dung, rồi lưu.",
+    "descriptionWithSeries": "{{title}} · {{format}}",
     "descriptionDefault": "Nhập metadata và nội dung chapter trước khi lưu.",
     "stepInfo": "Thông tin chapter",
     "stepUploadPages": "Upload trang",
@@ -150,7 +161,7 @@
   },
   "detail": {
     "backToOneshot": "Về oneshot",
-    "backToChapters": "Về danh sách chapter",
+    "backToChapters": "Quay lại",
     "eyebrowOneshot": "Nội dung oneshot",
     "eyebrowChapter": "Chapter",
     "titleFallback": "Chapter {{number}}",

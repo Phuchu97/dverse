@@ -149,7 +149,7 @@ export function TasksMutateDrawer({
                     <RadioGroup
                       onValueChange={field.onChange}
                       defaultValue={field.value}
-                      className='flex flex-col space-y-1'
+                      className='flex flex-col space-y-2'
                     >
                       <FormItem className='flex items-center'>
                         <FormControl>
@@ -191,7 +191,7 @@ export function TasksMutateDrawer({
                     <RadioGroup
                       onValueChange={field.onChange}
                       defaultValue={field.value}
-                      className='flex flex-col space-y-1'
+                      className='flex flex-col space-y-2'
                     >
                       <FormItem className='flex items-center'>
                         <FormControl>

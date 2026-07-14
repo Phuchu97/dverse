@@ -1,5 +1,5 @@
-import { useTranslation } from 'react-i18next'
 import { Columns2, Rows3 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 type LayoutMode = 'vertical' | 'horizontal'
@@ -35,7 +35,9 @@ export function ChapterLayoutModeToggle({ value, onChange, className }: Props) {
         className={cn(
           'relative z-10 flex h-8 w-8 items-center justify-center rounded-full transition-[color,transform] duration-300',
           'active:scale-[0.96]',
-          value === 'vertical' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+          value === 'vertical'
+            ? 'text-foreground'
+            : 'text-muted-foreground hover:text-foreground'
         )}
         onClick={() => onChange('vertical')}
         aria-label={t('verticalReading')}
@@ -48,7 +50,9 @@ export function ChapterLayoutModeToggle({ value, onChange, className }: Props) {
         className={cn(
           'relative z-10 flex h-8 w-8 items-center justify-center rounded-full transition-[color,transform] duration-300',
           'active:scale-[0.96]',
-          value === 'horizontal' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+          value === 'horizontal'
+            ? 'text-foreground'
+            : 'text-muted-foreground hover:text-foreground'
         )}
         onClick={() => onChange('horizontal')}
         aria-label={t('horizontalReading')}

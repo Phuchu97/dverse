@@ -1,14 +1,35 @@
 {
   "eyebrow": "Vận hành",
   "title": "Tổng quan",
-  "description": "Sức khỏe catalog, pipeline xuất bản và hàng chờ kiểm duyệt trong một màn hình.",
+  "description": "Theo dõi lượt đọc, sản lượng nội dung và người dùng hoạt động trong một màn hình.",
   "exportCpCsv": "Xuất CSV CP",
   "cpScope": "Phạm vi CP của bạn",
+  "noAccessTitle": "Không có quyền xem tổng quan",
+  "noAccessDescription": "Bạn cần quyền analytics.view hoặc analytics.view_own_cp để xem trang này.",
+  "sections": {
+    "snapshot": "Chỉ số vận hành",
+    "trends": "Xu hướng",
+    "trendsDescription": "Lọc theo định dạng, thể loại và khoảng thời gian để đọc biểu đồ bên dưới."
+  },
+  "filters": {
+    "format": "Định dạng",
+    "allFormats": "Tất cả",
+    "genre": "Thể loại",
+    "allGenres": "Tất cả",
+    "range": "Khoảng thời gian",
+    "last14Days": "14 ngày qua",
+    "last30Days": "30 ngày qua",
+    "last7Days": "7 ngày qua"
+  },
   "kpi": {
     "totalChapters": "Tổng chapters",
     "published": "Đã xuất bản",
     "publishRate": "Tỷ lệ xuất bản",
-    "pendingReview": "Chờ duyệt"
+    "pendingReview": "Chờ duyệt",
+    "totalChaptersHint": "Tất cả nội dung",
+    "publishedHint": "Nội dung đã công khai",
+    "publishRateHint": "Trên tổng số chapters",
+    "pendingHint": "Nội dung đang chờ"
   },
   "pendingReviews": {
     "eyebrow": "Hàng chờ kiểm duyệt",
@@ -20,6 +41,28 @@
     "review": "Xem xét"
   },
   "charts": {
+    "quantity": "Số lượng",
+    "period": "14 ngày qua",
+    "periodDays": "{{days}} ngày qua",
+    "noData": "Chưa có dữ liệu",
+    "views": {
+      "title": "Xu hướng lượt đọc · 14 ngày qua",
+      "titleDays": "Xu hướng lượt đọc · {{days}} ngày qua",
+      "series": "Lượt đọc series",
+      "chapter": "Lượt đọc chapter"
+    },
+    "output": {
+      "title": "Sản lượng nội dung · 14 ngày qua",
+      "titleDays": "Sản lượng nội dung · {{days}} ngày qua",
+      "uploads": "Đã upload",
+      "approved": "Đã duyệt"
+    },
+    "dau": {
+      "title": "Xu hướng DAU · 14 ngày qua",
+      "titleDays": "Xu hướng DAU · {{days}} ngày qua",
+      "legend": "DAU (người dùng hoạt động hàng ngày)",
+      "hint": "Chỉ hiển thị với quyền analytics.view (toàn hệ thống)."
+    },
     "pipeline": {
       "eyebrow": "Pipeline chapter",
       "title": "Trạng thái xuất bản",
@@ -31,7 +74,7 @@
     },
     "volume": {
       "eyebrow": "Khối lượng nội dung",
-      "title": "Khối lượng catalog",
+      "title": "Khối lượng series",
       "description": "Tổng quan chapters, series, người dùng và CP đang hoạt động.",
       "noData": "Chưa có dữ liệu",
       "chapters": "Chapters",

@@ -32,7 +32,17 @@ import {
 } from '@/components/ui/popover'
 import { DatePicker } from '@/components/date-picker'
 
-const languageValues = ['en', 'fr', 'de', 'es', 'pt', 'ru', 'ja', 'ko', 'zh'] as const
+const languageValues = [
+  'en',
+  'fr',
+  'de',
+  'es',
+  'pt',
+  'ru',
+  'ja',
+  'ko',
+  'zh',
+] as const
 
 type AccountFormValues = {
   name: string
@@ -126,8 +136,9 @@ export function AccountForm() {
                       )}
                     >
                       {field.value
-                        ? languages.find((language) => language.value === field.value)
-                            ?.label
+                        ? languages.find(
+                            (language) => language.value === field.value
+                          )?.label
                         : t('selectLanguage')}
                       <CaretSortIcon className='ms-2 h-4 w-4 shrink-0 opacity-50' />
                     </Button>

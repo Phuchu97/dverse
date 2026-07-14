@@ -1,19 +1,11 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { ConfigDrawer } from '@/components/config-drawer'
-import {
-  CmsDataTable,
-  CmsDataTableFilterField,
-  CmsDataTableFilterPanel,
-} from '@/components/cms/cms-data-table'
-import { Header } from '@/components/layout/header'
-import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { appUsersApi } from '@/lib/api'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { usePermission } from '@/hooks/usePermission'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,9 +24,19 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { appUsersApi } from '@/lib/api'
-import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
-import { usePermission } from '@/hooks/usePermission'
+import {
+  CmsDataTable,
+  CmsDataTableFilterField,
+  CmsDataTableFilterPanel,
+} from '@/components/cms/cms-data-table'
+import { CmsListEmptyState } from '@/components/cms/cms-list-empty-state'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
 
 export function AppUsers() {
   const { t } = useTranslation('appUsers')
@@ -79,15 +81,15 @@ export function AppUsers() {
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <Main ref={containerRef} className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
-          <h2 className='text-2xl font-bold tracking-tight'>{t('title')}</h2>
-          <p className='text-muted-foreground'>{t('description')}</p>
-        </div>
+      <Main
+        ref={containerRef}
+        className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
+      >
+        <CmsPageHeader title={t('title')} description={t('description')} />
 
         <CmsDataTable
           filterPanel={
-            <CmsDataTableFilterPanel>
+            <CmsDataTableFilterPanel className='grid-cols-1 gap-4 sm:grid-cols-2'>
               <CmsDataTableFilterField label={tc('search')}>
                 <Input
                   value={search}
@@ -121,7 +123,27 @@ export function AppUsers() {
             </CmsDataTableFilterPanel>
           }
           isLoading={isLoading}
-          pagination={{ page, pageSize, total, label: t('paginationLabel'), onPageChange: setPage }}
+          isEmpty={!isLoading && items.length === 0}
+          hasActiveFilters={Boolean(search.trim() || statusFilter)}
+          searchQuery={search}
+          onClearFilters={() => {
+            setSearch('')
+            setStatusFilter('')
+            setPage(1)
+          }}
+          empty={
+            <CmsListEmptyState
+              title={t('empty.title')}
+              description={t('empty.description')}
+            />
+          }
+          pagination={{
+            page,
+            pageSize,
+            total,
+            label: t('paginationLabel'),
+            onPageChange: setPage,
+          }}
           staggerRows
         >
           <Table>
@@ -137,11 +159,17 @@ export function AppUsers() {
             <TableBody>
               {items.map((u) => (
                 <TableRow key={u.id}>
-                  <TableCell className='font-medium'>{u.nickname || '—'}</TableCell>
+                  <TableCell className='font-medium'>
+                    {u.nickname || '—'}
+                  </TableCell>
                   <TableCell>{u.email || '—'}</TableCell>
                   <TableCell>{u.source}</TableCell>
                   <TableCell>
-                    <Badge variant={u.status === 'active' ? 'default' : 'destructive'}>
+                    <Badge
+                      variant={
+                        u.status === 'active' ? 'default' : 'destructive'
+                      }
+                    >
                       {u.status}
                     </Badge>
                   </TableCell>

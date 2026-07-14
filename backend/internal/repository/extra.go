@@ -42,10 +42,13 @@ func (r *Repository) ListAuditLogs(ctx context.Context, entityType, entityID str
 }
 
 type CPFilter struct {
-	Status string
-	Search string
-	Limit  int
-	Offset int
+	Status       string
+	Search       string
+	ContactEmail string
+	DateFrom     *time.Time
+	DateTo       *time.Time
+	Limit        int
+	Offset       int
 }
 
 func (r *Repository) ListContentProvidersFiltered(ctx context.Context, cpFilter []string, f CPFilter) ([]models.ContentProvider, int64, error) {
@@ -59,6 +62,16 @@ func (r *Repository) ListContentProvidersFiltered(ctx context.Context, cpFilter 
 	if f.Search != "" {
 		like := "%" + strings.ToLower(f.Search) + "%"
 		q = q.Where("LOWER(name) LIKE ? OR LOWER(contact_email) LIKE ?", like, like)
+	}
+	if f.ContactEmail != "" {
+		like := "%" + strings.ToLower(f.ContactEmail) + "%"
+		q = q.Where("LOWER(contact_email) LIKE ?", like)
+	}
+	if f.DateFrom != nil {
+		q = q.Where("created_at >= ?", *f.DateFrom)
+	}
+	if f.DateTo != nil {
+		q = q.Where("created_at <= ?", *f.DateTo)
 	}
 	var total int64
 	if err := q.Count(&total).Error; err != nil {

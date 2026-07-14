@@ -98,7 +98,10 @@ export function SignUpForm({
             <FormItem>
               <FormLabel>{t('password')}</FormLabel>
               <FormControl>
-                <PasswordInput placeholder={ts('passwordPlaceholder')} {...field} />
+                <PasswordInput
+                  placeholder={ts('passwordPlaceholder')}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -111,7 +114,10 @@ export function SignUpForm({
             <FormItem>
               <FormLabel>{t('confirmPassword')}</FormLabel>
               <FormControl>
-                <PasswordInput placeholder={ts('passwordPlaceholder')} {...field} />
+                <PasswordInput
+                  placeholder={ts('passwordPlaceholder')}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

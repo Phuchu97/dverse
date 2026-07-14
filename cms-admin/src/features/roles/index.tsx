@@ -1,14 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { CmsDataTable } from '@/components/cms/cms-data-table'
-import { ConfigDrawer } from '@/components/config-drawer'
-import { Header } from '@/components/layout/header'
-import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { useAuthStore } from '@/stores/auth-store'
+import { rolesApi } from '@/lib/api'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import {
+  usePermissionLabel,
+  usePermissionModuleLabel,
+} from '@/hooks/use-permission-label'
+import { useRoleLabel } from '@/hooks/use-role-label'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -19,14 +20,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { rolesApi } from '@/lib/api'
-import { useRoleLabel } from '@/hooks/use-role-label'
-import {
-  usePermissionLabel,
-  usePermissionModuleLabel,
-} from '@/hooks/use-permission-label'
-import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
-import { useAuthStore } from '@/stores/auth-store'
+import { CmsDataTable } from '@/components/cms/cms-data-table'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { ConfigDrawer } from '@/components/config-drawer'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
 import { groupPermissionsByModule } from './lib/group-permissions'
 
 export function Roles() {
@@ -133,28 +134,40 @@ export function Roles() {
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <Main ref={containerRef} className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div className='flex justify-between items-end'>
-          <div>
-            <h2 className='text-2xl font-bold tracking-tight'>{t('title')}</h2>
-            <p className='text-muted-foreground'>{t('description')}</p>
-          </div>
-          {isSuperAdmin && (
-            <Button
-              disabled={!hasChanges || saveMutation.isPending}
-              onClick={saveAllChanges}
-            >
-              {saveMutation.isPending ? tc('saving') : tc('saveChanges')}
-            </Button>
-          )}
-        </div>
-        <CmsDataTable isLoading={isLoading} staggerRows className='overflow-x-auto'>
+      <Main
+        ref={containerRef}
+        className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
+      >
+        <CmsPageHeader
+          title={t('title')}
+          description={t('description')}
+          actions={
+            isSuperAdmin ? (
+              <Button
+                disabled={!hasChanges || saveMutation.isPending}
+                onClick={saveAllChanges}
+              >
+                {saveMutation.isPending ? tc('saving') : tc('saveChanges')}
+              </Button>
+            ) : undefined
+          }
+        />
+        <CmsDataTable
+          isLoading={isLoading}
+          staggerRows
+          className='overflow-x-auto'
+        >
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className='min-w-[200px]'>{tc('permission')}</TableHead>
+                <TableHead className='min-w-[200px]'>
+                  {tc('permission')}
+                </TableHead>
                 {roles.map((r) => (
-                  <TableHead key={r.id} className='min-w-[100px] text-center text-xs'>
+                  <TableHead
+                    key={r.id}
+                    className='min-w-[100px] text-center text-xs'
+                  >
                     <RoleColumnLabel name={r.name} />
                   </TableHead>
                 ))}
@@ -166,7 +179,7 @@ export function Roles() {
                   <TableRow className='bg-muted/30 hover:bg-muted/30'>
                     <TableCell
                       colSpan={roleCount + 1}
-                      className='py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'
+                      className='py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase'
                     >
                       <ModuleGroupLabel module={group.module} />
                     </TableCell>
@@ -178,11 +191,14 @@ export function Roles() {
                       </TableCell>
                       {roles.map((r) => {
                         const checked =
-                          r.name === 'Super Admin' || effectiveMatrix[r.id]?.has(p.id)
+                          r.name === 'Super Admin' ||
+                          effectiveMatrix[r.id]?.has(p.id)
                         return (
                           <TableCell key={r.id} className='text-center'>
                             <Checkbox
-                              disabled={!isSuperAdmin || r.name === 'Super Admin'}
+                              disabled={
+                                !isSuperAdmin || r.name === 'Super Admin'
+                              }
                               checked={checked}
                               onCheckedChange={(v) => toggle(r.id, p.id, !!v)}
                             />
@@ -215,7 +231,7 @@ function PermissionRowLabel({ code }: { code: string }) {
   const label = usePermissionLabel(code)
   return (
     <div className='space-y-0.5' title={code}>
-      <span className='text-sm font-medium leading-snug'>{label}</span>
+      <span className='text-sm leading-snug font-medium'>{label}</span>
       {/* <span className='block font-mono text-[10px] text-muted-foreground'>
         {code}
       </span> */}

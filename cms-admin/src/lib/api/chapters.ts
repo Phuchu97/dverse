@@ -72,7 +72,10 @@ export const chaptersApi = {
     page?: number
     perPage?: number
   }) => cmsApi.post<ChapterListResponse>('/chapters/list', filter),
-  listBySeries: (seriesId: string, params?: { page?: number; perPage?: number }) =>
+  listBySeries: (
+    seriesId: string,
+    params?: { page?: number; perPage?: number }
+  ) =>
     cmsApi.get<PaginatedListResponse<Chapter>>(`/series/${seriesId}/chapters`, {
       params,
     }),

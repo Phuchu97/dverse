@@ -1,11 +1,16 @@
+import { useEffect, useMemo } from 'react'
+import { z } from 'zod'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useMemo } from 'react'
-import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
-import { BezelCard } from '@/components/cms/bezel-card'
+import {
+  contentProvidersApi,
+  type BankAccountInfo,
+  type ContentProvider,
+} from '@/lib/api/content-providers'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -31,13 +36,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import {
-  contentProvidersApi,
-  type BankAccountInfo,
-  type ContentProvider,
-} from '@/lib/api/content-providers'
+import { BezelCard } from '@/components/cms/bezel-card'
 import { SeriesImageUploadField } from '@/features/series/components/series-image-upload-field'
-import { cn } from '@/lib/utils'
 import { CpDocumentUploadField } from './cp-document-upload-field'
 
 type CPFormValues = {
@@ -177,7 +177,7 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className='flex h-full max-h-[100dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl md:max-w-2xl'>
         <SheetHeader className='shrink-0 border-b px-6 py-5 text-start'>
-          <span className='mb-2 inline-flex w-fit rounded-full bg-foreground/[0.04] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground'>
+          <span className='mb-2 inline-flex w-fit rounded-full bg-foreground/[0.04] px-3 py-1 text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase'>
             {t('eyebrow')}
           </span>
           <SheetTitle className='text-2xl font-semibold tracking-tight'>
@@ -193,7 +193,9 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
             <form
               id='cp-form'
               className='grid gap-8 py-6 pb-8'
-              onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}
+              onSubmit={form.handleSubmit((values) =>
+                saveMutation.mutate(values)
+              )}
             >
               <section className='grid gap-4'>
                 <h3 className='text-sm font-medium'>{t('sections.profile')}</h3>
@@ -269,7 +271,13 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
                       <FormItem>
                         <FormLabel>{t('revenueShare')}</FormLabel>
                         <FormControl>
-                          <Input type='number' min={0} max={100} step='0.1' {...field} />
+                          <Input
+                            type='number'
+                            min={0}
+                            max={100}
+                            step='0.1'
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -282,16 +290,25 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>{tc('status')}</FormLabel>
-                          <Select value={field.value} onValueChange={field.onChange}>
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value='active'>{tw('active')}</SelectItem>
-                              <SelectItem value='inactive'>{tw('inactive')}</SelectItem>
-                              <SelectItem value='suspended'>{tw('suspended')}</SelectItem>
+                              <SelectItem value='active'>
+                                {tw('active')}
+                              </SelectItem>
+                              <SelectItem value='inactive'>
+                                {tw('inactive')}
+                              </SelectItem>
+                              <SelectItem value='suspended'>
+                                {tw('suspended')}
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -305,7 +322,9 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
               <section className='grid gap-4'>
                 <div>
                   <h3 className='text-sm font-medium'>{t('sections.bank')}</h3>
-                  <p className='mt-1 text-xs text-muted-foreground'>{t('bankHint')}</p>
+                  <p className='mt-1 text-xs text-muted-foreground'>
+                    {t('bankHint')}
+                  </p>
                 </div>
                 <BezelCard padding='sm' innerClassName='grid gap-4'>
                   <FormField
@@ -315,7 +334,10 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
                       <FormItem>
                         <FormLabel>{t('bankName')}</FormLabel>
                         <FormControl>
-                          <Input placeholder={t('bankNamePlaceholder')} {...field} />
+                          <Input
+                            placeholder={t('bankNamePlaceholder')}
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -328,7 +350,10 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
                       <FormItem>
                         <FormLabel>{t('bankBranch')}</FormLabel>
                         <FormControl>
-                          <Input placeholder={t('bankBranchPlaceholder')} {...field} />
+                          <Input
+                            placeholder={t('bankBranchPlaceholder')}
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -359,7 +384,10 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
                         <FormItem>
                           <FormLabel>{t('accountHolder')}</FormLabel>
                           <FormControl>
-                            <Input placeholder={t('accountHolderPlaceholder')} {...field} />
+                            <Input
+                              placeholder={t('accountHolderPlaceholder')}
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -371,8 +399,12 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
 
               <section className='grid gap-4'>
                 <div>
-                  <h3 className='text-sm font-medium'>{t('sections.contract')}</h3>
-                  <p className='mt-1 text-xs text-muted-foreground'>{t('contractHint')}</p>
+                  <h3 className='text-sm font-medium'>
+                    {t('sections.contract')}
+                  </h3>
+                  <p className='mt-1 text-xs text-muted-foreground'>
+                    {t('contractHint')}
+                  </p>
                 </div>
                 <FormField
                   control={form.control}
@@ -387,7 +419,8 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
                           fileName={form.watch('contractFileName')}
                           onChange={(url, fileName) => {
                             field.onChange(url)
-                            if (fileName) form.setValue('contractFileName', fileName)
+                            if (fileName)
+                              form.setValue('contractFileName', fileName)
                           }}
                         />
                       </FormControl>
@@ -404,7 +437,6 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
           <Button
             type='button'
             variant='outline'
-            className='rounded-full'
             onClick={() => onOpenChange(false)}
           >
             {tc('cancel')}
@@ -412,7 +444,7 @@ export function CPFormDialog({ open, onOpenChange, cp, onSaved }: Props) {
           <Button
             type='submit'
             form='cp-form'
-            className='rounded-full px-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
+            className='px-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
             disabled={saveMutation.isPending}
           >
             {saveMutation.isPending ? tc('saving') : tc('save')}

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
 import { Moon, Sun } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/context/theme-provider'
 import { Button } from '@/components/ui/button'
@@ -21,7 +21,7 @@ export function ThemeSwitch() {
       type='button'
       variant='ghost'
       size='icon'
-      className='scale-95 rounded-full'
+      className='scale-95'
       aria-label={t('toggleTheme')}
       title={isDark ? t('light') : t('dark')}
       onClick={() => setTheme(isDark ? 'light' : 'dark')}

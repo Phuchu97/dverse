@@ -49,15 +49,7 @@ export function getPageNumbers(currentPage: number, totalPages: number) {
     return pages
   }
 
-  return [
-    1,
-    '...',
-    current - 1,
-    current,
-    current + 1,
-    '...',
-    totalPages,
-  ]
+  return [1, '...', current - 1, current, current + 1, '...', totalPages]
 }
 
 /**

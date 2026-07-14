@@ -31,7 +31,9 @@ export function GeneralError({
             <Button variant='outline' onClick={() => history.go(-1)}>
               {tc('goBack')}
             </Button>
-            <Button onClick={() => navigate({ to: '/' })}>{tc('backToHome')}</Button>
+            <Button onClick={() => navigate({ to: '/' })}>
+              {tc('backToHome')}
+            </Button>
           </div>
         )}
       </div>

@@ -1,15 +1,16 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { ConfigDrawer } from '@/components/config-drawer'
-import { CmsDataTable } from '@/components/cms/cms-data-table'
-import { Header } from '@/components/layout/header'
-import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import {
+  metadataApi,
+  metadataIdParam,
+  type MetadataItem,
+  type MetadataType,
+} from '@/lib/api/metadata'
+import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
+import { usePermission } from '@/hooks/usePermission'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -22,16 +23,17 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  metadataApi,
-  metadataIdParam,
-  type MetadataItem,
-  type MetadataType,
-} from '@/lib/api/metadata'
-import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
-import { usePermission } from '@/hooks/usePermission'
-import { MetadataFormDialog } from './components/metadata-form-dialog'
+import { CmsDataTable } from '@/components/cms/cms-data-table'
+import { CmsListEmptyState } from '@/components/cms/cms-list-empty-state'
+import { CmsPageHeader } from '@/components/cms/cms-page-header'
+import { ConfigDrawer } from '@/components/config-drawer'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { MetadataFormDialog } from './components/metadata-form-dialog'
 
 type TabConfig = {
   type: MetadataType
@@ -47,8 +49,18 @@ const TABS: TabConfig[] = [
   { type: 'publishers', labelKey: 'tabs.publishers', creatable: true },
   { type: 'countries', labelKey: 'tabs.countries', creatable: true },
   { type: 'translators', labelKey: 'tabs.translators', creatable: true },
-  { type: 'content-formats', labelKey: 'tabs.contentFormats', creatable: false, codeKeyed: true },
-  { type: 'age-ratings', labelKey: 'tabs.ageRatings', creatable: false, codeKeyed: true },
+  {
+    type: 'content-formats',
+    labelKey: 'tabs.contentFormats',
+    creatable: false,
+    codeKeyed: true,
+  },
+  {
+    type: 'age-ratings',
+    labelKey: 'tabs.ageRatings',
+    creatable: false,
+    codeKeyed: true,
+  },
   { type: 'moods', labelKey: 'tabs.moods', creatable: true },
 ]
 
@@ -68,7 +80,9 @@ function MetadataTable({ tab }: { tab: TabConfig }) {
 
   const { data, isLoading } = useQuery({
     queryKey: ['metadata', tab.type, search, page, pageSize],
-    queryFn: async () => (await metadataApi.list(tab.type, { search, page, perPage: pageSize })).data,
+    queryFn: async () =>
+      (await metadataApi.list(tab.type, { search, page, perPage: pageSize }))
+        .data,
   })
 
   const items = data?.items ?? []
@@ -78,8 +92,18 @@ function MetadataTable({ tab }: { tab: TabConfig }) {
     queryClient.invalidateQueries({ queryKey: ['metadata', tab.type] })
 
   const visibilityMutation = useMutation({
-    mutationFn: ({ item, isVisible }: { item: MetadataItem; isVisible: boolean }) =>
-      metadataApi.setVisibility(tab.type, metadataIdParam(tab.type, item), isVisible),
+    mutationFn: ({
+      item,
+      isVisible,
+    }: {
+      item: MetadataItem
+      isVisible: boolean
+    }) =>
+      metadataApi.setVisibility(
+        tab.type,
+        metadataIdParam(tab.type, item),
+        isVisible
+      ),
     onSuccess: () => {
       invalidate()
       toast.success(t('visibilityUpdated'))
@@ -124,6 +148,32 @@ function MetadataTable({ tab }: { tab: TabConfig }) {
           ) : undefined
         }
         isLoading={isLoading}
+        isEmpty={!isLoading && items.length === 0}
+        hasActiveFilters={Boolean(search.trim())}
+        searchQuery={search}
+        onClearFilters={() => {
+          setSearch('')
+          setPage(1)
+        }}
+        empty={
+          <CmsListEmptyState
+            title={t('empty')}
+            description={t('emptyDescription')}
+            action={
+              tab.creatable && canCreate ? (
+                <Button
+                  onClick={() => {
+                    setEditing(null)
+                    setDialogOpen(true)
+                  }}
+                >
+                  <Plus className='me-2 h-4 w-4' />
+                  {t('addEntry')}
+                </Button>
+              ) : undefined
+            }
+          />
+        }
         pagination={{ page, pageSize, total, onPageChange: setPage }}
         staggerRows
       >
@@ -187,16 +237,6 @@ function MetadataTable({ tab }: { tab: TabConfig }) {
                 </TableCell>
               </TableRow>
             ))}
-            {!items.length && (
-              <TableRow>
-                <TableCell
-                  colSpan={tab.codeKeyed ? 4 : 3}
-                  className='h-24 text-center text-muted-foreground'
-                >
-                  {t('empty')}
-                </TableCell>
-              </TableRow>
-            )}
           </TableBody>
         </Table>
       </CmsDataTable>
@@ -216,7 +256,9 @@ function MetadataTable({ tab }: { tab: TabConfig }) {
         desc={t('deleteDesc', { name: deleteTarget?.name ?? '' })}
         confirmText={tc('delete')}
         destructive
-        handleConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget)}
+        handleConfirm={() =>
+          deleteTarget && deleteMutation.mutate(deleteTarget)
+        }
         isLoading={deleteMutation.isPending}
       />
     </>
@@ -236,13 +278,16 @@ export function MetadataManagement() {
         <ConfigDrawer />
         <ProfileDropdown />
       </Header>
-      <Main ref={containerRef} className='flex flex-1 flex-col gap-4 sm:gap-6'>
-        <div>
-          <h2 className='text-2xl font-bold tracking-tight'>{t('title')}</h2>
-          <p className='text-muted-foreground'>{t('description')}</p>
-        </div>
+      <Main
+        ref={containerRef}
+        className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
+      >
+        <CmsPageHeader title={t('title')} description={t('description')} />
 
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as MetadataType)}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as MetadataType)}
+        >
           <TabsList className='h-auto flex-wrap justify-start gap-1'>
             {TABS.map((tab) => (
               <TabsTrigger key={tab.type} value={tab.type}>

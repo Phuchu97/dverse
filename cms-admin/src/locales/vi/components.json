@@ -16,7 +16,6 @@
     "placeholder": "Chọn nhà cung cấp",
     "allProviders": "Tất cả nhà cung cấp",
     "searchPlaceholder": "Tìm theo tên hoặc email...",
-    "minSearchHint": "Nhập ít nhất {{count}} ký tự để tìm nhà cung cấp.",
     "searching": "Đang tìm nhà cung cấp...",
     "empty": "Không tìm thấy nhà cung cấp."
   },
@@ -89,6 +88,9 @@
     "hide": "Ẩn mật khẩu"
   },
   "datePicker": {
-    "placeholder": "Chọn ngày"
+    "placeholder": "Chọn ngày",
+    "dateTimePlaceholder": "dd/mm/yyyy hh:mm",
+    "time": "Giờ",
+    "clear": "Xóa ngày"
   }
 }
