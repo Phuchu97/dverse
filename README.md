@@ -1,22 +1,25 @@
-# DVERSE — Phase 1 CMS
+# DVERSE — Phase 1
 
-Monorepo gồm **cms-admin** (React + Vite) và **backend** (Go/Gin), chạy bằng Docker Compose với PostgreSQL, Redis và MinIO.
+Monorepo: **web** (Next.js) + **cms-admin** (React/Vite) + **backend** (Go/Gin), chạy bằng Docker Compose với PostgreSQL, Redis và MinIO.
 
 ## Kiến trúc
 
 ```
-┌─────────────┐     ┌─────────────┐
-│  cms-admin  │────▶│   Backend   │
-│  (Vite)     │     │   (Go/Gin)  │
-│  :5173      │     │   :8080     │
-└─────────────┘     └──────┬──────┘
-                           │
-              ┌────────────┼────────────┐
-              ▼            ▼            ▼
-        ┌──────────┐  ┌────────┐  ┌────────┐
-        │ Postgres │  │ Redis  │  │ MinIO  │
-        │ :5432    │  │ :6379  │  │ :9000  │
-        └──────────┘  └────────┘  └────────┘
+┌─────────────┐  ┌─────────────┐
+│  cms-admin  │  │    web      │
+│  (Vite)     │  │  (Next.js)  │
+└──────┬──────┘  └──────┬──────┘
+       │                │
+       └────────┬───────┘
+                ▼
+         ┌─────────────┐
+         │   Backend   │
+         │   (Go/Gin)  │
+         └──────┬──────┘
+                │
+    ┌───────────┼───────────┐
+    ▼           ▼           ▼
+ Postgres    Redis       MinIO
 ```
 
 ## Chạy dev (Docker — hot reload)
@@ -28,11 +31,33 @@ docker compose -f docker-compose.dev.yml up -d --build
 
 | Service | URL |
 |---------|-----|
+| Web | http://localhost:3000 |
 | CMS Admin | http://localhost:5173 |
 | Backend API | http://localhost:8080/api/v1/health |
-| MinIO Console | http://localhost:9001 (minioadmin / minioadmin) |
+| Swagger | http://localhost:8080/swagger/index.html |
+| MinIO Console | http://localhost:9001 |
 
 **CMS login:** `admin@dverse.local` / `admin123`
+
+## Production deploy
+
+Xem hướng dẫn đầy đủ: **[docs/deploy-production.md](./docs/deploy-production.md)**
+
+```bash
+cp .env.production.example .env
+# Sửa secret, domain, mật khẩu trong .env
+./deploy/deploy.sh .env
+```
+
+Stack production: **web + cms-admin + backend + postgres + redis + minio + nginx + certbot (TLS)**.
+
+Test local không cần DNS:
+
+```bash
+cp .env.prod-local.example .env.prod-local
+docker compose -f docker-compose.yml -f docker-compose.prod-local.yml \
+  --env-file .env.prod-local up -d --build
+```
 
 ## Chạy thủ công
 

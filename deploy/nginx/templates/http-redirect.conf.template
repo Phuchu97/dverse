@@ -1,0 +1,14 @@
+# HTTP — ACME challenge + redirect sang HTTPS
+
+server {
+    listen 80;
+    server_name ${DOMAIN_WEB} ${DOMAIN_CMS} ${DOMAIN_API};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}

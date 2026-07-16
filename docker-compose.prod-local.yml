@@ -1,0 +1,36 @@
+# Local production test — không cần DNS/TLS/nginx
+# Usage:
+#   cp .env.production.example .env.prod-local
+#   # sửa CORS_ORIGINS, NEXT_PUBLIC_* dùng localhost ports
+#   docker compose -f docker-compose.yml -f docker-compose.prod-local.yml \
+#     --env-file .env.prod-local up -d --build
+
+services:
+  backend:
+    ports:
+      - "${BACKEND_PORT:-8081}:8080"
+
+  frontend:
+    ports:
+      - "${FRONTEND_PORT:-8082}:80"
+
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8081/api/v1}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+
+  postgres:
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+
+  redis:
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+
+  minio:
+    ports:
+      - "${MINIO_API_PORT:-9010}:9000"
+      - "${MINIO_CONSOLE_PORT:-9011}:9001"
