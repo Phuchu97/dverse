@@ -157,11 +157,10 @@ flowchart TB
 ### 4.1 Security
 
 
-| Hạng mục         | Hiện trạng                                              |
+| Hạng mục         | Hiện có                                                 |
 | ---------------- | ------------------------------------------------------- |
 | Xác thực         | JWT CMS/App tách biệt, bcrypt                           |
 | Phân quyền       | RBAC 36 permission, middleware đọc DB, Redis invalidate |
-| Rate limiting    | **Không có**                                            |
 | TLS/HTTPS        | ✅ Nginx + certbot Let's Encrypt                         |
 | CORS             | Allowlist `CORS_ORIGINS`                                |
 | Secrets          | `.env.production.example` có placeholder                |
@@ -193,21 +192,7 @@ flowchart TB
 
 
 
-### 5.1 Giả định tải
-
-
-| Thông số          | Giả định              |
-| ----------------- | --------------------- |
-| User đăng ký      | ~10.000               |
-| DAU               | ~1.000–2.000          |
-| Concurrent peak   | ~200–500              |
-| Series / chapters | ~500 / ~25.000        |
-| Ảnh MinIO         | ~500.000 ảnh · ~150GB |
-
-
-
-
-### 5.2 Hạ tầng đề xuất (1 VPS)
+### 5.1 Hạ tầng đề xuất (1 VPS tạm thời cho MVP)
 
 
 | Thành phần     | Đề xuất                           |
@@ -215,7 +200,6 @@ flowchart TB
 | VPS            | 4 vCPU / 8GB RAM / 100GB SSD NVMe |
 | Volume MinIO   | ≥ 200GB, tách OS disk             |
 | Backup offsite | ≥ 250GB                           |
-| CDN            | Cloudflare trước ảnh/API          |
 
 
 
