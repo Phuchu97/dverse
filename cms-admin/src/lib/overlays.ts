@@ -16,6 +16,3 @@ export const overlayFloatingBar =
 
 export const overlayHeaderScrolled =
   'after:bg-card/85 after:backdrop-blur-lg dark:after:bg-background/20'
-
-export const pageScrimLight =
-  'from-black/[0.04] via-transparent to-black/[0.03]'

@@ -16,11 +16,11 @@ export function AuthIllustrationPanel({
   return (
     <div
       className={cn(
-        'relative hidden h-full overflow-hidden bg-[#0c1020] lg:block',
+        'relative hidden h-full overflow-hidden bg-[#10161a] lg:block',
         className
       )}
     >
-      <div className='absolute inset-0 bg-gradient-to-br from-violet-950/40 via-transparent to-transparent dark:to-background/20' />
+      <div className='absolute inset-0 bg-gradient-to-br from-[#0c2b30]/50 via-transparent to-transparent dark:to-background/20' />
       <img
         src={illustrationSrc('login')}
         alt=''
@@ -31,7 +31,7 @@ export function AuthIllustrationPanel({
       {(speech || signature) && (
         <div
           className={cn(
-            'absolute inset-x-8 bottom-10 max-w-md rounded-2xl border border-violet-500/25 p-5 shadow-lg',
+            'absolute inset-x-8 bottom-10 max-w-md rounded-2xl border border-white/15 p-5 shadow-lg',
             overlayPanel
           )}
         >
@@ -41,7 +41,7 @@ export function AuthIllustrationPanel({
             </p>
           ) : null}
           {signature ? (
-            <p className='mt-3 text-xs font-medium text-violet-400'>
+            <p className='mt-3 text-xs font-medium text-[#52b8c4]'>
               — {signature}
             </p>
           ) : null}

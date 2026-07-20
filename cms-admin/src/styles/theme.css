@@ -20,15 +20,20 @@
   --secondary-foreground: #1c1b19;
 
   --muted: #eae4db;
-  --muted-foreground: #8c8680;
+  --muted-foreground: #6b665f;
 
   --accent: #eae4db;
   --accent-foreground: #1c1b19;
 
   --destructive: #c93d42;
-  --border: color-mix(in srgb, #1c1b19 9%, transparent);
-  --input: color-mix(in srgb, #1c1b19 9%, transparent);
+  --border: color-mix(in srgb, #1c1b19 13%, transparent);
+  --input: color-mix(in srgb, #1c1b19 13%, transparent);
   --ring: #2896a3;
+
+  /* Shadow tint — mực ấm, không xám đen default */
+  --shadow-tint-weak: color-mix(in srgb, #453e33 8%, transparent);
+  --shadow-tint: color-mix(in srgb, #453e33 13%, transparent);
+  --shadow-tint-strong: color-mix(in srgb, #453e33 20%, transparent);
 
   --chart-1: #1d6974;
   --chart-2: #2896a3;
@@ -61,7 +66,7 @@
   --secondary-foreground: #e8e4dc;
 
   --muted: #252422;
-  --muted-foreground: #78736d;
+  --muted-foreground: #8a847c;
 
   --accent: #252422;
   --accent-foreground: #e8e4dc;
@@ -76,11 +81,31 @@
   --chart-3: #e07a5a;
   --chart-4: #a8a29c;
   --chart-5: #78736d;
+
+  --shadow-tint-weak: rgb(0 0 0 / 0.3);
+  --shadow-tint: rgb(0 0 0 / 0.42);
+  --shadow-tint-strong: rgb(0 0 0 / 0.55);
 }
 
 @theme inline {
   --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Shadow scale — tinted theo mực, diffuse rộng thay vì gắt */
+  --shadow-2xs: 0 1px 2px 0 var(--shadow-tint-weak);
+  --shadow-xs: 0 1px 2px 0 var(--shadow-tint-weak);
+  --shadow-sm:
+    0 1px 2px 0 var(--shadow-tint-weak),
+    0 10px 28px -14px var(--shadow-tint);
+  --shadow-md:
+    0 2px 4px -1px var(--shadow-tint-weak),
+    0 14px 36px -16px var(--shadow-tint);
+  --shadow-lg:
+    0 4px 8px -2px var(--shadow-tint-weak),
+    0 22px 48px -18px var(--shadow-tint-strong);
+  --shadow-xl:
+    0 6px 12px -3px var(--shadow-tint-weak),
+    0 28px 64px -20px var(--shadow-tint-strong);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

@@ -2,7 +2,7 @@
 
 ---
 
-## 1. Container (C4 — Level 2)
+## 1. Container
 
 ```mermaid
 flowchart TB
@@ -58,7 +58,7 @@ flowchart TB
 
 
 
-## 2. Deployment - Production (8 service)
+## 2. Deployment - Production 
 
 Stack đầy đủ: **postgres, redis, minio, backend, frontend, web, nginx, certbot**.
 
@@ -175,45 +175,27 @@ flowchart TB
 ### 4.2 Logging
 
 - **Hiện trạng MVP:** Gin default logger stdout, `audit_logs` trong Postgres.
-- **Tương lai:** Structured JSON (zerolog/zap), Loki/Promtail hoặc dịch vụ ngoài, access log tại reverse proxy.
+- **Tương lai:** Structured JSON (zerolog/zap), Loki.
 
 
 
 ### 4.3 Monitoring
 
-- **Hiện trạng MVP:** Chỉ sử dụng Docker healthcheck.
+- **Hiện trạng MVP:** Chỉ sử dụng Docker healthcheck. 
 - **Tương lai:** Prometheus + Grafana + Uptime Kuma, exporters, `/metrics` endpoint.
 
 ---
 
 
 
-## 5. Sizing hệ thống (MVP)
-
-
-
-### 5.1 Hạ tầng đề xuất (1 VPS tạm thời cho MVP)
+## 5. Hạ tầng đề xuất (1 VPS tạm thời cho MVP)
 
 
 | Thành phần     | Đề xuất                           |
 | -------------- | --------------------------------- |
 | VPS            | 4 vCPU / 8GB RAM / 100GB SSD NVMe |
-| Volume MinIO   | ≥ 200GB, tách OS disk             |
+| Volume MinIO   | ≥ 200GB         |
 | Backup offsite | ≥ 250GB                           |
 
 
-
-
-### 5.3 Ngưỡng scale-up
-
-
-| Tín hiệu          | Hành động           |
-| ----------------- | ------------------- |
-| DAU > 5.000       | Managed Postgres    |
-| Ảnh > 500GB       | S3 + CDN            |
-| Backend CPU > 70% | Scale ngang backend |
-| Redis RAM > 70%   | Managed Redis       |
-
-
----
 

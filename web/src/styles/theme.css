@@ -8,7 +8,7 @@
   /* ── Neutrals (warm paper & ink) ── */
   --dverse-ink: #1c1b19;
   --dverse-ink-muted: #5c5752;
-  --dverse-ink-faint: #8c8680;
+  --dverse-ink-faint: #6f6a63;
 
   --background: #f2ede6;
   --foreground: var(--dverse-ink);
@@ -16,7 +16,7 @@
   --card-foreground: var(--dverse-ink);
   --muted: var(--dverse-ink-muted);
   --muted-foreground: var(--dverse-ink-faint);
-  --border: color-mix(in srgb, var(--dverse-ink) 9%, transparent);
+  --border: color-mix(in srgb, var(--dverse-ink) 12%, transparent);
   --ring: var(--dverse-accent);
 
   /* ── Brand lagoon (logo DVERSE — deepened for UI) ── */
@@ -71,7 +71,7 @@
   --dverse-paper: #faf7f2;
   --dverse-paper-ink: #1c1b19;
   --dverse-paper-muted: #5c5752;
-  --dverse-paper-faint: #8c8680;
+  --dverse-paper-faint: #6f6a63;
   --dverse-paper-border: color-mix(in srgb, #1c1b19 10%, transparent);
   --dverse-paper-input: #ffffff;
 }
@@ -79,7 +79,7 @@
 .dark {
   --dverse-ink: #e8e4dc;
   --dverse-ink-muted: #a8a29c;
-  --dverse-ink-faint: #78736d;
+  --dverse-ink-faint: #8a847c;
 
   --background: #141312;
   --foreground: var(--dverse-ink);

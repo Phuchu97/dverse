@@ -38,7 +38,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
           >
             <PageBackground />
             {children ?? (
-              <PageTransition className='relative z-10 [&_[data-slot=card]]:border-border/50 [&_[data-slot=card]]:bg-card/78 [&_[data-slot=card]]:backdrop-blur-md'>
+              <PageTransition className='relative z-10 [&_[data-slot=card]]:border-border/60 [&_[data-slot=card]]:bg-card dark:[&_[data-slot=card]]:border-border/50 dark:[&_[data-slot=card]]:bg-card/78 dark:[&_[data-slot=card]]:backdrop-blur-md'>
                 <Outlet />
               </PageTransition>
             )}

@@ -25,9 +25,12 @@
 | `card` | `#faf7f2` | `#1c1b19` | Panel, card |
 | `foreground` | `#1c1b19` | `#e8e4dc` | Tiêu đề, body chính |
 | `muted` | `#5c5752` | `#a8a29c` | Mô tả, metadata |
-| `muted-foreground` | `#8c8680` | `#78736d` | Timestamp, placeholder |
+| `muted-foreground` | `#6f6a63` | `#8a847c` | Timestamp, placeholder |
+| `border` | 12–13% mix ink | 12% mix | Hairline, divider |
 
 **Quy tắc:** Không dùng pure black `#000`. Không dùng xám xanh lạnh cho chữ phụ.
+Chữ phụ nhỏ (timestamp, placeholder) phải đạt ≥ 4.5:1 trên `card` — vì vậy
+`muted-foreground` light là `#6f6a63`, không dùng `#8c8680` (chỉ ~3:1, gây "bợt").
 
 ### 2. Brand — Lagoon (từ logo)
 
@@ -70,9 +73,23 @@
 - Dark: scrim `background/xx` hoặc trong suốt
 - Icon trên scrim tối: `accent-bright` (light), `accent` (dark)
 
+## Shadow
+
+Shadow tint theo mực ấm (`#453e33`), diffuse rộng, không dùng xám đen Tailwind default:
+
+- Light: `--shadow-tint-weak` 8% / `--shadow-tint` 13% / `--shadow-tint-strong` 20% mix
+- Dark: đen thuần 30% / 42% / 55%
+
 ## CMS Admin
 
 Cùng neutral ấm; primary/ring trùng lagoon. Dashboard giữ data-dense, không gradient hero.
+
+**Light mode:**
+- **Không dùng ảnh nền minh hoạ** (ảnh tông lạnh đè giấy ấm → milky veil, loá). Thay bằng ambient CSS: radial lagoon 6% góc trên phải + radial ember 4% góc dưới trái.
+- Card **đặc** (`bg-card`, không blur) — translucency + backdrop-blur chỉ dành cho dark mode.
+- Status pill: text đậm (`*-800`) + `ring-1 ring-inset` màu tương ứng 25%; không dùng violet — scheduled/upcoming dùng sky, approved/completed dùng lagoon (primary).
+
+**Dark mode:** giữ ảnh nền minh hoạ (opacity 0.58) + card translucent `bg-card/78 backdrop-blur-md`.
 
 ## Checklist anti-AI
 

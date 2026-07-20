@@ -1,10 +1,7 @@
 import { useRouterState } from '@tanstack/react-router'
 import {
-  pageBackgroundOpacity,
-  pageBackgroundScrim,
   pageBackgroundSrc,
   resolvePageBackground,
-  type ThemeMode,
 } from '@/lib/page-backgrounds'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/context/theme-provider'
@@ -22,9 +19,21 @@ const POSITION: Record<ReturnType<typeof resolvePageBackground>, string> = {
 export function PageBackground() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const { resolvedTheme } = useTheme()
-  const theme: ThemeMode = resolvedTheme === 'light' ? 'light' : 'dark'
   const key = resolvePageBackground(pathname)
-  const src = pageBackgroundSrc(pathname, theme)
+
+  if (resolvedTheme === 'light') {
+    // Light: không dùng ảnh minh hoạ (tông lạnh đè giấy ấm gây loá).
+    // Chỉ ambient rất nhẹ cùng tông lagoon/ember để nền không bị phẳng lì.
+    return (
+      <div
+        aria-hidden
+        className='pointer-events-none absolute inset-0 z-0 overflow-hidden'
+      >
+        <div className='absolute inset-0 bg-[radial-gradient(90%_70%_at_100%_0%,color-mix(in_srgb,var(--primary)_6%,transparent),transparent_62%)]' />
+        <div className='absolute inset-0 bg-[radial-gradient(70%_55%_at_0%_100%,color-mix(in_srgb,#c2563a_4%,transparent),transparent_58%)]' />
+      </div>
+    )
+  }
 
   return (
     <div
@@ -32,21 +41,15 @@ export function PageBackground() {
       className='pointer-events-none absolute inset-0 z-0 overflow-hidden'
     >
       <img
-        key={`${key}-${theme}`}
-        src={src}
+        key={key}
+        src={pageBackgroundSrc(pathname)}
         alt=''
         className={cn(
-          'absolute inset-0 h-full w-full object-cover transition-opacity duration-700',
-          pageBackgroundOpacity(theme),
+          'absolute inset-0 h-full w-full object-cover opacity-[0.58] saturate-[0.95] transition-opacity duration-700',
           POSITION[key]
         )}
       />
-      <div
-        className={cn(
-          'absolute inset-0 bg-gradient-to-br',
-          pageBackgroundScrim(theme)
-        )}
-      />
+      <div className='absolute inset-0 bg-gradient-to-br from-background/50 via-background/35 to-background/55' />
     </div>
   )
 }
