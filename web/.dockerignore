@@ -3,7 +3,5 @@ node_modules
 .git
 .gitignore
 README.md
-Dockerfile.dev
-docker-entrypoint.dev.sh
 .env*
 !.env.example
