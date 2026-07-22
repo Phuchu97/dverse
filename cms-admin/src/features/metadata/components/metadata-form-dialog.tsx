@@ -7,7 +7,6 @@ import {
   metadataApi,
   metadataIdParam,
   type MetadataItem,
-  type MetadataType,
 } from '@/lib/api/metadata'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,12 +20,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
-type TabConfig = {
-  type: MetadataType
-  labelKey: string
-  creatable: boolean
-  codeKeyed?: boolean
-}
+import type { MetadataTabConfig } from '../config'
 
 type FormValues = {
   name: string
@@ -38,7 +32,7 @@ type FormValues = {
 type MetadataFormDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  tab: TabConfig
+  tab: MetadataTabConfig
   item: MetadataItem | null
   onSuccess: () => void
 }

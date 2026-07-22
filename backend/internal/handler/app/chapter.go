@@ -1,8 +1,11 @@
 package app
 
 import (
+	"context"
 	"net/http"
+	"time"
 
+	"github.com/dverse/backend/internal/middleware"
 	"github.com/dverse/backend/internal/models"
 	"github.com/dverse/backend/internal/service"
 	"github.com/gin-gonic/gin"
@@ -84,7 +87,35 @@ func (h *Handler) ReadChapter(c *gin.Context) {
 	if result.File != nil {
 		resp["file"] = result.File
 	}
+
+	h.recordChapterView(c, ch.ID, ch.SeriesID)
+
 	c.JSON(http.StatusOK, resp)
+}
+
+// recordChapterView counts a chapter view with 30-minute dedupe per actor.
+// Counters live in Redis; the flush worker persists them to Postgres in batches.
+func (h *Handler) recordChapterView(c *gin.Context, chapterID, seriesID string) {
+	userID := middleware.GetAppUserID(c)
+	actorID := userID
+	if actorID == "" {
+		actorID = "ip:" + c.ClientIP()
+	}
+
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		isNew, err := h.cache.TryMarkChapterViewed(ctx, actorID, chapterID)
+		if err != nil || !isNew {
+			return
+		}
+		_ = h.cache.IncrChapterView(ctx, chapterID)
+
+		if userID != "" {
+			_ = h.repo.UpsertReadingHistory(ctx, userID, seriesID, chapterID)
+		}
+	}()
 }
 
 func (h *Handler) PreviewChapter(c *gin.Context) {

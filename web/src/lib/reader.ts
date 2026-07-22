@@ -8,21 +8,29 @@ import { useRouter } from 'next/navigation'
 
 const PROGRESS_KEY = 'dverse-reading-progress'
 
-export function saveLocalProgress(seriesId: string, chapterId: string, pageNumber: number) {
+export type LocalProgressEntry = {
+  chapterId: string
+  pageNumber?: number
+  percent?: number
+}
+
+export function saveLocalProgress(
+  seriesId: string,
+  chapterId: string,
+  update: { pageNumber?: number; percent?: number }
+) {
   if (typeof window === 'undefined') return
   const raw = localStorage.getItem(PROGRESS_KEY)
-  const data: Record<string, { chapterId: string; pageNumber: number }> = raw
-    ? JSON.parse(raw)
-    : {}
-  data[seriesId] = { chapterId, pageNumber }
+  const data: Record<string, LocalProgressEntry> = raw ? JSON.parse(raw) : {}
+  data[seriesId] = { chapterId, ...update }
   localStorage.setItem(PROGRESS_KEY, JSON.stringify(data))
 }
 
-export function getLocalProgress(seriesId: string) {
+export function getLocalProgress(seriesId: string): LocalProgressEntry | null {
   if (typeof window === 'undefined') return null
   const raw = localStorage.getItem(PROGRESS_KEY)
   if (!raw) return null
-  const data = JSON.parse(raw)
+  const data = JSON.parse(raw) as Record<string, LocalProgressEntry>
   return data[seriesId] ?? null
 }
 

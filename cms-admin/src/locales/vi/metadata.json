@@ -1,13 +1,13 @@
 {
-  "title": "Quản lý metadata",
+  "title": "Cấu hình nội dung",
   "description": "Danh mục thể loại, tác giả, nhà xuất bản, trope, quốc gia, dịch giả và phân loại nội dung.",
   "addEntry": "Thêm mục",
   "editEntry": "Sửa mục",
-  "created": "Đã tạo metadata",
-  "updated": "Đã cập nhật metadata",
-  "deleted": "Đã xóa metadata",
+  "created": "Đã tạo mục",
+  "updated": "Đã cập nhật mục",
+  "deleted": "Đã xóa mục",
   "visibilityUpdated": "Đã cập nhật trạng thái hiển thị",
-  "deleteTitle": "Xóa metadata?",
+  "deleteTitle": "Xóa mục?",
   "deleteDesc": "Xóa \"{{name}}\"? Liên kết với series sẽ được gỡ tự động. Hành động này không thể hoàn tác.",
   "empty": "Chưa có mục nào",
   "emptyDescription": "Thêm mục đầu tiên hoặc điều chỉnh tìm kiếm để xem danh sách.",
@@ -23,6 +23,44 @@
     "contentFormats": "Phân loại nội dung",
     "ageRatings": "Phân loại độ tuổi",
     "moods": "Mood"
+  },
+  "pages": {
+    "genres": {
+      "title": "Thể loại",
+      "description": "Quản lý danh mục thể loại truyện hiển thị trên web."
+    },
+    "tropes": {
+      "title": "Trope",
+      "description": "Quản lý trope và tag nội dung gắn với series."
+    },
+    "authors": {
+      "title": "Tác giả",
+      "description": "Quản lý danh sách tác giả dùng trong metadata series."
+    },
+    "publishers": {
+      "title": "Nhà xuất bản",
+      "description": "Quản lý nhà xuất bản và đơn vị phát hành nội dung."
+    },
+    "countries": {
+      "title": "Quốc gia",
+      "description": "Quản lý quốc gia xuất xứ của truyện."
+    },
+    "translators": {
+      "title": "Dịch giả",
+      "description": "Quản lý dịch giả và nhóm dịch gắn với series."
+    },
+    "contentFormats": {
+      "title": "Phân loại nội dung",
+      "description": "Cấu hình định dạng nội dung như manga, webtoon, novel."
+    },
+    "ageRatings": {
+      "title": "Phân loại độ tuổi",
+      "description": "Cấu hình nhãn độ tuổi và giới hạn nội dung."
+    },
+    "moods": {
+      "title": "Mood",
+      "description": "Quản lý mood và cảm xúc gợi ý cho truyện."
+    }
   },
   "columns": {
     "name": "Tên",

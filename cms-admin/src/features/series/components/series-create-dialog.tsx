@@ -207,7 +207,7 @@ export function SeriesCreateDialog({ open, onOpenChange, onCreated }: Props) {
       onOpenChange(false)
       form.reset()
       navigate({
-        to: '/series/$seriesId/chapters/new',
+        to: '/series/$seriesId/chapters',
         params: { seriesId },
       })
     },

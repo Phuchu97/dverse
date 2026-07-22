@@ -101,17 +101,69 @@ function PageTracker({
   return <div ref={ref}>{children}</div>
 }
 
+function computeScrollPercent(el: HTMLElement) {
+  const rect = el.getBoundingClientRect()
+  const articleTop = rect.top + window.scrollY
+  const articleHeight = el.offsetHeight
+  if (articleHeight <= 0) return 0
+
+  const viewportBottom = window.scrollY + window.innerHeight
+  const readPx = viewportBottom - articleTop
+  return Math.min(100, Math.max(0, Math.round((readPx / articleHeight) * 100)))
+}
+
 export function NovelReader({
   content,
   fontSize = 18,
   lineHeight = 1.8,
+  onScrollProgress,
 }: {
   content: string
   fontSize?: number
   lineHeight?: number
+  onScrollProgress?: (percent: number) => void
 }) {
+  const articleRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!onScrollProgress) return
+    const el = articleRef.current
+    if (!el) return
+
+    let lastSent = -1
+    let timer: ReturnType<typeof setTimeout> | null = null
+
+    const emit = (force = false) => {
+      const pct = computeScrollPercent(el)
+      const delta = Math.abs(pct - lastSent)
+      if (!force && lastSent >= 0 && delta < 3 && pct < 99) return
+      lastSent = pct
+      onScrollProgress(pct)
+    }
+
+    const onScroll = () => {
+      if (timer) return
+      timer = window.setTimeout(() => {
+        timer = null
+        emit()
+      }, 700)
+    }
+
+    emit(true)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (timer) window.clearTimeout(timer)
+      emit(true)
+    }
+  }, [content, onScrollProgress])
+
   return (
     <article
+      ref={articleRef}
       className={cn('mx-auto max-w-2xl px-4 py-8 text-current opacity-95')}
       style={{ fontSize, lineHeight }}
     >

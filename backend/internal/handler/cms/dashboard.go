@@ -99,8 +99,42 @@ func (h *DashboardHandler) DAUTrend(c *gin.Context) {
 		c.JSON(http.StatusForbidden, gin.H{"message": "permission denied"})
 		return
 	}
-	days, _ := strconv.Atoi(c.DefaultQuery("days", "14"))
-	data, err := h.repo.GetAnalyticsDAUTrend(c.Request.Context(), days)
+	data, err := h.repo.GetAnalyticsUserSummary(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
+func (h *DashboardHandler) KPI(c *gin.Context) {
+	claims := middleware.GetCmsClaims(c)
+	filter := analyticsFilterFromRequest(c, claims)
+	globalUsers := containsPermission(claims.Permissions, "analytics.view")
+	data, err := h.repo.GetAnalyticsKPI(c.Request.Context(), filter, globalUsers)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
+func (h *DashboardHandler) CompletionRate(c *gin.Context) {
+	claims := middleware.GetCmsClaims(c)
+	filter := analyticsFilterFromRequest(c, claims)
+	data, err := h.repo.GetAnalyticsCompletionRate(c.Request.Context(), filter)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, data)
+}
+
+func (h *DashboardHandler) TopSeries(c *gin.Context) {
+	claims := middleware.GetCmsClaims(c)
+	filter := analyticsFilterFromRequest(c, claims)
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	data, err := h.repo.GetAnalyticsTopSeries(c.Request.Context(), filter, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return

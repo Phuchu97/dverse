@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -17,6 +18,13 @@ const (
 	loginAttemptsPref   = "login_attempts:"
 	loginLockedPref     = "login_locked:"
 	cachePrefix         = "cache:"
+
+	viewDedupePrefix  = "view_dedupe:"
+	viewCounterPrefix = "view_cnt:"
+	viewPendingKey    = "view_pending"
+
+	// ViewDedupeTTL is how long a (actor, chapter) pair is considered "already viewed".
+	ViewDedupeTTL = 30 * time.Minute
 )
 
 type RedisCache struct {
@@ -153,6 +161,50 @@ func (c *RedisCache) CacheKey(parts ...string) string {
 		result += p
 	}
 	return result
+}
+
+// TryMarkChapterViewed marks (actor, chapter) as viewed with a 30-minute TTL.
+// Returns true if this is a new view (not seen within the TTL window).
+func (c *RedisCache) TryMarkChapterViewed(ctx context.Context, actorID, chapterID string) (bool, error) {
+	key := viewDedupePrefix + actorID + ":" + chapterID
+	return c.client.SetNX(ctx, key, "1", ViewDedupeTTL).Result()
+}
+
+// IncrChapterView increments the pending view counter for a chapter and
+// registers it in the pending set so the flush worker picks it up.
+func (c *RedisCache) IncrChapterView(ctx context.Context, chapterID string) error {
+	if err := c.client.Incr(ctx, viewCounterPrefix+chapterID).Err(); err != nil {
+		return err
+	}
+	return c.client.SAdd(ctx, viewPendingKey, chapterID).Err()
+}
+
+// DrainChapterViews atomically reads and resets all pending view counters.
+// Returns a map of chapterID -> accumulated view delta since the last drain.
+func (c *RedisCache) DrainChapterViews(ctx context.Context) (map[string]int64, error) {
+	chapterIDs, err := c.client.SMembers(ctx, viewPendingKey).Result()
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int64, len(chapterIDs))
+	for _, id := range chapterIDs {
+		val, err := c.client.GetDel(ctx, viewCounterPrefix+id).Result()
+		if err == redis.Nil {
+			_ = c.client.SRem(ctx, viewPendingKey, id).Err()
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		n, err := strconv.ParseInt(val, 10, 64)
+		if err != nil || n <= 0 {
+			_ = c.client.SRem(ctx, viewPendingKey, id).Err()
+			continue
+		}
+		out[id] = n
+		_ = c.client.SRem(ctx, viewPendingKey, id).Err()
+	}
+	return out, nil
 }
 
 func (c *RedisCache) InvalidatePattern(ctx context.Context, pattern string) error {

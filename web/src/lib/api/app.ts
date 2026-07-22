@@ -94,6 +94,7 @@ export const appApi = {
     q?: string
     format?: string
     genreId?: string
+    status?: string
     sort?: string
     limit?: number
     offset?: number

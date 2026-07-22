@@ -14,13 +14,13 @@ import {
 } from 'recharts'
 import type { AnalyticsDayPoint } from '@/lib/api/dashboard'
 import { BezelCard } from '@/components/cms/bezel-card'
-import { CHART_COLORS, formatCount } from '../lib/chart-data'
-
-function formatAxisDate(iso: string) {
-  const [, month, day] = iso.split('-')
-  if (!month || !day) return iso
-  return `${day}/${month}`
-}
+import {
+  buildMergedChartData,
+  CHART_COLORS,
+  chartYDomainMax,
+  formatAxisDateLabel,
+  formatCount,
+} from '../lib/chart-data'
 
 type SeriesLine = {
   key: string
@@ -38,6 +38,7 @@ type Props = {
   seriesData?: Record<string, AnalyticsDayPoint[]>
   mode?: 'line' | 'grouped-bars'
   emptyLabel?: string
+  chartHeight?: number
 }
 
 export function DashboardTrendChart({
@@ -49,25 +50,38 @@ export function DashboardTrendChart({
   seriesData,
   mode = 'line',
   emptyLabel,
+  chartHeight = 280,
 }: Props) {
   const { t } = useTranslation('dashboard')
 
   const chartData = useMemo(() => {
-    return points.map((point, index) => {
-      const row: Record<string, string | number> = {
-        date: point.date,
-        label: formatAxisDate(point.date),
-      }
-      if (seriesData) {
+    if (seriesData && series.length > 0) {
+      return buildMergedChartData(
+        points,
+        series.map((s) => s.key),
+        seriesData
+      )
+    }
+    return points.map((point) => ({
+      date: point.date,
+      label: formatAxisDateLabel(point.date),
+      value: point.value,
+    }))
+  }, [points, series, seriesData])
+
+  const yMax = useMemo(() => {
+    const values: number[] = []
+    for (const row of chartData) {
+      if (series.length > 0) {
         for (const s of series) {
-          row[s.key] = seriesData[s.key]?.[index]?.value ?? 0
+          values.push(Number(row[s.key] ?? 0))
         }
       } else {
-        row.value = point.value
+        values.push(Number(row.value ?? 0))
       }
-      return row
-    })
-  }, [points, series, seriesData])
+    }
+    return chartYDomainMax(values)
+  }, [chartData, series])
 
   const hasData = chartData.some((row) =>
     series.length
@@ -76,132 +90,142 @@ export function DashboardTrendChart({
   )
 
   return (
-    <BezelCard padding='sm' innerClassName='flex flex-col gap-4 p-5 sm:p-6'>
-      <div className='flex flex-wrap items-start justify-between gap-3'>
-        <h2 className='text-base font-semibold tracking-tight'>{title}</h2>
-        <span className='rounded-full border border-border/60 px-3 py-1 text-xs text-muted-foreground'>
+    <BezelCard padding='sm' innerClassName='flex flex-col gap-3 p-4 sm:p-5'>
+      <div className='flex flex-wrap items-start justify-between gap-2'>
+        <h2 className='text-sm font-semibold tracking-tight'>{title}</h2>
+        <span className='rounded-full border border-border/60 px-2.5 py-0.5 text-[11px] text-muted-foreground'>
           {t('charts.periodDays', { days })}
         </span>
       </div>
 
       {loading ? (
-        <div className='h-[280px] animate-pulse rounded-xl bg-muted/30' />
+        <div
+          className='w-full animate-pulse rounded-xl bg-muted/30'
+          style={{ height: chartHeight }}
+        />
       ) : !hasData ? (
-        <div className='flex h-[280px] items-center justify-center text-sm text-muted-foreground'>
+        <div
+          className='flex w-full items-center justify-center text-sm text-muted-foreground'
+          style={{ height: chartHeight }}
+        >
           {emptyLabel ?? t('charts.noData')}
         </div>
       ) : mode === 'grouped-bars' && series.length > 0 ? (
-        <div className='h-[280px] w-full'>
-          <ResponsiveContainer width='100%' height='100%'>
-            <BarChart
-              data={chartData}
-              margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-              barCategoryGap='28%'
-              barGap={4}
-            >
-              <CartesianGrid
-                strokeDasharray='3 3'
-                vertical={false}
-                stroke='var(--border)'
+        <ResponsiveContainer width='100%' height={chartHeight}>
+          <BarChart
+            data={chartData}
+            margin={{ top: 8, right: 8, left: 0, bottom: 4 }}
+            barCategoryGap='20%'
+            barGap={2}
+          >
+            <CartesianGrid
+              strokeDasharray='3 3'
+              vertical={false}
+              stroke='var(--border)'
+            />
+            <XAxis
+              dataKey='label'
+              tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
+              axisLine={false}
+              tickLine={false}
+              interval='preserveStartEnd'
+              minTickGap={24}
+            />
+            <YAxis
+              domain={[0, yMax]}
+              allowDecimals={false}
+              tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+              axisLine={false}
+              tickLine={false}
+              width={44}
+              tickFormatter={(v) => formatCount(Number(v))}
+            />
+            <Tooltip content={<DashboardMultiTooltip />} />
+            <Legend
+              verticalAlign='bottom'
+              height={28}
+              formatter={(value) => (
+                <span className='text-xs text-muted-foreground'>{value}</span>
+              )}
+            />
+            {series.map((s, index) => (
+              <Bar
+                key={s.key}
+                dataKey={s.key}
+                name={s.label}
+                fill={s.color ?? CHART_COLORS[index % CHART_COLORS.length]}
+                radius={[4, 4, 0, 0]}
+                maxBarSize={28}
               />
-              <XAxis
-                dataKey='label'
-                tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                axisLine={false}
-                tickLine={false}
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      ) : (
+        <ResponsiveContainer width='100%' height={chartHeight}>
+          <LineChart
+            data={chartData}
+            margin={{ top: 8, right: 8, left: 0, bottom: 4 }}
+          >
+            <CartesianGrid
+              strokeDasharray='3 3'
+              vertical={false}
+              stroke='var(--border)'
+            />
+            <XAxis
+              dataKey='label'
+              tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
+              axisLine={false}
+              tickLine={false}
+              interval='preserveStartEnd'
+              minTickGap={24}
+            />
+            <YAxis
+              domain={[0, yMax]}
+              allowDecimals={false}
+              tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+              axisLine={false}
+              tickLine={false}
+              width={44}
+              tickFormatter={(v) => formatCount(Number(v))}
+            />
+            <Tooltip content={<DashboardMultiTooltip />} />
+            <Legend
+              verticalAlign='bottom'
+              height={28}
+              formatter={(value) => (
+                <span className='text-xs text-muted-foreground'>{value}</span>
+              )}
+            />
+            {series.length === 0 ? (
+              <Line
+                type='monotone'
+                dataKey='value'
+                name={t('charts.dau.legend')}
+                stroke={CHART_COLORS[0]}
+                strokeWidth={2}
+                dot={{ r: 3, fill: CHART_COLORS[0] }}
+                activeDot={{ r: 4 }}
               />
-              <YAxis
-                tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                axisLine={false}
-                tickLine={false}
-                width={40}
-                tickFormatter={(v) => formatCount(Number(v))}
-              />
-              <Tooltip content={<DashboardMultiTooltip />} />
-              <Legend
-                verticalAlign='bottom'
-                height={28}
-                formatter={(value) => (
-                  <span className='text-xs text-muted-foreground'>{value}</span>
-                )}
-              />
-              {series.map((s, index) => (
-                <Bar
+            ) : (
+              series.map((s, index) => (
+                <Line
                   key={s.key}
+                  type='monotone'
                   dataKey={s.key}
                   name={s.label}
-                  fill={s.color ?? CHART_COLORS[index % CHART_COLORS.length]}
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={22}
-                />
-              ))}
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      ) : (
-        <div className='h-[280px] w-full'>
-          <ResponsiveContainer width='100%' height='100%'>
-            <LineChart
-              data={chartData}
-              margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-            >
-              <CartesianGrid
-                strokeDasharray='3 3'
-                vertical={false}
-                stroke='var(--border)'
-              />
-              <XAxis
-                dataKey='label'
-                tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                axisLine={false}
-                tickLine={false}
-                width={40}
-                tickFormatter={(v) => formatCount(Number(v))}
-              />
-              <Tooltip content={<DashboardMultiTooltip />} />
-              <Legend
-                verticalAlign='bottom'
-                height={28}
-                formatter={(value) => (
-                  <span className='text-xs text-muted-foreground'>{value}</span>
-                )}
-              />
-              {series.length === 0 ? (
-                <Line
-                  type='monotone'
-                  dataKey='value'
-                  name={t('charts.dau.legend')}
-                  stroke={CHART_COLORS[0]}
+                  stroke={s.color ?? CHART_COLORS[index % CHART_COLORS.length]}
                   strokeWidth={2}
-                  dot={{ r: 3, fill: CHART_COLORS[0] }}
+                  strokeDasharray={s.dashed ? '6 4' : undefined}
+                  dot={{
+                    r: 3,
+                    fill: s.color ?? CHART_COLORS[index % CHART_COLORS.length],
+                  }}
                   activeDot={{ r: 4 }}
                 />
-              ) : (
-                series.map((s, index) => (
-                  <Line
-                    key={s.key}
-                    type='monotone'
-                    dataKey={s.key}
-                    name={s.label}
-                    stroke={s.color ?? CHART_COLORS[index % CHART_COLORS.length]}
-                    strokeWidth={2}
-                    strokeDasharray={s.dashed ? '6 4' : undefined}
-                    dot={{
-                      r: 3,
-                      fill: s.color ?? CHART_COLORS[index % CHART_COLORS.length],
-                    }}
-                    activeDot={{ r: 4 }}
-                  />
-                ))
-              )}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+              ))
+            )}
+          </LineChart>
+        </ResponsiveContainer>
       )}
     </BezelCard>
   )

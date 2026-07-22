@@ -14,7 +14,7 @@ type SeriesCardProps = {
   series: SeriesCard
   className?: string
   priority?: boolean
-  /** Home block id: featured | recent | trending */
+  /** Home block id: featured | recent | trending | following */
   blockId?: string
 }
 
@@ -30,7 +30,7 @@ function SeriesCardMeta({ series, blockId }: { series: SeriesCard; blockId?: str
     )
   }
 
-  if (blockId === 'trending') {
+  if (blockId === 'trending' || blockId === 'following') {
     const rating = resolveSeriesRating(series)
 
     return (
@@ -54,12 +54,17 @@ function SeriesCardMeta({ series, blockId }: { series: SeriesCard; blockId?: str
 }
 
 export function SeriesCardTile({ series, className, priority, blockId }: SeriesCardProps) {
-  const showMetaRow = blockId === 'featured' || blockId === 'trending'
-  const showHoverReadCta = blockId === 'trending'
+  const showMetaRow = blockId === 'featured' || blockId === 'trending' || blockId === 'following'
+  const showHoverReadCta = blockId === 'trending' || blockId === 'following'
+  const readCtaLabel = blockId === 'following' ? 'Đọc mới nhất' : 'Đọc ngay'
+  const href =
+    blockId === 'following' && series.latestChapter
+      ? `/chuong/${series.latestChapter.id}`
+      : `/truyen/${series.slug}`
 
   return (
     <Link
-      href={`/truyen/${series.slug}`}
+      href={href}
       className={cn(
         'series-card-link group block cursor-pointer transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]',
         className
@@ -90,7 +95,7 @@ export function SeriesCardTile({ series, className, priority, blockId }: SeriesC
                   Ch.{series.latestChapter.chapterNumber}
                 </span>
               )}
-              <SeriesHoverReadCta />
+              <SeriesHoverReadCta label={readCtaLabel} />
             </>
           ) : (
             <div className={cn('absolute inset-x-0 bottom-0 p-2 pt-8', overlayCardBottomSoft)}>

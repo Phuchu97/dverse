@@ -49,6 +49,7 @@ import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_a
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedModerationReportsRouteImport } from './routes/_authenticated/moderation/reports'
 import { Route as AuthenticatedModerationForbiddenWordsRouteImport } from './routes/_authenticated/moderation/forbidden-words'
+import { Route as AuthenticatedMetadataTypeRouteImport } from './routes/_authenticated/metadata/$type'
 import { Route as AuthenticatedLayoutInfoPagesRouteImport } from './routes/_authenticated/layout/info-pages'
 import { Route as AuthenticatedLayoutFaqRouteImport } from './routes/_authenticated/layout/faq'
 import { Route as AuthenticatedLayoutContactRouteImport } from './routes/_authenticated/layout/contact'
@@ -275,6 +276,12 @@ const AuthenticatedModerationForbiddenWordsRoute =
     path: '/moderation/forbidden-words',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMetadataTypeRoute =
+  AuthenticatedMetadataTypeRouteImport.update({
+    id: '/metadata/$type',
+    path: '/metadata/$type',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedLayoutInfoPagesRoute =
   AuthenticatedLayoutInfoPagesRouteImport.update({
     id: '/layout/info-pages',
@@ -355,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/layout/contact': typeof AuthenticatedLayoutContactRoute
   '/layout/faq': typeof AuthenticatedLayoutFaqRoute
   '/layout/info-pages': typeof AuthenticatedLayoutInfoPagesRoute
+  '/metadata/$type': typeof AuthenticatedMetadataTypeRoute
   '/moderation/forbidden-words': typeof AuthenticatedModerationForbiddenWordsRoute
   '/moderation/reports': typeof AuthenticatedModerationReportsRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -403,6 +411,7 @@ export interface FileRoutesByTo {
   '/layout/contact': typeof AuthenticatedLayoutContactRoute
   '/layout/faq': typeof AuthenticatedLayoutFaqRoute
   '/layout/info-pages': typeof AuthenticatedLayoutInfoPagesRoute
+  '/metadata/$type': typeof AuthenticatedMetadataTypeRoute
   '/moderation/forbidden-words': typeof AuthenticatedModerationForbiddenWordsRoute
   '/moderation/reports': typeof AuthenticatedModerationReportsRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -456,6 +465,7 @@ export interface FileRoutesById {
   '/_authenticated/layout/contact': typeof AuthenticatedLayoutContactRoute
   '/_authenticated/layout/faq': typeof AuthenticatedLayoutFaqRoute
   '/_authenticated/layout/info-pages': typeof AuthenticatedLayoutInfoPagesRoute
+  '/_authenticated/metadata/$type': typeof AuthenticatedMetadataTypeRoute
   '/_authenticated/moderation/forbidden-words': typeof AuthenticatedModerationForbiddenWordsRoute
   '/_authenticated/moderation/reports': typeof AuthenticatedModerationReportsRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
@@ -507,6 +517,7 @@ export interface FileRouteTypes {
     | '/layout/contact'
     | '/layout/faq'
     | '/layout/info-pages'
+    | '/metadata/$type'
     | '/moderation/forbidden-words'
     | '/moderation/reports'
     | '/settings/account'
@@ -555,6 +566,7 @@ export interface FileRouteTypes {
     | '/layout/contact'
     | '/layout/faq'
     | '/layout/info-pages'
+    | '/metadata/$type'
     | '/moderation/forbidden-words'
     | '/moderation/reports'
     | '/settings/account'
@@ -607,6 +619,7 @@ export interface FileRouteTypes {
     | '/_authenticated/layout/contact'
     | '/_authenticated/layout/faq'
     | '/_authenticated/layout/info-pages'
+    | '/_authenticated/metadata/$type'
     | '/_authenticated/moderation/forbidden-words'
     | '/_authenticated/moderation/reports'
     | '/_authenticated/settings/account'
@@ -934,6 +947,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedModerationForbiddenWordsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/metadata/$type': {
+      id: '/_authenticated/metadata/$type'
+      path: '/metadata/$type'
+      fullPath: '/metadata/$type'
+      preLoaderRoute: typeof AuthenticatedMetadataTypeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/layout/info-pages': {
       id: '/_authenticated/layout/info-pages'
       path: '/layout/info-pages'
@@ -1039,6 +1059,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLayoutContactRoute: typeof AuthenticatedLayoutContactRoute
   AuthenticatedLayoutFaqRoute: typeof AuthenticatedLayoutFaqRoute
   AuthenticatedLayoutInfoPagesRoute: typeof AuthenticatedLayoutInfoPagesRoute
+  AuthenticatedMetadataTypeRoute: typeof AuthenticatedMetadataTypeRoute
   AuthenticatedModerationForbiddenWordsRoute: typeof AuthenticatedModerationForbiddenWordsRoute
   AuthenticatedModerationReportsRoute: typeof AuthenticatedModerationReportsRoute
   AuthenticatedAppUsersIndexRoute: typeof AuthenticatedAppUsersIndexRoute
@@ -1070,6 +1091,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLayoutContactRoute: AuthenticatedLayoutContactRoute,
   AuthenticatedLayoutFaqRoute: AuthenticatedLayoutFaqRoute,
   AuthenticatedLayoutInfoPagesRoute: AuthenticatedLayoutInfoPagesRoute,
+  AuthenticatedMetadataTypeRoute: AuthenticatedMetadataTypeRoute,
   AuthenticatedModerationForbiddenWordsRoute:
     AuthenticatedModerationForbiddenWordsRoute,
   AuthenticatedModerationReportsRoute: AuthenticatedModerationReportsRoute,

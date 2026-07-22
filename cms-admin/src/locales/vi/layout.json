@@ -58,7 +58,17 @@
       "visible": "Hiển thị"
     },
     "reorderSuccess": "Đã cập nhật thứ tự banner",
-    "reorderDisabledSearch": "Xóa bộ lọc tìm kiếm để sắp xếp thứ tự"
+    "reorderDisabledSearch": "Xóa bộ lọc tìm kiếm để sắp xếp thứ tự",
+    "createEyebrow": "Banner mới",
+    "editEyebrow": "Chỉnh sửa",
+    "createDescription": "Ảnh hero slider trang chủ web. Có thể gắn liên kết và lên lịch hiển thị theo khung giờ.",
+    "editDescription": "Cập nhật ảnh, liên kết và lịch hiển thị banner.",
+    "sections": {
+      "content": "Nội dung",
+      "link": "Liên kết",
+      "schedule": "Lịch hiển thị"
+    },
+    "saving": "Đang lưu…"
   },
   "infoPages": {
     "chinh-sach": "Chính sách bảo mật",

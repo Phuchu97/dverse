@@ -2,25 +2,39 @@
 
 import { cn } from '@/lib/utils'
 
-type ReaderProgressBarProps = {
-  currentPage: number
-  totalPages: number
-  className?: string
-}
+type ReaderProgressBarProps =
+  | {
+      mode?: 'pages'
+      currentPage: number
+      totalPages: number
+      className?: string
+    }
+  | {
+      mode: 'percent'
+      percent: number
+      className?: string
+    }
 
-/** Thanh tiến độ mảnh sát mép trên + chip đếm trang — tối giản, không che nội dung. */
-export function ReaderProgressBar({ currentPage, totalPages, className }: ReaderProgressBarProps) {
-  if (totalPages <= 0) return null
-  const pct = Math.min(100, Math.round((currentPage / totalPages) * 100))
+/** Thanh tiến độ mảnh sát mép trên + chip — tối giản, không che nội dung. */
+export function ReaderProgressBar(props: ReaderProgressBarProps) {
+  const className = props.className
+  const pct =
+    props.mode === 'percent'
+      ? Math.min(100, Math.max(0, Math.round(props.percent)))
+      : props.totalPages <= 0
+        ? 0
+        : Math.min(100, Math.round((props.currentPage / props.totalPages) * 100))
+
+  if (props.mode !== 'percent' && props.totalPages <= 0) return null
 
   return (
     <>
       <div
         className={cn('fixed inset-x-0 top-0 z-[55] h-0.5 bg-border/40', className)}
         role="progressbar"
-        aria-valuenow={currentPage}
-        aria-valuemin={1}
-        aria-valuemax={totalPages}
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
         aria-label="Tiến độ đọc"
       >
         <div
@@ -29,7 +43,7 @@ export function ReaderProgressBar({ currentPage, totalPages, className }: Reader
         />
       </div>
       <div className="pointer-events-none fixed right-3 top-[4.5rem] z-40 rounded-full bg-card/80 px-2.5 py-1 font-mono text-[10px] tabular-nums text-muted shadow-soft ring-1 ring-border/40 backdrop-blur-md">
-        {currentPage}/{totalPages}
+        {props.mode === 'percent' ? `${pct}%` : `${props.currentPage}/${props.totalPages}`}
       </div>
     </>
   )

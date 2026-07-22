@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { MessageSquare } from 'lucide-react'
@@ -29,6 +29,7 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
   const [showSettings, setShowSettings] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
+  const [novelPercent, setNovelPercent] = useState(0)
 
   const metaQuery = useQuery({
     queryKey: ['chapter', chapterId],
@@ -64,20 +65,36 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
 
   useChapterKeyboardNav(prevId, nextId)
 
-  const handleProgress = (pageNumber: number) => {
+  const syncProgress = useCallback(
+    (update: { pageNumber?: number; percent?: number }) => {
+      if (!metaQuery.data) return
+      saveLocalProgress(metaQuery.data.seriesId, chapterId, update)
+      if (isAuth && user) {
+        appApi
+          .upsertProgress({
+            seriesId: metaQuery.data.seriesId,
+            chapterId,
+            pageNumber: update.pageNumber,
+            percent: update.percent,
+          })
+          .catch(() => {})
+      }
+    },
+    [chapterId, isAuth, metaQuery.data, user]
+  )
+
+  const handlePageProgress = (pageNumber: number) => {
     setCurrentPage(pageNumber)
-    if (!metaQuery.data) return
-    saveLocalProgress(metaQuery.data.seriesId, chapterId, pageNumber)
-    if (isAuth && user) {
-      appApi
-        .upsertProgress({
-          seriesId: metaQuery.data.seriesId,
-          chapterId,
-          pageNumber,
-        })
-        .catch(() => {})
-    }
+    syncProgress({ pageNumber })
   }
+
+  const handleNovelProgress = useCallback(
+    (percent: number) => {
+      setNovelPercent(percent)
+      syncProgress({ percent })
+    },
+    [syncProgress]
+  )
 
   if (metaQuery.isLoading) {
     return (
@@ -108,8 +125,10 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
   const chapter = metaQuery.data
   const isPreview = metaQuery.data.unlockType !== 'free'
   const format = chapter.format
-  const isNovel = format === 'light_novel' || format === 'text'
+  const isNovel =
+    format === 'light_novel' || format === 'text' || format === 'novel'
   const totalPages = readQuery.data?.pages?.length ?? 0
+  const hasNovelContent = Boolean(readQuery.data?.textContent)
   const nextChapter = chapters[idx + 1]
   const surfaceStyle = readerSurfaceStyle(prefs.theme)
 
@@ -117,6 +136,10 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
     <div className="min-h-dvh bg-background" style={surfaceStyle}>
       {totalPages > 0 && (
         <ReaderProgressBar currentPage={currentPage} totalPages={totalPages} />
+      )}
+
+      {hasNovelContent && (
+        <ReaderProgressBar mode="percent" percent={novelPercent} />
       )}
 
       {isPreview && (
@@ -151,7 +174,7 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
         <ChapterPages
           pages={readQuery.data.pages}
           maxWidth={prefs.maxWidth}
-          onPageVisible={handleProgress}
+          onPageVisible={handlePageProgress}
         />
       )}
 
@@ -160,6 +183,7 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
           content={readQuery.data.textContent}
           fontSize={prefs.fontSize}
           lineHeight={prefs.lineHeight}
+          onScrollProgress={handleNovelProgress}
         />
       )}
 

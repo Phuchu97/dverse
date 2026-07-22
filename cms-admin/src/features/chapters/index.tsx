@@ -35,6 +35,7 @@ import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { SeriesBulkImportDialog } from '@/features/series/components/series-bulk-import-dialog'
 import { ChapterSortableTable } from './components/chapter-sortable-table'
+import { PublishAllButton } from './components/publish-all-button'
 
 export function Chapters() {
   const { t } = useTranslation('chapters', { keyPrefix: 'pipeline' })
@@ -138,9 +139,9 @@ export function Chapters() {
                 : t('uploadHint')
           }
           actions={
-            !oneshot && chapterTotal > 0 && canUpload ? (
+            !oneshot && chapterTotal > 0 && (canUpload || canPublish) ? (
               <>
-                {showBulkImport && (
+                {canUpload && showBulkImport && (
                   <Button
                     type='button'
                     variant='outline'
@@ -151,17 +152,38 @@ export function Chapters() {
                     {t('importEpub')}
                   </Button>
                 )}
-                <Button
-                  className='group px-6 transition-[transform,opacity] duration-300 active:scale-[0.98]'
-                  asChild
-                >
-                  <Link
-                    to='/series/$seriesId/chapters/new'
-                    params={{ seriesId }}
+                
+                {canUpload && (
+                  <Button
+                    className='group px-6 transition-[transform,opacity] duration-300 active:scale-[0.98]'
+                    asChild
                   >
-                    <PlusIcon className='me-2 h-4 w-4' /> {t('newChapter')}
-                  </Link>
-                </Button>
+                    <Link
+                      to='/series/$seriesId/chapters/new'
+                      params={{ seriesId }}
+                    >
+                      <PlusIcon className='me-2 h-4 w-4' /> {t('newChapter')}
+                    </Link>
+                  </Button>
+                )}
+                {canPublish && (
+                  <PublishAllButton
+                    seriesId={seriesId}
+                    totalCount={chapterTotal}
+                    publishedCount={summary?.publishedCount}
+                    onPublished={() => {
+                      void queryClient.invalidateQueries({
+                        queryKey: ['chapters', seriesId],
+                      })
+                      void queryClient.invalidateQueries({
+                        queryKey: ['series-summary', seriesId],
+                      })
+                      void queryClient.invalidateQueries({
+                        queryKey: ['dashboard-pending'],
+                      })
+                    }}
+                  />
+                )}
               </>
             ) : null
           }

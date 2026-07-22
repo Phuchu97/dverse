@@ -1,15 +1,15 @@
 'use client'
 
-import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { Compass } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
 import { RevealSection } from '@/components/react-bits'
 import { HeroBanner } from '@/components/series/hero-banner'
+import { FollowingSection } from '@/components/series/following-section'
 import { RankingMobileStrip, RankingSidebar } from '@/components/series/ranking-sidebar'
 import { RecentUpdatesSection } from '@/components/series/recent-updates-section'
+import { UpcomingSection } from '@/components/series/upcoming-section'
 import { TrendingInfiniteSection } from '@/components/series/trending-infinite-section'
-import { SeriesCardTile } from '@/components/series/series-card'
 import { Skeleton, SeriesGridSkeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
@@ -43,6 +43,7 @@ export default function HomePage() {
   const showHero = !bannersQuery.isLoading && heroItems.length > 0
   const showHeroSkeleton = bannersQuery.isLoading
   const recentItems = data?.blocks.find((b) => b.id === 'recent')?.items ?? []
+  const upcomingItems = data?.blocks.find((b) => b.id === 'upcoming')?.items ?? []
   const hasContent = (data?.blocks ?? []).some((b) => b.items.length > 0)
   const showLibraryCta = !isAuth
 
@@ -95,38 +96,44 @@ export default function HomePage() {
           <div className="min-w-0 space-y-10">
             <RankingMobileStrip showLibraryCta={showLibraryCta} />
 
-            {isAuth && followingQuery.data && followingQuery.data.items.length > 0 && (
-              <RevealSection className="space-y-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-lg font-semibold tracking-tight">Đang theo dõi</h2>
-                  <Link
-                    href="/thu-vien"
-                    className="text-xs text-accent transition-colors hover:text-accent-hover"
-                  >
-                    Thư viện →
-                  </Link>
+            {(followingQuery.isLoading || (followingQuery.data?.items.length ?? 0) > 0) &&
+              isAuth &&
+              (followingQuery.isLoading ? (
+                <div className="space-y-5">
+                  <Skeleton className="h-8 w-48 rounded-lg" />
+                  <div className="flex gap-4 overflow-hidden max-lg:-mx-4 max-lg:px-4 lg:grid lg:grid-cols-5 lg:gap-4">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Skeleton
+                        key={i}
+                        className="aspect-[3/4] w-[42vw] max-w-[168px] shrink-0 rounded-xl lg:w-auto lg:max-w-none"
+                      />
+                    ))}
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-                  {followingQuery.data.items.slice(0, 4).map((item) => (
-                    <SeriesCardTile key={item.id} series={item} />
-                  ))}
-                </div>
-              </RevealSection>
-            )}
+              ) : followingQuery.data?.items.length ? (
+                <FollowingSection items={followingQuery.data.items} />
+              ) : null)}
 
             {(hotFeaturedQuery.isLoading || hotFeaturedQuery.data?.items.length) && (
               hotFeaturedQuery.isLoading ? (
                 <div className="space-y-5">
                   <Skeleton className="h-16 w-full max-w-sm rounded-lg" />
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                  <div className="flex gap-4 overflow-hidden max-lg:-mx-4 max-lg:px-4 lg:grid lg:grid-cols-5 lg:gap-4">
                     {Array.from({ length: 10 }).map((_, i) => (
-                      <Skeleton key={i} className="aspect-[3/4] rounded-xl" />
+                      <Skeleton
+                        key={i}
+                        className="aspect-[3/4] w-[42vw] max-w-[168px] shrink-0 rounded-xl lg:w-auto lg:max-w-none"
+                      />
                     ))}
                   </div>
                 </div>
               ) : hotFeaturedQuery.data?.items.length ? (
                 <RecentUpdatesSection items={hotFeaturedQuery.data.items} />
               ) : null
+            )}
+
+            {upcomingItems.length > 0 && (
+              <UpcomingSection items={upcomingItems} />
             )}
 
             <TrendingInfiniteSection fallbackItems={recentItems} />

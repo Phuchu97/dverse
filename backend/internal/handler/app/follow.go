@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/dverse/backend/internal/middleware"
+	"github.com/dverse/backend/internal/models"
 	"github.com/gin-gonic/gin"
 )
 
@@ -59,17 +60,30 @@ func (h *Handler) ListFollowing(c *gin.Context) {
 		return
 	}
 
+	ctx := c.Request.Context()
 	limit, offset := parsePagination(c)
-	items, total, err := h.repo.ListFollowedSeries(c.Request.Context(), userID, limit, offset)
+	follows, total, err := h.repo.ListFollowedSeries(ctx, userID, limit, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
+	series := seriesFromFollows(follows)
 	c.JSON(http.StatusOK, gin.H{
-		"items":  items,
+		"items":  enrichSeriesList(ctx, h.repo, series),
 		"total":  total,
 		"limit":  limit,
 		"offset": offset,
 	})
+}
+
+func seriesFromFollows(follows []models.SeriesFollow) []models.Series {
+	series := make([]models.Series, 0, len(follows))
+	for _, follow := range follows {
+		if follow.Series == nil || follow.Series.IsDeleted || follow.Series.IsArchived {
+			continue
+		}
+		series = append(series, *follow.Series)
+	}
+	return series
 }

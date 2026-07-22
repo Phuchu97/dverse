@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { ArrowUpRight, Flame } from 'lucide-react'
 import { RevealSection } from '@/components/react-bits'
-import { SeriesCardTile } from '@/components/series/series-card'
+import { SeriesCardRail } from '@/components/series/series-card-rail'
 import { btnGhostPill, btnPrimaryFull } from '@/lib/button-styles'
 import { cn } from '@/lib/utils'
 import type { SeriesCard } from '@/lib/api/types'
@@ -40,16 +40,7 @@ export function RecentUpdatesSection({ items }: RecentUpdatesSectionProps) {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {visible.map((item, i) => (
-          <SeriesCardTile
-            key={item.id}
-            series={item}
-            priority={i < 5}
-            blockId="trending"
-          />
-        ))}
-      </div>
+      <SeriesCardRail items={visible} blockId="trending" />
     </RevealSection>
   )
 }

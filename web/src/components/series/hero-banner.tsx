@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react'
 import Link from 'next/link'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { CoverImage } from '@/components/ui/cover-image'
@@ -71,6 +71,9 @@ function renderSlide(item: HeroBannerItem, showCta: boolean, priority = false) {
 
 export function HeroBanner({ items = [] }: HeroBannerProps) {
   const [index, setIndex] = useState(0)
+  const touchStartX = useRef<number | null>(null)
+  const touchStartY = useRef<number | null>(null)
+  const didSwipe = useRef(false)
   const count = items.length
   const current = items[index]
 
@@ -81,6 +84,26 @@ export function HeroBanner({ items = [] }: HeroBannerProps) {
     },
     [count]
   )
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = event.touches[0].clientX
+    touchStartY.current = event.touches[0].clientY
+    didSwipe.current = false
+  }
+
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current === null || touchStartY.current === null) return
+
+    const deltaX = event.changedTouches[0].clientX - touchStartX.current
+    const deltaY = event.changedTouches[0].clientY - touchStartY.current
+    touchStartX.current = null
+    touchStartY.current = null
+
+    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) <= Math.abs(deltaY)) return
+    didSwipe.current = true
+    if (deltaX > 0) goTo(index - 1)
+    else goTo(index + 1)
+  }
 
   useEffect(() => {
     if (count <= 1) return
@@ -95,13 +118,27 @@ export function HeroBanner({ items = [] }: HeroBannerProps) {
 
   return (
     <div
-      className="w-full rounded-2xl bg-foreground/[0.03] p-1.5 ring-1 ring-border/40"
+      className="w-full rounded-2xl bg-foreground/[0.03] ring-1 ring-border/40"
       aria-roledescription="carousel"
       aria-label="Banner trang chủ"
     >
-      <div className="relative w-full overflow-hidden rounded-[calc(var(--radius-2xl)-0.375rem)] bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+      <div
+        className="relative w-full overflow-hidden rounded-[calc(var(--radius-2xl)-0.375rem)] bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] touch-pan-y"
+        onTouchStart={count > 1 ? handleTouchStart : undefined}
+        onTouchEnd={count > 1 ? handleTouchEnd : undefined}
+      >
         {hasLink ? (
-          <Link href={href} className="group relative block w-full" aria-label={current.title}>
+          <Link
+            href={href}
+            className="group relative block w-full"
+            aria-label={current.title}
+            onClick={(event) => {
+              if (didSwipe.current) {
+                event.preventDefault()
+                didSwipe.current = false
+              }
+            }}
+          >
             {renderSlide(current, true, index === 0)}
           </Link>
         ) : (
@@ -119,7 +156,7 @@ export function HeroBanner({ items = [] }: HeroBannerProps) {
                 goTo(index - 1)
               }}
               className={cn(
-                'absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-foreground shadow-soft transition-all duration-300 hover:ring-accent/40 active:scale-95',
+                'absolute left-3 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-foreground shadow-soft transition-all duration-300 hover:ring-accent/40 active:scale-95 lg:flex',
                 overlayFab
               )}
               aria-label="Banner trước"
@@ -133,7 +170,7 @@ export function HeroBanner({ items = [] }: HeroBannerProps) {
                 goTo(index + 1)
               }}
               className={cn(
-                'absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-foreground shadow-soft transition-all duration-300 hover:ring-accent/40 active:scale-95',
+                'absolute right-3 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-foreground shadow-soft transition-all duration-300 hover:ring-accent/40 active:scale-95 lg:flex',
                 overlayFab
               )}
               aria-label="Banner tiếp theo"

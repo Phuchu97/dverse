@@ -16,6 +16,7 @@ func (h *Handler) Home(c *gin.Context) {
 	featured, _ := h.repo.ListFeaturedSeries(ctx, 8)
 	recent, _ := h.repo.ListRecentPublishedSeries(ctx, 12)
 	trending, _ := h.repo.ListTrendingByFavorites(ctx, 12)
+	upcoming, _ := h.repo.ListUpcomingSeries(ctx, 10)
 
 	c.JSON(http.StatusOK, gin.H{
 		"blocks": []gin.H{
@@ -36,6 +37,12 @@ func (h *Handler) Home(c *gin.Context) {
 				"title": "Đang hot",
 				"type":  "grid",
 				"items": enrichSeriesList(ctx, h.repo, trending),
+			},
+			{
+				"id":    "upcoming",
+				"title": "Sắp ra mắt",
+				"type":  "grid",
+				"items": enrichSeriesList(ctx, h.repo, upcoming),
 			},
 		},
 	})

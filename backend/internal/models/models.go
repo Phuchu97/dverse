@@ -110,6 +110,20 @@ type ReadingProgress struct {
 
 func (ReadingProgress) TableName() string { return "reading_progress" }
 
+type ReadingHistory struct {
+	ID          string    `json:"id" gorm:"type:uuid;primaryKey"`
+	UserID      string    `json:"userId" gorm:"column:user_id;type:uuid"`
+	SeriesID    string    `json:"seriesId" gorm:"column:series_id;type:uuid"`
+	ChapterID   string    `json:"chapterId" gorm:"column:chapter_id;type:uuid"`
+	FirstReadAt time.Time `json:"firstReadAt" gorm:"column:first_read_at"`
+	LastReadAt  time.Time `json:"lastReadAt" gorm:"column:last_read_at"`
+	ReadCount   int       `json:"readCount" gorm:"column:read_count"`
+	Series      *Series   `json:"series,omitempty" gorm:"foreignKey:SeriesID"`
+	Chapter     *Chapter  `json:"chapter,omitempty" gorm:"foreignKey:ChapterID"`
+}
+
+func (ReadingHistory) TableName() string { return "reading_history" }
+
 type UserFavorite struct {
 	UserID    string    `json:"userId" gorm:"column:user_id;type:uuid;primaryKey"`
 	SeriesID  string    `json:"seriesId" gorm:"column:series_id;type:uuid;primaryKey"`
@@ -344,6 +358,7 @@ type Series struct {
 	IsArchived               bool           `json:"isArchived" gorm:"column:is_archived"`
 	IsDeleted                bool           `json:"isDeleted" gorm:"column:is_deleted"`
 	CommentEnabled           bool           `json:"commentEnabled" gorm:"column:comment_enabled"`
+	ViewCount                int64          `json:"viewCount" gorm:"column:view_count"`
 	SeoSlug                  string         `json:"seoSlug,omitempty" gorm:"column:seo_slug"`
 	SeoMetaDescription       string         `json:"seoMetaDescription,omitempty" gorm:"column:seo_meta_description"`
 	CreatedAt                time.Time      `json:"createdAt" gorm:"column:created_at"`
@@ -373,6 +388,7 @@ type Chapter struct {
 	PreviewPercent    *float64   `json:"previewPercent,omitempty" gorm:"column:preview_percent"`
 	SpecialTag        string     `json:"specialTag,omitempty" gorm:"column:special_tag"`
 	ThumbnailURL      string     `json:"thumbnailUrl,omitempty" gorm:"column:thumbnail_url"`
+	ViewCount         int64      `json:"viewCount" gorm:"column:view_count"`
 	PublishedAt       *time.Time `json:"publishedAt,omitempty" gorm:"column:published_at"`
 	ScheduledAt       *time.Time `json:"scheduledAt,omitempty" gorm:"column:scheduled_at"`
 	IsDeleted         bool       `json:"isDeleted" gorm:"column:is_deleted"`

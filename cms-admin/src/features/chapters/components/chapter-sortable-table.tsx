@@ -23,23 +23,13 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Eye } from 'lucide-react'
+import { Eye, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { chaptersApi, type Chapter } from '@/lib/api'
 import { bulkPublishChaptersInSeries } from '@/lib/bulk-publish-chapters'
 import { isTextContentFormat } from '@/lib/content-format'
 import { cn } from '@/lib/utils'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -223,13 +213,10 @@ export function ChapterSortableTable({
   onBulkPublished,
 }: Props) {
   const { t } = useTranslation('chapters', { keyPrefix: 'table' })
-  const { t: td } = useTranslation('chapters', { keyPrefix: 'dialogs' })
   const { t: tt } = useTranslation('chapters', { keyPrefix: 'toast' })
   const { t: tc } = useTranslation('common')
   const [items, setItems] = useState(chapters)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const [publishAllOpen, setPublishAllOpen] = useState(false)
-  const [publishProgress, setPublishProgress] = useState<string | null>(null)
   const isPaginated = (totalCount ?? chapters.length) > chapters.length
   const canReorder =
     canReorderProp && !isOneshot && !isPaginated && items.length >= 2
@@ -277,19 +264,8 @@ export function ChapterSortableTable({
   })
 
   const bulkPublishMutation = useMutation({
-    mutationFn: (payload: { chapterIds?: string[]; all?: boolean }) =>
-      bulkPublishChaptersInSeries(
-        seriesId,
-        {
-          all: payload.all,
-          chapterIds: payload.chapterIds,
-          totalCount,
-        },
-        payload.all
-          ? (progress) =>
-              setPublishProgress(`${progress.current} / ${progress.total}`)
-          : undefined
-      ),
+    mutationFn: (chapterIds: string[]) =>
+      bulkPublishChaptersInSeries(seriesId, { chapterIds, totalCount }),
     onSuccess: (res) => {
       const { published, skipped, failed } = res
       if (published > 0) {
@@ -301,12 +277,9 @@ export function ChapterSortableTable({
         toast.message(tt('bulkPublishSkippedFailed', { skipped, failed }))
       }
       setSelectedIds(new Set())
-      setPublishAllOpen(false)
-      setPublishProgress(null)
       onBulkPublished()
     },
     onError: () => {
-      setPublishProgress(null)
       toast.error(tt('bulkPublishFailed'))
     },
   })
@@ -366,16 +339,12 @@ export function ChapterSortableTable({
   }
 
   const isPublishing = bulkPublishMutation.isPending
-  const allPublished =
-    (totalCount ?? 0) > 0 &&
-    publishedCount != null &&
-    publishedCount >= (totalCount ?? 0)
 
   return (
-    <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
-      <div className='flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-4 py-3'>
+    <div className='grid gap-3'>
+      <div className='flex flex-wrap items-center justify-between gap-3 px-1'>
         <div className='space-y-1'>
-          <p className='text-sm font-medium'>
+          <p className='text-sm font-semibold tracking-tight'>
             {isOneshot ? t('content') : t('chapterList')}
           </p>
           {showSelect && selectedIds.size > 0 && (
@@ -396,114 +365,75 @@ export function ChapterSortableTable({
               {t('draft', { count: stats.drafts })}
             </span>
           </div>
-          {showSelect && (
-            <>
-              {selectedPublishable.length > 0 && (
-                <Button
-                  type='button'
-                  size='sm'
-                  disabled={isPublishing}
-                  onClick={() =>
-                    bulkPublishMutation.mutate({
-                      chapterIds: selectedPublishable.map(
-                        (chapter) => chapter.id
-                      ),
-                    })
-                  }
-                >
-                  {t('publishSelected', { count: selectedPublishable.length })}
-                </Button>
-              )}
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                disabled={isPublishing || allPublished}
-                onClick={() => setPublishAllOpen(true)}
-              >
-                {t('publishAll')}
-              </Button>
-            </>
+          {showSelect && selectedPublishable.length > 0 && (
+            <Button
+              type='button'
+              size='sm'
+              disabled={isPublishing}
+              onClick={() =>
+                bulkPublishMutation.mutate(
+                  selectedPublishable.map((chapter) => chapter.id)
+                )
+              }
+            >
+              {isPublishing && <Loader2 className='size-3.5 animate-spin' />}
+              {t('publishSelected', { count: selectedPublishable.length })}
+            </Button>
           )}
         </div>
       </div>
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={handleDragEnd}
-      >
-        <SortableContext
-          items={items.map((c) => c.id)}
-          strategy={verticalListSortingStrategy}
+      <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
         >
-          <Table data-stagger-rows>
-            <TableHeader>
-              <TableRow className='hover:bg-transparent'>
-                {showSelect && (
-                  <TableHead className='w-10'>
-                    <Checkbox
-                      checked={allOnPageSelected}
-                      onCheckedChange={(value) =>
-                        toggleSelectAllOnPage(value === true)
-                      }
-                      aria-label={t('selectAllPublishable')}
-                    />
-                  </TableHead>
-                )}
-                <TableHead className='w-10' aria-hidden={!canReorder} />
-                <TableHead className='w-14'>#</TableHead>
-                <TableHead>{t('title')}</TableHead>
-                <TableHead>{tc('status')}</TableHead>
-                <TableHead className='text-end'>{tc('actions')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((chapter) => (
-                <SortableChapterRow
-                  key={chapter.id}
-                  chapter={chapter}
-                  seriesId={seriesId}
-                  canReorder={canReorder}
-                  allowDelete={allowDelete}
-                  canUpload={canUpload}
-                  showSelect={showSelect}
-                  selected={selectedIds.has(chapter.id)}
-                  onToggleSelect={(checked) => toggleRow(chapter.id, checked)}
-                  onDelete={onDelete}
-                />
-              ))}
-            </TableBody>
-          </Table>
-        </SortableContext>
-      </DndContext>
-
-      <AlertDialog open={publishAllOpen} onOpenChange={setPublishAllOpen}>
-        <AlertDialogContent className='rounded-2xl'>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{td('publishAllTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {td('publishAllDesc')}
-              {publishProgress ? (
-                <span className='mt-2 block font-mono text-xs tabular-nums'>
-                  {publishProgress}
-                </span>
-              ) : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPublishing}>
-              {tc('cancel')}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isPublishing}
-              onClick={() => bulkPublishMutation.mutate({ all: true })}
-            >
-              {isPublishing ? td('publishing') : td('publishAll')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </BezelCard>
+          <SortableContext
+            items={items.map((c) => c.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            <Table data-stagger-rows>
+              <TableHeader>
+                <TableRow className='hover:bg-transparent'>
+                  {showSelect && (
+                    <TableHead className='w-10'>
+                      <Checkbox
+                        checked={allOnPageSelected}
+                        onCheckedChange={(value) =>
+                          toggleSelectAllOnPage(value === true)
+                        }
+                        aria-label={t('selectAllPublishable')}
+                      />
+                    </TableHead>
+                  )}
+                  <TableHead className='w-10' aria-hidden={!canReorder} />
+                  <TableHead className='w-14'>#</TableHead>
+                  <TableHead>{t('title')}</TableHead>
+                  <TableHead>{tc('status')}</TableHead>
+                  <TableHead className='text-end'>{tc('actions')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((chapter) => (
+                  <SortableChapterRow
+                    key={chapter.id}
+                    chapter={chapter}
+                    seriesId={seriesId}
+                    canReorder={canReorder}
+                    allowDelete={allowDelete}
+                    canUpload={canUpload}
+                    showSelect={showSelect}
+                    selected={selectedIds.has(chapter.id)}
+                    onToggleSelect={(checked) => toggleRow(chapter.id, checked)}
+                    onDelete={onDelete}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </SortableContext>
+        </DndContext>
+      </BezelCard>
+    </div>
   )
 }

@@ -1,4 +1,4 @@
-import type { DashboardStats } from '@/lib/api/dashboard'
+import type { AnalyticsDayPoint, DashboardStats } from '@/lib/api/dashboard'
 
 export const CHART_COLORS = [
   'var(--chart-1)',
@@ -80,4 +80,57 @@ export function publishRate(stats: DashboardStats) {
 
 export function formatCount(value: number) {
   return value.toLocaleString('vi-VN')
+}
+
+export function sumPoints(points: AnalyticsDayPoint[]) {
+  return points.reduce((total, point) => total + point.value, 0)
+}
+
+/** Merge multiple day series into one row per date (avoids index misalignment). */
+export function buildMergedChartData(
+  basePoints: AnalyticsDayPoint[],
+  seriesKeys: string[],
+  seriesData: Record<string, AnalyticsDayPoint[]>
+) {
+  const byDate = new Map<string, Record<string, string | number>>()
+
+  for (const point of basePoints) {
+    byDate.set(point.date, {
+      date: point.date,
+      label: formatAxisDateLabel(point.date),
+    })
+  }
+
+  for (const key of seriesKeys) {
+    for (const point of seriesData[key] ?? []) {
+      const row = byDate.get(point.date) ?? {
+        date: point.date,
+        label: formatAxisDateLabel(point.date),
+      }
+      row[key] = point.value
+      byDate.set(point.date, row)
+    }
+  }
+
+  return Array.from(byDate.values())
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .map((row) => {
+      for (const key of seriesKeys) {
+        if (row[key] == null) row[key] = 0
+      }
+      return row
+    })
+}
+
+export function formatAxisDateLabel(iso: string) {
+  const [, month, day] = iso.split('-')
+  if (!month || !day) return iso
+  return `${day}/${month}`
+}
+
+export function chartYDomainMax(values: number[]) {
+  const max = Math.max(...values, 0)
+  if (max <= 5) return 5
+  if (max <= 10) return 10
+  return Math.ceil(max * 1.15)
 }

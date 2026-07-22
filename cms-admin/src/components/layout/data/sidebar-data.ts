@@ -60,10 +60,56 @@ export const sidebarNavConfig: SidebarNavGroupConfig[] = [
       { titleKey: 'nav.series', url: '/series', icon: BookOpen },
       { titleKey: 'nav.chapters', url: '/chapters', icon: FileText },
       {
-        titleKey: 'nav.metadata',
-        url: '/metadata',
+        titleKey: 'nav.contentConfig',
         icon: Tags,
         permission: 'metadata.view',
+        items: [
+          {
+            titleKey: 'nav.contentConfigGenres',
+            url: '/metadata/genres',
+            permission: 'metadata.view',
+          },
+          {
+            titleKey: 'nav.contentConfigTropes',
+            url: '/metadata/tropes',
+            permission: 'metadata.view',
+          },
+          {
+            titleKey: 'nav.contentConfigAuthors',
+            url: '/metadata/authors',
+            permission: 'metadata.view',
+          },
+          {
+            titleKey: 'nav.contentConfigPublishers',
+            url: '/metadata/publishers',
+            permission: 'metadata.view',
+          },
+          {
+            titleKey: 'nav.contentConfigCountries',
+            url: '/metadata/countries',
+            permission: 'metadata.view',
+          },
+          {
+            titleKey: 'nav.contentConfigTranslators',
+            url: '/metadata/translators',
+            permission: 'metadata.view',
+          },
+          {
+            titleKey: 'nav.contentConfigContentFormats',
+            url: '/metadata/content-formats',
+            permission: 'metadata.view',
+          },
+          {
+            titleKey: 'nav.contentConfigAgeRatings',
+            url: '/metadata/age-ratings',
+            permission: 'metadata.view',
+          },
+          {
+            titleKey: 'nav.contentConfigMoods',
+            url: '/metadata/moods',
+            permission: 'metadata.view',
+          },
+        ],
       },
       {
         titleKey: 'nav.layout',

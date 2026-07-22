@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { ArrowRightIcon, PlusIcon } from '@radix-ui/react-icons'
 import { useForm } from 'react-hook-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Minus, Plus } from 'lucide-react'
@@ -72,6 +73,27 @@ function formatSchedule(startsAt?: string, endsAt?: string) {
   return `${fmt(startsAt)} → ${fmt(endsAt)}`
 }
 
+function BannerAddButton({
+  label,
+  onClick,
+}: {
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <Button
+      className='group px-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]'
+      onClick={onClick}
+    >
+      <PlusIcon className='me-2 h-4 w-4' />
+      {label}
+      <span className='ms-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/10 transition-[transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-px'>
+        <ArrowRightIcon className='h-3.5 w-3.5' />
+      </span>
+    </Button>
+  )
+}
+
 function BannersPanel() {
   const { t } = useTranslation('layout')
   const { t: tc } = useTranslation('common')
@@ -115,6 +137,11 @@ function BannersPanel() {
     onError: () => toast.error(tc('somethingWentWrong')),
   })
 
+  const openCreate = () => {
+    setEditing(null)
+    setDialogOpen(true)
+  }
+
   return (
     <>
       <CmsDataTable
@@ -127,15 +154,7 @@ function BannersPanel() {
         }}
         actions={
           canCreate ? (
-            <Button
-              onClick={() => {
-                setEditing(null)
-                setDialogOpen(true)
-              }}
-            >
-              <Plus className='me-2 h-4 w-4' />
-              {t('banner.add')}
-            </Button>
+            <BannerAddButton label={t('banner.add')} onClick={openCreate} />
           ) : undefined
         }
         hint={
@@ -158,15 +177,7 @@ function BannersPanel() {
             title={t('banner.empty')}
             action={
               canCreate ? (
-                <Button
-                  onClick={() => {
-                    setEditing(null)
-                    setDialogOpen(true)
-                  }}
-                >
-                  <Plus className='me-2 h-4 w-4' />
-                  {t('banner.add')}
-                </Button>
+                <BannerAddButton label={t('banner.add')} onClick={openCreate} />
               ) : undefined
             }
           />

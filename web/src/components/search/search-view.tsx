@@ -37,10 +37,12 @@ export function SearchView({
   initialQuery = '',
   initialFormat = '',
   initialGenreId = '',
+  initialStatus = '',
 }: {
   initialQuery?: string
   initialFormat?: string
   initialGenreId?: string
+  initialStatus?: string
 }) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -49,6 +51,7 @@ export function SearchView({
   const [debounced, setDebounced] = useState(initialQuery)
   const [format] = useState(initialFormat)
   const genreId = searchParams.get('genreId') ?? initialGenreId
+  const status = searchParams.get('status') ?? initialStatus
   const [historyState, setHistory] = useState<string[]>(loadHistory)
   const history = hydrated ? historyState : []
 
@@ -66,6 +69,7 @@ export function SearchView({
       if (q) params.set('q', q)
       if (genreId) params.set('genreId', genreId)
       if (format) params.set('format', format)
+      if (status) params.set('status', status)
       const next = params.toString()
       const nextUrl = next ? `/tim-kiem?${next}` : '/tim-kiem'
       const current = searchParams.toString()
@@ -78,18 +82,19 @@ export function SearchView({
       }
     }, 300)
     return () => clearTimeout(timer)
-  }, [q, router, searchParams, genreId, format])
+  }, [q, router, searchParams, genreId, format, status])
 
-  const browsing = Boolean(format || genreId)
+  const browsing = Boolean(format || genreId || status === 'upcoming')
   const hasQuery = debounced.length > 0
 
   const { data, isLoading, isError, refetch, isRefetching } = useQuery({
-    queryKey: ['search', debounced, format, genreId],
+    queryKey: ['search', debounced, format, genreId, status],
     queryFn: () =>
       appApi.searchSeries({
         q: debounced || undefined,
         format: format || undefined,
         genreId: genreId || undefined,
+        status: status === 'upcoming' ? 'upcoming' : undefined,
         sort: browsing && !debounced ? 'newest' : undefined,
         limit: 24,
       }),
@@ -184,6 +189,13 @@ export function SearchView({
         <p className="mb-4 text-sm text-muted">
           Đang duyệt thể loại{' '}
           <span className="font-medium text-foreground">{genreName ?? '...'}</span>
+        </p>
+      )}
+
+      {status === 'upcoming' && !hasQuery && (
+        <p className="mb-4 text-sm text-muted">
+          Đang duyệt{' '}
+          <span className="font-medium text-foreground">Sắp ra mắt</span>
         </p>
       )}
 

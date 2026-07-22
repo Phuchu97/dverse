@@ -3,21 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/stores/auth-store'
-import { contentProvidersApi, dashboardApi } from '@/lib/api'
-import { taxonomyApi } from '@/lib/api/taxonomy'
-import { CONTENT_FORMATS, getContentFormatLabel } from '@/lib/content-format'
+import { contentProvidersApi, dashboardApi, taxonomyApi } from '@/lib/api'
 import { useGsapEntrance } from '@/lib/gsap/useGsapEntrance'
 import { useAnyPermission, usePermission } from '@/hooks/usePermission'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { BezelCard } from '@/components/cms/bezel-card'
-import { CmsDataTableFilterField } from '@/components/cms/cms-data-table'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
@@ -25,11 +15,20 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
+import { DashboardAnalyticsFilters } from './components/dashboard-analytics-filters'
+import { DashboardCompletionDonut } from './components/dashboard-completion-donut'
 import { DashboardKpiStrip } from './components/dashboard-kpi-strip'
-import { DashboardTrendChart } from './components/dashboard-trend-chart'
+import { DashboardTimeFilter } from './components/dashboard-time-filter'
+import { DashboardTopSeriesTable } from './components/dashboard-top-series-table'
+import { DashboardOutputChart } from './components/dashboard-output-chart'
+import { DashboardUserActivityChart } from './components/dashboard-user-activity-chart'
+import { PAIRED_CHART_HEIGHT } from './components/dashboard-paired-chart-shell'
+import { DashboardViewsAreaChart } from './components/dashboard-views-area-chart'
 import { formatCount } from './lib/chart-data'
+import type { DashboardFilters } from './components/dashboard-analytics-filters'
 
 const EMPTY_POINTS = [] as const
+const CHART_HEIGHT = PAIRED_CHART_HEIGHT
 
 function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
@@ -42,14 +41,6 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       </Header>
       {children}
     </>
-  )
-}
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className='text-[11px] font-medium tracking-[0.16em] text-muted-foreground uppercase'>
-      {children}
-    </p>
   )
 }
 
@@ -66,28 +57,30 @@ export function Dashboard() {
   ])
   const canViewGlobalUsers = usePermission('analytics.view')
 
-  const [format, setFormat] = useState('')
-  const [genreId, setGenreId] = useState('')
-  const [days, setDays] = useState(14)
+  const [filters, setFilters] = useState<DashboardFilters>({
+    days: 14,
+    format: '',
+    genreId: '',
+  })
 
   const analyticsParams = useMemo(
     () => ({
-      days,
-      format: format || undefined,
-      genreId: genreId || undefined,
+      days: filters.days,
+      ...(filters.format ? { format: filters.format } : {}),
+      ...(filters.genreId ? { genreId: filters.genreId } : {}),
     }),
-    [days, format, genreId]
+    [filters]
   )
 
-  const { data: genres = [] } = useQuery({
-    queryKey: ['genres'],
-    queryFn: async () => (await taxonomyApi.listGenres()).data,
+  const { data: genresData } = useQuery({
+    queryKey: ['taxonomy-options'],
+    queryFn: async () => (await taxonomyApi.listOptions()).data,
     enabled: canViewAnalytics,
   })
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: ['dashboard-stats'],
-    queryFn: async () => (await dashboardApi.stats()).data,
+  const { data: kpi, isLoading: kpiLoading } = useQuery({
+    queryKey: ['dashboard-kpi', analyticsParams],
+    queryFn: async () => (await dashboardApi.kpi(analyticsParams)).data,
     enabled: canViewAnalytics,
   })
 
@@ -103,16 +96,24 @@ export function Dashboard() {
     enabled: canViewAnalytics,
   })
 
+  const { data: completionRate, isLoading: completionLoading } = useQuery({
+    queryKey: ['dashboard-completion-rate', analyticsParams],
+    queryFn: async () =>
+      (await dashboardApi.completionRate(analyticsParams)).data,
+    enabled: canViewAnalytics,
+  })
+
   const { data: outputTrend, isLoading: outputLoading } = useQuery({
     queryKey: ['dashboard-output-trend', analyticsParams],
     queryFn: async () => (await dashboardApi.outputTrend(analyticsParams)).data,
     enabled: canViewAnalytics,
   })
 
-  const { data: dauTrend, isLoading: dauLoading } = useQuery({
-    queryKey: ['dashboard-dau-trend', days],
-    queryFn: async () => (await dashboardApi.dauTrend({ days })).data,
-    enabled: canViewGlobalUsers,
+  const { data: topSeries, isLoading: topLoading } = useQuery({
+    queryKey: ['dashboard-top-series', analyticsParams],
+    queryFn: async () =>
+      (await dashboardApi.topSeries({ ...analyticsParams, limit: 10 })).data,
+    enabled: canViewAnalytics,
   })
 
   const exportCpCsv = async () => {
@@ -128,7 +129,7 @@ export function Dashboard() {
   if (!canViewAnalytics) {
     return (
       <DashboardShell>
-        <Main className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-10 px-4 py-8 md:px-6 md:py-10'>
+        <Main className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'>
           <CmsPageHeader
             title={t('noAccessTitle')}
             description={t('noAccessDescription')}
@@ -138,20 +139,34 @@ export function Dashboard() {
     )
   }
 
-  const viewsPoints = viewsTrend?.series ?? [...EMPTY_POINTS]
-  const outputPoints = outputTrend?.uploads ?? [...EMPTY_POINTS]
-  const dauPoints = dauTrend?.points ?? [...EMPTY_POINTS]
+  const viewsSeries = viewsTrend?.series ?? [...EMPTY_POINTS]
+  const viewsChapter = viewsTrend?.chapter ?? [...EMPTY_POINTS]
+  const topItems = topSeries?.items ?? []
 
   return (
     <DashboardShell>
       <Main
         ref={containerRef}
-        className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-10 px-4 py-8 md:gap-12 md:px-6 md:py-10'
+        className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-5 px-4 py-6 md:gap-6 md:px-6 md:py-8'
       >
-        <CmsPageHeader
-          title={t('title')}
-          description={t('description')}
-          actions={
+        <div className='flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between'>
+          <CmsPageHeader
+            title={t('title')}
+            description={t('description')}
+            className='[&_h1]:text-2xl [&_h1]:md:text-3xl [&_p]:text-sm'
+          />
+          <div className='flex flex-wrap items-center gap-2 lg:pt-1'>
+            <DashboardTimeFilter
+              days={filters.days}
+              onChange={(days) => setFilters((f) => ({ ...f, days }))}
+            />
+            <DashboardAnalyticsFilters
+              filters={filters}
+              genres={genresData?.genres ?? []}
+              onChange={(patch) =>
+                setFilters((f) => ({ ...f, ...patch }))
+              }
+            />
             <Button
               variant='outline'
               size='sm'
@@ -161,195 +176,90 @@ export function Dashboard() {
               <Download className='me-2 h-4 w-4' />
               {t('exportCpCsv')}
             </Button>
-          }
+          </div>
+        </div>
+
+        <DashboardKpiStrip
+          data={kpi}
+          loading={kpiLoading}
+          globalUsers={canViewGlobalUsers}
         />
 
-        <section className='flex flex-col gap-4'>
-          <div className='flex flex-wrap items-end justify-between gap-3'>
-            <SectionLabel>{t('sections.snapshot')}</SectionLabel>
-            {scopedCpId && cpStats ? (
-              <p className='text-xs text-muted-foreground'>
-                {t('cpScope')}
-              </p>
-            ) : null}
-          </div>
-
-          <DashboardKpiStrip stats={stats} loading={statsLoading} />
-
-          {scopedCpId && cpStats ? (
-            <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
+        {scopedCpId && cpStats ? (
+          <BezelCard padding='sm' innerClassName='p-0'>
+            <div className='grid grid-cols-2 divide-x divide-border/50 sm:grid-cols-4'>
               {(
                 [
-                  {
-                    label: tc('series'),
-                    value: cpStats.seriesCount,
-                  },
-                  {
-                    label: tc('chapters'),
-                    value: cpStats.chapterCount,
-                  },
-                  {
-                    label: tc('published'),
-                    value: cpStats.publishedCount,
-                  },
-                  {
-                    label: tc('pending'),
-                    value: cpStats.pendingCount,
-                  },
+                  { label: tc('series'), value: cpStats.seriesCount },
+                  { label: tc('chapters'), value: cpStats.chapterCount },
+                  { label: tc('published'), value: cpStats.publishedCount },
+                  { label: tc('pending'), value: cpStats.pendingCount },
                 ] as const
               ).map((item) => (
-                <div
-                  key={item.label}
-                  className='rounded-2xl border border-border/50 bg-foreground/2 px-4 py-3'
-                >
-                  <p className='text-[11px] text-muted-foreground'>{item.label}</p>
+                <div key={item.label} className='px-4 py-3'>
+                  <p className='text-[10px] font-medium tracking-[0.12em] text-muted-foreground uppercase'>
+                    {item.label}
+                  </p>
                   <p className='mt-1 font-mono text-lg font-semibold tracking-tight tabular-nums'>
                     {formatCount(item.value)}
                   </p>
                 </div>
               ))}
             </div>
-          ) : null}
-        </section>
-
-        <section className='flex flex-col gap-5'>
-          <div className='flex flex-wrap items-end justify-between gap-3'>
-            <div className='space-y-1.5'>
-              <SectionLabel>{t('sections.trends')}</SectionLabel>
-              <p className='max-w-[55ch] text-sm leading-relaxed text-muted-foreground'>
-                {t('sections.trendsDescription')}
-              </p>
-            </div>
-          </div>
-
-          <BezelCard
-            padding='sm'
-            innerClassName='grid gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3'
-          >
-            <CmsDataTableFilterField label={t('filters.format')}>
-              <Select
-                value={format || 'all'}
-                onValueChange={(v) => setFormat(v === 'all' ? '' : v)}
-              >
-                <SelectTrigger className='h-10 w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>{t('filters.allFormats')}</SelectItem>
-                  {CONTENT_FORMATS.map((fmt) => (
-                    <SelectItem key={fmt.value} value={fmt.value}>
-                      {getContentFormatLabel(fmt.value)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CmsDataTableFilterField>
-
-            <CmsDataTableFilterField label={t('filters.genre')}>
-              <Select
-                value={genreId || 'all'}
-                onValueChange={(v) => setGenreId(v === 'all' ? '' : v)}
-              >
-                <SelectTrigger className='h-10 w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>{t('filters.allGenres')}</SelectItem>
-                  {genres.map((g) => (
-                    <SelectItem key={g.id} value={g.id}>
-                      {g.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CmsDataTableFilterField>
-
-            <CmsDataTableFilterField label={t('filters.range')}>
-              <Select
-                value={String(days)}
-                onValueChange={(v) => setDays(Number(v))}
-              >
-                <SelectTrigger className='h-10 w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='7'>{t('filters.last7Days')}</SelectItem>
-                  <SelectItem value='14'>{t('filters.last14Days')}</SelectItem>
-                  <SelectItem value='30'>{t('filters.last30Days')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </CmsDataTableFilterField>
+            <p className='border-t border-border/40 px-4 py-2 text-[11px] text-muted-foreground'>
+              {t('cpScope')}
+            </p>
           </BezelCard>
+        ) : null}
 
-          <div className='grid gap-5 lg:gap-6'>
-            <DashboardTrendChart
-              title={t('charts.views.titleDays', { days })}
-              days={days}
-              loading={viewsLoading}
-              points={viewsPoints}
-              series={[
-                {
-                  key: 'series',
-                  label: t('charts.views.series'),
-                  color: 'var(--chart-2)',
-                },
-                {
-                  key: 'chapter',
-                  label: t('charts.views.chapter'),
-                  color: 'var(--chart-3)',
-                  dashed: true,
-                },
-              ]}
-              seriesData={{
-                series: viewsTrend?.series ?? [],
-                chapter: viewsTrend?.chapter ?? [],
-              }}
-            />
+        <div className='grid gap-4 lg:grid-cols-3 lg:gap-5'>
+          <DashboardViewsAreaChart
+            title={t('charts.views.titleShort')}
+            days={filters.days}
+            loading={viewsLoading}
+            seriesPoints={viewsSeries}
+            chapterPoints={viewsChapter}
+            chartHeight={260}
+          />
 
-            <DashboardTrendChart
-              title={t('charts.output.titleDays', { days })}
-              days={days}
-              loading={outputLoading}
-              points={outputPoints}
-              mode='grouped-bars'
-              series={[
-                {
-                  key: 'approved',
-                  label: t('charts.output.approved'),
-                  color: 'var(--chart-3)',
-                },
-                {
-                  key: 'uploads',
-                  label: t('charts.output.uploads'),
-                  color: 'var(--chart-2)',
-                },
-              ]}
-              seriesData={{
-                uploads: outputTrend?.uploads ?? [],
-                approved: outputTrend?.approved ?? [],
-              }}
-            />
+          <DashboardCompletionDonut
+            title={t('charts.completion.titleShort')}
+            days={filters.days}
+            loading={completionLoading}
+            data={completionRate}
+          />
+        </div>
 
-            {canViewGlobalUsers ? (
-              <DashboardTrendChart
-                title={t('charts.dau.titleDays', { days })}
-                days={days}
-                loading={dauLoading}
-                points={dauPoints}
-              />
-            ) : (
-              <BezelCard
-                padding='sm'
-                innerClassName='flex min-h-[120px] flex-col items-start justify-center gap-1.5 p-5 sm:p-6'
-              >
-                <SectionLabel>{t('charts.dau.title')}</SectionLabel>
-                <p className='text-sm leading-relaxed text-muted-foreground'>
-                  {t('charts.dau.hint')}
-                </p>
-              </BezelCard>
-            )}
-          </div>
-        </section>
+        <div className='grid items-stretch gap-4 md:grid-cols-2 lg:gap-5'>
+          <DashboardOutputChart
+            days={filters.days}
+            loading={outputLoading}
+            data={outputTrend}
+            chartHeight={CHART_HEIGHT}
+          />
+
+          {canViewGlobalUsers ? (
+            <DashboardUserActivityChart chartHeight={CHART_HEIGHT} />
+          ) : (
+            <BezelCard
+              padding='sm'
+              className='h-full'
+              innerClassName='flex h-full min-h-[360px] flex-col justify-center gap-2 p-5'
+            >
+              <h2 className='text-sm font-semibold tracking-tight'>
+                {t('charts.dau.titleShort')}
+              </h2>
+              <p className='text-xs leading-relaxed text-muted-foreground'>
+                {t('charts.dau.hint')}
+              </p>
+            </BezelCard>
+          )}
+        </div>
+
+        <DashboardTopSeriesTable
+          items={topItems}
+          loading={topLoading}
+        />
       </Main>
     </DashboardShell>
   )

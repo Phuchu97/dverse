@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +22,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CmsDataTable } from '@/components/cms/cms-data-table'
 import { CmsListEmptyState } from '@/components/cms/cms-list-empty-state'
 import { CmsPageHeader } from '@/components/cms/cms-page-header'
@@ -34,37 +33,9 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { MetadataFormDialog } from './components/metadata-form-dialog'
+import { getMetadataTabConfig, type MetadataTabConfig } from './config'
 
-type TabConfig = {
-  type: MetadataType
-  labelKey: string
-  creatable: boolean
-  codeKeyed?: boolean
-}
-
-const TABS: TabConfig[] = [
-  { type: 'genres', labelKey: 'tabs.genres', creatable: true },
-  { type: 'tropes', labelKey: 'tabs.tropes', creatable: true },
-  { type: 'authors', labelKey: 'tabs.authors', creatable: true },
-  { type: 'publishers', labelKey: 'tabs.publishers', creatable: true },
-  { type: 'countries', labelKey: 'tabs.countries', creatable: true },
-  { type: 'translators', labelKey: 'tabs.translators', creatable: true },
-  {
-    type: 'content-formats',
-    labelKey: 'tabs.contentFormats',
-    creatable: false,
-    codeKeyed: true,
-  },
-  {
-    type: 'age-ratings',
-    labelKey: 'tabs.ageRatings',
-    creatable: false,
-    codeKeyed: true,
-  },
-  { type: 'moods', labelKey: 'tabs.moods', creatable: true },
-]
-
-function MetadataTable({ tab }: { tab: TabConfig }) {
+function MetadataTable({ tab }: { tab: MetadataTabConfig }) {
   const { t } = useTranslation('metadata')
   const { t: tc } = useTranslation('common')
   const queryClient = useQueryClient()
@@ -265,10 +236,16 @@ function MetadataTable({ tab }: { tab: TabConfig }) {
   )
 }
 
-export function MetadataManagement() {
-  const { t } = useTranslation('metadata')
+function MetadataPageShell({
+  title,
+  description,
+  children,
+}: {
+  title: string
+  description: string
+  children: ReactNode
+}) {
   const containerRef = useGsapEntrance<HTMLDivElement>()
-  const [activeTab, setActiveTab] = useState<MetadataType>('genres')
 
   return (
     <>
@@ -282,26 +259,23 @@ export function MetadataManagement() {
         ref={containerRef}
         className='mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-8 md:px-6'
       >
-        <CmsPageHeader title={t('title')} description={t('description')} />
-
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => setActiveTab(v as MetadataType)}
-        >
-          <TabsList className='h-auto flex-wrap justify-start gap-1'>
-            {TABS.map((tab) => (
-              <TabsTrigger key={tab.type} value={tab.type}>
-                {t(tab.labelKey)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          {TABS.map((tab) => (
-            <TabsContent key={tab.type} value={tab.type} className='mt-4'>
-              <MetadataTable tab={tab} />
-            </TabsContent>
-          ))}
-        </Tabs>
+        <CmsPageHeader title={title} description={description} />
+        {children}
       </Main>
     </>
+  )
+}
+
+export function MetadataTypePage({ type }: { type: MetadataType }) {
+  const { t } = useTranslation('metadata')
+  const tab = getMetadataTabConfig(type)
+
+  return (
+    <MetadataPageShell
+      title={t(`pages.${tab.pageKey}.title`)}
+      description={t(`pages.${tab.pageKey}.description`)}
+    >
+      <MetadataTable tab={tab} />
+    </MetadataPageShell>
   )
 }

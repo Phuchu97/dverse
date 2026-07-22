@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     ],
     unoptimized: process.env.NODE_ENV === 'development',
   },
+  allowedDevOrigins: ['192.168.0.173'],
 }
 
 export default nextConfig

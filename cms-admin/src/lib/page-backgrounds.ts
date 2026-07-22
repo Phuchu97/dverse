@@ -56,7 +56,7 @@ export function pageBackgroundSrc(
 
 export function pageBackgroundOpacity(theme: ThemeMode): string {
   return theme === 'light'
-    ? 'opacity-[0.18] saturate-[0.5]'
+    ? 'opacity-[0.05] saturate-[0.35]'
     : 'opacity-[0.58] saturate-[0.95]'
 }
 

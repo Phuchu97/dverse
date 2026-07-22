@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/dverse/backend/internal/middleware"
+	"github.com/dverse/backend/internal/models"
 	"github.com/gin-gonic/gin"
 )
 
@@ -18,19 +19,32 @@ func (h *Handler) ListFavorites(c *gin.Context) {
 		return
 	}
 
+	ctx := c.Request.Context()
 	limit, offset := parsePagination(c)
-	items, total, err := h.repo.ListFavorites(c.Request.Context(), userID, limit, offset)
+	favorites, total, err := h.repo.ListFavorites(ctx, userID, limit, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
+	series := seriesFromFavorites(favorites)
 	c.JSON(http.StatusOK, gin.H{
-		"items":  items,
+		"items":  enrichSeriesList(ctx, h.repo, series),
 		"total":  total,
 		"limit":  limit,
 		"offset": offset,
 	})
+}
+
+func seriesFromFavorites(favorites []models.UserFavorite) []models.Series {
+	series := make([]models.Series, 0, len(favorites))
+	for _, favorite := range favorites {
+		if favorite.Series == nil || favorite.Series.IsDeleted || favorite.Series.IsArchived {
+			continue
+		}
+		series = append(series, *favorite.Series)
+	}
+	return series
 }
 
 func (h *Handler) AddFavorite(c *gin.Context) {
@@ -81,17 +95,30 @@ func (h *Handler) ListCompleted(c *gin.Context) {
 		return
 	}
 
+	ctx := c.Request.Context()
 	limit, offset := parsePagination(c)
-	items, total, err := h.repo.ListCompletedSeries(c.Request.Context(), userID, limit, offset)
+	progress, total, err := h.repo.ListCompletedSeries(ctx, userID, limit, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
+	series := seriesFromProgress(progress)
 	c.JSON(http.StatusOK, gin.H{
-		"items":  items,
+		"items":  enrichSeriesList(ctx, h.repo, series),
 		"total":  total,
 		"limit":  limit,
 		"offset": offset,
 	})
+}
+
+func seriesFromProgress(items []models.ReadingProgress) []models.Series {
+	series := make([]models.Series, 0, len(items))
+	for _, item := range items {
+		if item.Series == nil || item.Series.IsDeleted || item.Series.IsArchived {
+			continue
+		}
+		series = append(series, *item.Series)
+	}
+	return series
 }

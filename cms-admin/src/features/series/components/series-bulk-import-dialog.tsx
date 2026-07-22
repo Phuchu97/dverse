@@ -3,7 +3,11 @@ import { UploadIcon } from '@radix-ui/react-icons'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { bulkImportChapters } from '@/lib/bulk-import-chapters'
+import {
+  bulkImportChapters,
+  bulkImportProgressPercent,
+  type BulkImportProgress,
+} from '@/lib/bulk-import-chapters'
 import {
   SERIES_BULK_IMPORT_ACCEPT,
   parseSeriesBulkDocument,
@@ -117,6 +121,11 @@ export function SeriesBulkImportDialog({
   const [importMessage, setImportMessage] = useState('')
   const [importResult, setImportResult] = useState({ created: 0, failed: 0 })
   const [parsing, setParsing] = useState(false)
+  const lastImportUiRef = useRef({
+    percentFloor: -1,
+    chapter: 0,
+    phase: '' as BulkImportProgress['phase'] | '',
+  })
 
   const reset = () => {
     setStep('upload')
@@ -167,22 +176,15 @@ export function SeriesBulkImportDialog({
       setStep('importing')
       setImportPercent(0)
       setImportMessage(t('preparing'))
+      lastImportUiRef.current = { percentFloor: -1, chapter: 0, phase: '' }
 
       const result = await bulkImportChapters(
         seriesId,
         chapters,
         unlock,
         (progress) => {
-          const phaseOffset =
-            progress.phase === 'creating'
-              ? 0
-              : progress.phase === 'uploading_text'
-                ? 33
-                : 66
-          const slice = 33
-          const within = (progress.current / progress.total) * slice
-          setImportPercent(phaseOffset + within)
-          setImportMessage(
+          const percent = bulkImportProgressPercent(progress)
+          const message =
             progress.phase === 'creating'
               ? t('creatingChapter', {
                   current: progress.current,
@@ -197,7 +199,25 @@ export function SeriesBulkImportDialog({
                     current: progress.current,
                     total: progress.total,
                   })
-          )
+
+          const percentFloor = Math.floor(percent)
+          const chapterChanged = progress.current !== lastImportUiRef.current.chapter
+          const phaseChanged = progress.phase !== lastImportUiRef.current.phase
+
+          if (
+            percentFloor !== lastImportUiRef.current.percentFloor ||
+            chapterChanged ||
+            phaseChanged
+          ) {
+            setImportPercent((prev) => Math.max(prev, percent))
+            lastImportUiRef.current.percentFloor = percentFloor
+          }
+
+          if (chapterChanged || phaseChanged) {
+            setImportMessage(message)
+            lastImportUiRef.current.chapter = progress.current
+            lastImportUiRef.current.phase = progress.phase
+          }
         }
       )
 

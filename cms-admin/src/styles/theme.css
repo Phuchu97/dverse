@@ -6,28 +6,29 @@
 :root {
   --radius: 0.625rem;
 
-  --background: #f2ede6;
+  /* Light: neutral bright (dashboard design) — not warm cream */
+  --background: #fafaf9;
   --foreground: #1c1b19;
-  --card: #faf7f2;
+  --card: #ffffff;
   --card-foreground: #1c1b19;
-  --popover: #faf7f2;
+  --popover: #ffffff;
   --popover-foreground: #1c1b19;
 
   --primary: #1d6974;
   --primary-foreground: #f5f9f9;
 
-  --secondary: #eae4db;
+  --secondary: #f4f4f3;
   --secondary-foreground: #1c1b19;
 
-  --muted: #eae4db;
-  --muted-foreground: #8c8680;
+  --muted: #f4f4f3;
+  --muted-foreground: #71717a;
 
-  --accent: #eae4db;
+  --accent: #f4f4f3;
   --accent-foreground: #1c1b19;
 
   --destructive: #c93d42;
-  --border: color-mix(in srgb, #1c1b19 9%, transparent);
-  --input: color-mix(in srgb, #1c1b19 9%, transparent);
+  --border: color-mix(in srgb, #1c1b19 8%, transparent);
+  --input: color-mix(in srgb, #1c1b19 10%, transparent);
   --ring: #2896a3;
 
   --chart-1: #1d6974;
@@ -36,7 +37,7 @@
   --chart-4: #5c5752;
   --chart-5: #8c8680;
 
-  --sidebar: var(--background);
+  --sidebar: #ffffff;
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);

@@ -1,87 +1,140 @@
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { DashboardStats } from '@/lib/api/dashboard'
+import type { AnalyticsKpiSummary } from '@/lib/api/dashboard'
+import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BezelCard } from '@/components/cms/bezel-card'
-import { formatCount, publishRate } from '../lib/chart-data'
+import { formatCount } from '../lib/chart-data'
+import { DashboardSparkline } from './dashboard-sparkline'
 
 type Props = {
-  stats?: DashboardStats
+  data?: AnalyticsKpiSummary
   loading?: boolean
+  globalUsers?: boolean
 }
 
-export function DashboardKpiStrip({ stats, loading }: Props) {
+type KpiKey = keyof AnalyticsKpiSummary
+
+const CARD_INNER = 'relative overflow-hidden p-4 sm:p-5'
+
+function KpiCardSkeleton() {
+  return (
+    <>
+      <Skeleton className='h-2.5 w-[7.5rem] max-w-[85%] rounded-full' />
+      <div className='mt-2 flex items-end justify-between gap-3'>
+        <div className='min-w-0 flex-1'>
+          <Skeleton className='h-8 w-[5.5rem] rounded-md sm:h-9' />
+          <Skeleton className='mt-1.5 h-5 w-[3.75rem] rounded-full' />
+        </div>
+        <Skeleton className='h-6 w-16 shrink-0 rounded-sm' />
+      </div>
+    </>
+  )
+}
+
+function DeltaBadge({ delta }: { delta?: number | null }) {
+  if (delta == null) return null
+  const positive = delta >= 0
+  const Icon = positive ? ArrowUpRight : ArrowDownRight
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium tabular-nums',
+        positive
+          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+          : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+      )}
+    >
+      <Icon className='h-3 w-3' />
+      {Math.abs(delta).toLocaleString('vi-VN', {
+        maximumFractionDigits: 1,
+      })}
+      %
+    </span>
+  )
+}
+
+export function DashboardKpiStrip({ data, loading, globalUsers }: Props) {
   const { t } = useTranslation('dashboard')
 
-  const kpiConfig = [
+  const items: {
+    key: KpiKey
+    label: string
+    color: string
+    invertDelta?: boolean
+  }[] = [
     {
-      key: 'chapterCount' as const,
-      label: t('kpi.totalChapters'),
-      hint: t('kpi.totalChaptersHint'),
+      key: 'totalReads',
+      label: t('kpi.totalReads'),
+      color: 'var(--chart-1)',
     },
     {
-      key: 'publishedCount' as const,
-      label: t('kpi.published'),
-      hint: t('kpi.publishedHint'),
+      key: 'publishedChapters',
+      label: t('kpi.publishedChapters'),
+      color: 'var(--chart-2)',
     },
     {
-      key: 'publishRate' as const,
-      label: t('kpi.publishRate'),
-      hint: t('kpi.publishRateHint'),
-    },
-    {
-      key: 'pendingCount' as const,
+      key: 'pendingReview',
       label: t('kpi.pendingReview'),
-      hint: t('kpi.pendingHint'),
+      color: 'var(--chart-3)',
+      invertDelta: true,
+    },
+    {
+      key: 'activeUsers',
+      label: globalUsers ? t('kpi.activeUsers') : t('kpi.activeReaders'),
+      color: 'var(--chart-1)',
     },
   ]
 
-  if (loading || !stats) {
+  if (loading || !data) {
     return (
-      <BezelCard padding='sm' innerClassName='p-0'>
-        <div className='grid gap-px sm:grid-cols-2 xl:grid-cols-4'>
-          {kpiConfig.map((item) => (
-            <div key={item.key} className='px-5 py-5 sm:px-6 sm:py-6'>
-              <Skeleton className='h-3 w-24 rounded-full' />
-              <Skeleton className='mt-4 h-9 w-20 rounded-lg' />
-              <Skeleton className='mt-3 h-3 w-32 rounded-full' />
-            </div>
-          ))}
-        </div>
-      </BezelCard>
+      <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>
+        {items.map((item) => (
+          <BezelCard key={item.key} padding='sm' innerClassName={CARD_INNER}>
+            <KpiCardSkeleton />
+          </BezelCard>
+        ))}
+      </div>
     )
   }
 
-  const rate = publishRate(stats)
-
-  const values: Record<(typeof kpiConfig)[number]['key'], string> = {
-    chapterCount: formatCount(stats.chapterCount),
-    publishedCount: formatCount(stats.publishedCount),
-    publishRate: `${rate}%`,
-    pendingCount: formatCount(stats.pendingCount),
-  }
-
   return (
-    <div data-stagger-rows>
-      <BezelCard padding='sm' innerClassName='overflow-hidden p-0'>
-      <div className='grid divide-y divide-border/50 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x'>
-        {kpiConfig.map((item) => (
-          <div
+    <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4' data-stagger-rows>
+      {items.map((item) => {
+        const metric = data[item.key]
+        const delta =
+          item.invertDelta && metric.delta != null
+            ? -metric.delta
+            : metric.delta
+
+        return (
+          <BezelCard
             key={item.key}
-            className='px-5 py-5 transition-colors duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-foreground/2 sm:px-6 sm:py-6'
+            padding='sm'
+            innerClassName={CARD_INNER}
           >
-            <p className='text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase'>
+            <p className='text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase'>
               {item.label}
             </p>
-            <p className='mt-3 font-mono text-[2rem] leading-none font-semibold tracking-tight tabular-nums'>
-              {values[item.key]}
-            </p>
-            <p className='mt-2.5 max-w-[18ch] text-xs leading-relaxed text-muted-foreground/80'>
-              {item.hint}
-            </p>
-          </div>
-        ))}
-      </div>
-      </BezelCard>
+            <div className='mt-2 flex items-end justify-between gap-3'>
+              <div className='min-w-0'>
+                <p className='font-mono text-2xl font-semibold tracking-tight tabular-nums sm:text-[1.75rem]'>
+                  {formatCount(metric.value)}
+                </p>
+                <div className='mt-1.5 min-h-5'>
+                  <DeltaBadge delta={delta} />
+                </div>
+              </div>
+              <DashboardSparkline
+                points={metric.sparkline}
+                color={item.color}
+                className='h-6 w-16 shrink-0 opacity-80'
+              />
+            </div>
+          </BezelCard>
+        )
+      })}
     </div>
   )
 }

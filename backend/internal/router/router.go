@@ -52,6 +52,10 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 	worker := service.NewScheduleWorker(repo)
 	go worker.Run(context.Background())
 
+	// background view-count flush worker (Redis -> Postgres)
+	viewWorker := service.NewViewFlushWorker(repo, redisCache)
+	go viewWorker.Run(context.Background())
+
 	r.GET("/health", healthHandler.Check)
 	r.GET("/api/v1/health", healthHandler.Check)
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
@@ -86,6 +90,15 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 			protected.GET("/dashboard/analytics/dau-trend",
 				middleware.RequirePermission(authSvc, "analytics.view"),
 				dashboardHandler.DAUTrend)
+			protected.GET("/dashboard/analytics/kpi",
+				middleware.RequireAnyPermission(authSvc, "analytics.view", "analytics.view_own_cp"),
+				dashboardHandler.KPI)
+			protected.GET("/dashboard/analytics/completion-rate",
+				middleware.RequireAnyPermission(authSvc, "analytics.view", "analytics.view_own_cp"),
+				dashboardHandler.CompletionRate)
+			protected.GET("/dashboard/analytics/top-series",
+				middleware.RequireAnyPermission(authSvc, "analytics.view", "analytics.view_own_cp"),
+				dashboardHandler.TopSeries)
 
 			protected.GET("/content-providers", middleware.RequirePermission(authSvc, "cp_management.view"), cpHandler.List)
 			protected.GET("/content-providers/export", middleware.RequirePermission(authSvc, "cp_management.view"), cpHandler.ExportCSV)

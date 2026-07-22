@@ -37,15 +37,15 @@ export function DataTableColumnHeader<TData, TValue>({
           <Button
             variant='ghost'
             size='sm'
-            className='h-8 data-[state=open]:bg-accent'
+            className='-ms-2 h-8 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground'
           >
             <span>{title}</span>
             {column.getIsSorted() === 'desc' ? (
-              <ArrowDownIcon className='ms-2 h-4 w-4' />
+              <ArrowDownIcon className='ms-1 size-3.5' />
             ) : column.getIsSorted() === 'asc' ? (
-              <ArrowUpIcon className='ms-2 h-4 w-4' />
+              <ArrowUpIcon className='ms-1 size-3.5' />
             ) : (
-              <CaretSortIcon className='ms-2 h-4 w-4' />
+              <CaretSortIcon className='ms-1 size-3.5 opacity-60' />
             )}
           </Button>
         </DropdownMenuTrigger>

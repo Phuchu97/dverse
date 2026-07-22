@@ -1,7 +1,7 @@
 {
   "eyebrow": "Vận hành",
   "title": "Tổng quan",
-  "description": "Theo dõi lượt đọc, sản lượng nội dung và người dùng hoạt động trong một màn hình.",
+  "description": "Số liệu vận hành nội dung và người dùng",
   "exportCpCsv": "Xuất CSV CP",
   "cpScope": "Phạm vi CP của bạn",
   "noAccessTitle": "Không có quyền xem tổng quan",
@@ -9,27 +9,40 @@
   "sections": {
     "snapshot": "Chỉ số vận hành",
     "trends": "Xu hướng",
-    "trendsDescription": "Lọc theo định dạng, thể loại và khoảng thời gian để đọc biểu đồ bên dưới."
+    "trendsDescription": "Chọn khoảng thời gian để cập nhật biểu đồ."
   },
   "filters": {
-    "format": "Định dạng",
-    "allFormats": "Tất cả",
-    "genre": "Thể loại",
-    "allGenres": "Tất cả",
     "range": "Khoảng thời gian",
-    "last14Days": "14 ngày qua",
-    "last30Days": "30 ngày qua",
-    "last7Days": "7 ngày qua"
+    "last7Days": "7 ngày",
+    "last14Days": "14 ngày",
+    "last30Days": "30 ngày",
+    "format": "Định dạng",
+    "genre": "Thể loại",
+    "allFormats": "Tất cả định dạng",
+    "allGenres": "Tất cả thể loại",
+    "manga": "Manga",
+    "lightNovel": "Light novel"
   },
   "kpi": {
+    "totalReads": "Tổng lượt đọc",
+    "publishedChapters": "Chapter đã xuất bản",
+    "pendingReview": "Chờ duyệt",
+    "activeUsers": "Người dùng hoạt động",
+    "activeReaders": "Độc giả hoạt động",
     "totalChapters": "Tổng chapters",
     "published": "Đã xuất bản",
     "publishRate": "Tỷ lệ xuất bản",
-    "pendingReview": "Chờ duyệt",
     "totalChaptersHint": "Tất cả nội dung",
     "publishedHint": "Nội dung đã công khai",
     "publishRateHint": "Trên tổng số chapters",
     "pendingHint": "Nội dung đang chờ"
+  },
+  "topSeries": {
+    "title": "Top nội dung được đọc nhiều",
+    "name": "Tên truyện",
+    "genre": "Thể loại",
+    "reads": "Lượt đọc",
+    "completion": "Tỷ lệ hoàn thành"
   },
   "pendingReviews": {
     "eyebrow": "Hàng chờ kiểm duyệt",
@@ -48,19 +61,36 @@
     "views": {
       "title": "Xu hướng lượt đọc · 14 ngày qua",
       "titleDays": "Xu hướng lượt đọc · {{days}} ngày qua",
-      "series": "Lượt đọc series",
-      "chapter": "Lượt đọc chapter"
+      "titleShort": "Lượt đọc theo thời gian",
+      "totalLabel": "Tổng lượt đọc",
+      "series": "Series",
+      "chapter": "Chapter"
+    },
+    "completion": {
+      "titleShort": "Tỷ lệ hoàn thành",
+      "rateLabel": "Hoàn thành",
+      "completed": "Đọc hết",
+      "incomplete": "Bỏ dở"
     },
     "output": {
       "title": "Sản lượng nội dung · 14 ngày qua",
       "titleDays": "Sản lượng nội dung · {{days}} ngày qua",
+      "titleShort": "Sản lượng nội dung",
       "uploads": "Đã upload",
-      "approved": "Đã duyệt"
+      "approved": "Đã duyệt",
+      "totalUploads": "Tổng upload",
+      "totalApproved": "Tổng duyệt"
     },
     "dau": {
       "title": "Xu hướng DAU · 14 ngày qua",
       "titleDays": "Xu hướng DAU · {{days}} ngày qua",
-      "legend": "DAU (người dùng hoạt động hàng ngày)",
+      "titleShort": "Người dùng hoạt động",
+      "modeDau": "DAU",
+      "modeMau": "MAU",
+      "legendDau": "DAU",
+      "legendMau": "MAU (30 ngày)",
+      "today": "Người dùng hôm nay",
+      "mau": "Người dùng tháng này",
       "hint": "Chỉ hiển thị với quyền analytics.view (toàn hệ thống)."
     },
     "pipeline": {

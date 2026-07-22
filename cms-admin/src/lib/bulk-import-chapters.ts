@@ -11,6 +11,28 @@ export type BulkImportProgress = {
   chapterTitle?: string
 }
 
+const STEPS_PER_CHAPTER = 3
+
+/** Một thanh tiến độ tuyến tính — tránh nhảy % khi chuyển phase/chapter. */
+export function bulkImportProgressPercent(
+  progress: BulkImportProgress
+): number {
+  if (progress.total <= 0) return 0
+
+  const phaseOffset =
+    progress.phase === 'creating'
+      ? 0
+      : progress.phase === 'uploading_text'
+        ? 1
+        : 2
+
+  const completedUnits =
+    (progress.current - 1) * STEPS_PER_CHAPTER + phaseOffset
+  const totalUnits = progress.total * STEPS_PER_CHAPTER
+
+  return Math.min(100, (completedUnits / totalUnits) * 100)
+}
+
 function unlockPayload(config: BulkImportConfig) {
   return {
     unlockType: config.unlockType,

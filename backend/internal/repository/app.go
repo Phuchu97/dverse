@@ -31,6 +31,18 @@ func publishedSeriesQuery(db *gorm.DB) *gorm.DB {
 		)`)
 }
 
+// appVisibleSeriesQuery returns series visible on the end-user app, including upcoming
+// titles that may not have published chapters yet.
+func appVisibleSeriesQuery(db *gorm.DB) *gorm.DB {
+	return visibleSeriesQuery(db).Where(`
+		series.status = 'upcoming' OR EXISTS (
+			SELECT 1 FROM chapters c
+			WHERE c.series_id = series.id
+			  AND c.status = 'published'
+			  AND c.is_deleted = false
+		)`)
+}
+
 func publishedChapterQuery(db *gorm.DB) *gorm.DB {
 	return db.Joins("JOIN series ON series.id = chapters.series_id").
 		Where("chapters.status = ? AND chapters.is_deleted = false", "published").
@@ -166,7 +178,7 @@ func (r *Repository) SearchSeries(ctx context.Context, query string, limit int) 
 
 func (r *Repository) GetPublishedSeriesBySlug(ctx context.Context, slug string) (*models.Series, error) {
 	var s models.Series
-	err := publishedSeriesQuery(r.db.WithContext(ctx)).Where("series.slug = ?", slug).First(&s).Error
+	err := appVisibleSeriesQuery(r.db.WithContext(ctx)).Where("series.slug = ?", slug).First(&s).Error
 	if err != nil {
 		return nil, err
 	}
@@ -228,6 +240,28 @@ func (r *Repository) UpsertReadingProgress(ctx context.Context, p *models.Readin
 		Columns:   []clause.Column{{Name: "user_id"}, {Name: "series_id"}},
 		DoUpdates: clause.AssignmentColumns([]string{"chapter_id", "page_number", "percent", "updated_at"}),
 	}).Create(p).Error
+}
+
+// UpsertReadingHistory records that a user read a chapter. Called at most once
+// per dedupe window (30m) per (user, chapter) by the view counting flow.
+func (r *Repository) UpsertReadingHistory(ctx context.Context, userID, seriesID, chapterID string) error {
+	now := time.Now()
+	h := &models.ReadingHistory{
+		ID:          uuid.New().String(),
+		UserID:      userID,
+		SeriesID:    seriesID,
+		ChapterID:   chapterID,
+		FirstReadAt: now,
+		LastReadAt:  now,
+		ReadCount:   1,
+	}
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "user_id"}, {Name: "chapter_id"}},
+		DoUpdates: clause.Assignments(map[string]interface{}{
+			"last_read_at": now,
+			"read_count":   gorm.Expr("reading_history.read_count + 1"),
+		}),
+	}).Create(h).Error
 }
 
 func (r *Repository) ListReadingProgress(ctx context.Context, userID string, limit, offset int) ([]models.ReadingProgress, int64, error) {
@@ -555,6 +589,36 @@ func (r *Repository) ListNewestPublishedSeriesPaginated(ctx context.Context, lim
 	return items, total, err
 }
 
+func (r *Repository) ListUpcomingSeriesPaginated(ctx context.Context, limit, offset int) ([]models.Series, int64, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	base := visibleSeriesQuery(r.db.WithContext(ctx).Model(&models.Series{})).
+		Where("series.status = ?", "upcoming")
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var items []models.Series
+	err := base.
+		Order("series.updated_at desc NULLS LAST, series.created_at desc").
+		Offset(offset).
+		Limit(limit).
+		Find(&items).Error
+	for i := range items {
+		r.loadSeriesTaxonomy(ctx, &items[i])
+	}
+	return items, total, err
+}
+
+func (r *Repository) ListUpcomingSeries(ctx context.Context, limit int) ([]models.Series, error) {
+	items, _, err := r.ListUpcomingSeriesPaginated(ctx, limit, 0)
+	return items, err
+}
+
 func (r *Repository) ListFeaturedSeries(ctx context.Context, limit int) ([]models.Series, error) {
 	if limit <= 0 {
 		limit = 8
@@ -583,7 +647,7 @@ func (r *Repository) GetLatestChapterForSeries(ctx context.Context, seriesID str
 
 func (r *Repository) GetPublishedSeriesByID(ctx context.Context, id string) (*models.Series, error) {
 	var s models.Series
-	err := publishedSeriesQuery(r.db.WithContext(ctx)).Where("series.id = ?", id).First(&s).Error
+	err := appVisibleSeriesQuery(r.db.WithContext(ctx)).Where("series.id = ?", id).First(&s).Error
 	if err != nil {
 		return nil, err
 	}
@@ -794,13 +858,11 @@ func (r *Repository) ListRankingsByViews(ctx context.Context, limit int, period 
 	q := publishedSeriesQuery(r.db.WithContext(ctx))
 	if since != nil {
 		q = q.Order(clause.Expr{
-			SQL: `(SELECT COUNT(*) FROM reading_progress rp WHERE rp.series_id = series.id AND rp.updated_at >= ?) DESC, series.created_at DESC`,
-			Vars: []interface{}{*since},
+			SQL: `(SELECT COALESCE(SUM(cvd.view_count), 0) FROM chapter_view_daily cvd WHERE cvd.series_id = series.id AND cvd.date >= ?) DESC, series.created_at DESC`,
+			Vars: []interface{}{since.UTC().Format("2006-01-02")},
 		})
 	} else {
-		q = q.Order(`(
-			SELECT COUNT(*) FROM reading_progress rp WHERE rp.series_id = series.id
-		) DESC, series.created_at DESC`)
+		q = q.Order(`series.view_count DESC, series.created_at DESC`)
 	}
 	var items []models.Series
 	err := q.Limit(limit).Find(&items).Error
@@ -855,16 +917,25 @@ func (r *Repository) BatchCountSeriesViewsSince(ctx context.Context, seriesIDs [
 		Count    int64
 	}
 	var rows []row
-	q := r.db.WithContext(ctx).
-		Model(&models.ReadingProgress{}).
-		Select("series_id, COUNT(*) as count").
-		Where("series_id IN ?", seriesIDs)
 	if since != nil {
-		q = q.Where("updated_at >= ?", *since)
-	}
-	err := q.Group("series_id").Scan(&rows).Error
-	if err != nil {
-		return nil, err
+		err := r.db.WithContext(ctx).
+			Table("chapter_view_daily").
+			Select("series_id, COALESCE(SUM(view_count), 0) as count").
+			Where("series_id IN ? AND date >= ?", seriesIDs, since.UTC().Format("2006-01-02")).
+			Group("series_id").
+			Scan(&rows).Error
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		err := r.db.WithContext(ctx).
+			Table("series").
+			Select("id as series_id, view_count as count").
+			Where("id IN ?", seriesIDs).
+			Scan(&rows).Error
+		if err != nil {
+			return nil, err
+		}
 	}
 	for _, row := range rows {
 		out[row.SeriesID] = row.Count

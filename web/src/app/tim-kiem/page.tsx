@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 export const metadata: Metadata = { title: 'Tìm kiếm' }
 
 type Props = {
-  searchParams: Promise<{ q?: string; format?: string; genreId?: string }>
+  searchParams: Promise<{ q?: string; format?: string; genreId?: string; status?: string }>
 }
 
 function SearchFallback() {
@@ -21,13 +21,14 @@ function SearchFallback() {
 }
 
 export default async function SearchPage({ searchParams }: Props) {
-  const { q, format, genreId } = await searchParams
+  const { q, format, genreId, status } = await searchParams
   return (
     <Suspense fallback={<SearchFallback />}>
       <SearchView
         initialQuery={q ?? ''}
         initialFormat={format ?? ''}
         initialGenreId={genreId ?? ''}
+        initialStatus={status ?? ''}
       />
     </Suspense>
   )

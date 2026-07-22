@@ -12,6 +12,21 @@ func (h *Handler) ListSeries(c *gin.Context) {
 	ctx := c.Request.Context()
 	limit, offset := parsePagination(c)
 
+	if c.Query("status") == "upcoming" {
+		items, total, err := h.repo.ListUpcomingSeriesPaginated(ctx, limit, offset)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"items":  enrichSeriesList(ctx, h.repo, items),
+			"total":  total,
+			"limit":  limit,
+			"offset": offset,
+		})
+		return
+	}
+
 	f := repository.PublishedSeriesFilter{
 		Search: c.Query("q"),
 		GenreID: c.Query("genreId"),
