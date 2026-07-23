@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useAuthStore } from '@/stores/auth-store'
-import { btnPrimaryFull } from '@/lib/button-styles'
+import { btnPrimaryFull, authField, authFieldLabel } from '@/lib/button-styles'
 import {
   AuthDivider,
   AuthSplitShell,
@@ -78,31 +78,20 @@ export default function RegisterPage() {
     <AuthSplitShell title="Đăng ký" subtitle="Tạo tài khoản DVERSE miễn phí">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div>
-          <label className="text-sm text-muted">Biệt danh</label>
-          <input
-            {...register('nickname')}
-            className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-accent"
-          />
+          <label className={authFieldLabel}>Biệt danh</label>
+          <input {...register('nickname')} className={authField} />
           {errors.nickname && (
             <p className="mt-1 text-xs text-red-400">{errors.nickname.message}</p>
           )}
         </div>
         <div>
-          <label className="text-sm text-muted">Email</label>
-          <input
-            {...register('email')}
-            type="email"
-            className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-accent"
-          />
+          <label className={authFieldLabel}>Email</label>
+          <input {...register('email')} type="email" className={authField} />
           {errors.email && <p className="mt-1 text-xs text-red-400">{errors.email.message}</p>}
         </div>
         <div>
-          <label className="text-sm text-muted">Mật khẩu</label>
-          <input
-            {...register('password')}
-            type="password"
-            className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-accent"
-          />
+          <label className={authFieldLabel}>Mật khẩu</label>
+          <input {...register('password')} type="password" className={authField} />
           {errors.password && (
             <p className="mt-1 text-xs text-red-400">{errors.password.message}</p>
           )}

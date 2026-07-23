@@ -125,16 +125,28 @@ html {
   }
 }
 
-@keyframes genre-dropdown-in {
+@keyframes search-panel-in {
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.96);
+    transform: translateY(-10px) scale(0.98);
   }
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
+
+@keyframes search-panel-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
 
 @keyframes genre-dropdown-out {
   from {
@@ -212,6 +224,16 @@ html {
     animation: toast-in 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
   }
 
+  .search-panel-enter {
+    animation: search-panel-in 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+    transform-origin: top right;
+  }
+
+  .search-panel-exit {
+    animation: search-panel-out 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
+    transform-origin: top right;
+  }
+
   .genre-dropdown-enter {
     animation: genre-dropdown-in 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
     transform-origin: top left;
@@ -240,7 +262,9 @@ html {
 
     .genre-dropdown-enter,
     .genre-dropdown-exit,
-    .genre-item-enter {
+    .genre-item-enter,
+    .search-panel-enter,
+    .search-panel-exit {
       animation: none;
     }
   }

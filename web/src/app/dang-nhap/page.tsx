@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useAuthStore } from '@/stores/auth-store'
-import { btnPrimaryFull } from '@/lib/button-styles'
+import { btnPrimaryFull, authField, authFieldLabel } from '@/lib/button-styles'
 import {
   AuthDivider,
   AuthSplitShell,
@@ -79,17 +79,17 @@ export default function LoginPage() {
     <AuthSplitShell title="Đăng nhập" subtitle="Chào mừng tới DVERSE!">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div>
-          <label className="text-sm text-muted">Email</label>
+          <label className={authFieldLabel}>Email</label>
           <input
             {...register('email')}
             type="email"
-            className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-accent"
+            className={authField}
           />
           {errors.email && <p className="mt-1 text-xs text-red-400">{errors.email.message}</p>}
         </div>
         <div>
           <div className="flex items-center justify-between">
-            <label className="text-sm text-muted">Mật khẩu</label>
+            <label className={authFieldLabel}>Mật khẩu</label>
             <Link href="/quen-mat-khau" className="text-xs text-accent hover:underline">
               Quên mật khẩu?
             </Link>
@@ -97,7 +97,7 @@ export default function LoginPage() {
           <input
             {...register('password')}
             type="password"
-            className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-accent"
+            className={authField}
           />
           {errors.password && (
             <p className="mt-1 text-xs text-red-400">{errors.password.message}</p>

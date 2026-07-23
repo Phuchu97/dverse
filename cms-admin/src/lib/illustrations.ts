@@ -1,5 +1,7 @@
 export const CMS_ILLUSTRATIONS = {
-  login: '/illustrations/dverse-mascot-login.png',
+  /** CMS admin login — dark: quầy cấp pass truy cập hệ thống */
+  login: '/illustrations/dverse-cms-login-dark.png',
+  loginLight: '/illustrations/dverse-cms-login-light.png',
   emptySeries: '/illustrations/dverse-empty-series.png',
   emptyChapters: '/illustrations/dverse-empty-chapters.png',
   dashboard: '/illustrations/dverse-dashboard-deco.png',

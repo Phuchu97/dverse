@@ -26,13 +26,25 @@ export const overlayContentPanel =
   'rounded-xl p-4 ring-1 ring-white/12 backdrop-blur-md sm:p-5 dark:bg-transparent!'
 
 export const overlayAuthLtr =
-  'dark:bg-gradient-to-r dark:from-background/92 dark:via-background/55 dark:to-background/15'
+  'bg-gradient-to-r from-background from-0% via-background/94 via-[36%] to-transparent to-[52%] dark:from-background/92 dark:via-background/55 dark:via-[45%] dark:to-background/15 dark:to-100%'
 
+/** Chỉ dark — light không phủ thêm để ảnh minh họa rõ */
 export const overlayAuthTop =
   'dark:bg-gradient-to-t dark:from-background/80 dark:via-transparent dark:to-background/25'
 
+/** Vùng giao form ↔ ảnh — feather + hòa nền giấy (desktop light) */
+export const overlayAuthSeam =
+  'bg-gradient-to-l from-transparent from-[38%] via-background/22 via-[62%] to-background/48 to-[100%] dark:from-transparent dark:via-background/15 dark:to-background/40'
+
 export const overlayModal =
   'bg-black/40 backdrop-blur-md dark:bg-black/55 dark:backdrop-blur-xl'
+
+/** Menu mobile — light: nền giấy đặc; dark: scrim tối */
+export const overlayMobileMenuBackdrop =
+  'bg-foreground/15 backdrop-blur-[2px] dark:bg-black/55 dark:backdrop-blur-xl'
+
+export const overlayMobileMenuPanel =
+  'bg-background/98 backdrop-blur-xl dark:bg-background/94'
 
 export const overlayModalStrong =
   'bg-black/50 backdrop-blur-lg dark:bg-black/65 dark:backdrop-blur-2xl'

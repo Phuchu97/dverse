@@ -8,6 +8,22 @@ export const CHART_COLORS = [
   'var(--chart-5)',
 ] as const
 
+/** High-contrast pair for dual-series charts (avoid chart-1 vs chart-2 teal-on-teal). */
+export const CHART_PAIR = {
+  a: 'var(--chart-1)',
+  b: 'var(--chart-3)',
+} as const
+
+export const CHART_VIEWS = {
+  chapter: CHART_PAIR.a,
+  series: CHART_PAIR.b,
+} as const
+
+export const CHART_OUTPUT = {
+  uploads: CHART_PAIR.b,
+  approved: CHART_PAIR.a,
+} as const
+
 export function buildChapterPipeline(stats: DashboardStats) {
   const inPipeline = Math.max(
     0,

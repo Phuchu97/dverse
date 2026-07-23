@@ -13,7 +13,7 @@ import {
 import type { AnalyticsDayPoint, AnalyticsOutputTrend } from '@/lib/api/dashboard'
 import {
   buildMergedChartData,
-  CHART_COLORS,
+  CHART_OUTPUT,
   chartYDomainMax,
   formatCount,
   sumPoints,
@@ -41,8 +41,16 @@ export function DashboardOutputChart({
   const uploads = data?.uploads ?? []
   const approved = data?.approved ?? []
   const series = [
-    { key: 'uploads', label: t('charts.output.uploads'), color: CHART_COLORS[0] },
-    { key: 'approved', label: t('charts.output.approved'), color: CHART_COLORS[1] },
+    {
+      key: 'uploads',
+      label: t('charts.output.uploads'),
+      color: CHART_OUTPUT.uploads,
+    },
+    {
+      key: 'approved',
+      label: t('charts.output.approved'),
+      color: CHART_OUTPUT.approved,
+    },
   ]
 
   const chartData = useMemo(
@@ -124,9 +132,22 @@ export function DashboardOutputChart({
             <Tooltip content={<OutputTooltip />} />
             <Legend
               verticalAlign='bottom'
-              height={28}
-              formatter={(value) => (
-                <span className='text-xs text-muted-foreground'>{value}</span>
+              height={32}
+              content={({ payload }) => (
+                <ul className='flex flex-wrap justify-center gap-x-5 gap-y-1 pt-2'>
+                  {payload?.map((entry) => (
+                    <li
+                      key={entry.value}
+                      className='flex items-center gap-2 text-xs text-muted-foreground'
+                    >
+                      <span
+                        className='inline-block h-2.5 w-2.5 shrink-0 rounded-sm'
+                        style={{ backgroundColor: entry.color }}
+                      />
+                      {entry.value}
+                    </li>
+                  ))}
+                </ul>
               )}
             />
             {series.map((s) => (
@@ -152,7 +173,7 @@ function OutputTooltip({
   label,
 }: {
   active?: boolean
-  payload?: { value?: number; name?: string }[]
+  payload?: { value?: number; name?: string; color?: string }[]
   label?: string
 }) {
   if (!active || !payload?.length) return null
@@ -165,7 +186,13 @@ function OutputTooltip({
             key={item.name}
             className='flex items-center justify-between gap-4 text-sm'
           >
-            <span className='text-muted-foreground'>{item.name}</span>
+            <span className='flex items-center gap-2 text-muted-foreground'>
+              <span
+                className='inline-block h-2 w-2 shrink-0 rounded-sm'
+                style={{ backgroundColor: item.color }}
+              />
+              {item.name}
+            </span>
             <span className='font-mono font-semibold tabular-nums'>
               {formatCount(Number(item.value ?? 0))}
             </span>

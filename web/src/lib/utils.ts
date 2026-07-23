@@ -19,10 +19,10 @@ export function formatDateVi(iso?: string | null): string {
 }
 
 const FORMAT_LABELS: Record<string, string> = {
-  comic: 'Truyện tranh',
-  webtoon: 'Webtoon',
-  light_novel: 'Tiểu thuyết',
-  text: 'Tiểu thuyết',
+  manga: 'Manga / Truyện tranh',
+  comic: 'Manga / Truyện tranh',
+  light_novel: 'Light Novel / Tiểu thuyết',
+  text: 'Light Novel / Tiểu thuyết',
 }
 
 export function formatSeriesFormat(format?: string): string {

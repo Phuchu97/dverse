@@ -12,7 +12,7 @@ import {
 } from 'recharts'
 import type { AnalyticsDayPoint } from '@/lib/api/dashboard'
 import { BezelCard } from '@/components/cms/bezel-card'
-import { formatCount } from '../lib/chart-data'
+import { CHART_VIEWS, formatCount } from '../lib/chart-data'
 
 function formatAxisDate(iso: string) {
   const [, month, day] = iso.split('-')
@@ -85,8 +85,28 @@ export function DashboardViewsAreaChart({
           >
               <defs>
                 <linearGradient id='chapterFill' x1='0' y1='0' x2='0' y2='1'>
-                  <stop offset='0%' stopColor='var(--chart-1)' stopOpacity={0.25} />
-                  <stop offset='100%' stopColor='var(--chart-1)' stopOpacity={0} />
+                  <stop
+                    offset='0%'
+                    stopColor={CHART_VIEWS.chapter}
+                    stopOpacity={0.28}
+                  />
+                  <stop
+                    offset='100%'
+                    stopColor={CHART_VIEWS.chapter}
+                    stopOpacity={0}
+                  />
+                </linearGradient>
+                <linearGradient id='seriesFill' x1='0' y1='0' x2='0' y2='1'>
+                  <stop
+                    offset='0%'
+                    stopColor={CHART_VIEWS.series}
+                    stopOpacity={0.12}
+                  />
+                  <stop
+                    offset='100%'
+                    stopColor={CHART_VIEWS.series}
+                    stopOpacity={0}
+                  />
                 </linearGradient>
               </defs>
               <CartesianGrid
@@ -110,30 +130,43 @@ export function DashboardViewsAreaChart({
               <Tooltip content={<ViewsTooltip />} />
               <Legend
                 verticalAlign='bottom'
-                height={28}
-                formatter={(value) => (
-                  <span className='text-xs text-muted-foreground'>{value}</span>
+                height={32}
+                content={({ payload }) => (
+                  <ul className='flex flex-wrap justify-center gap-x-5 gap-y-1 pt-2'>
+                    {payload?.map((entry) => (
+                      <li
+                        key={entry.value}
+                        className='flex items-center gap-2 text-xs text-muted-foreground'
+                      >
+                        <span
+                          className='inline-block h-2.5 w-2.5 shrink-0 rounded-full'
+                          style={{ backgroundColor: entry.color }}
+                        />
+                        {entry.value}
+                      </li>
+                    ))}
+                  </ul>
                 )}
               />
               <Area
                 type='monotone'
                 dataKey='chapter'
                 name={t('charts.views.chapter')}
-                stroke='var(--chart-1)'
+                stroke={CHART_VIEWS.chapter}
                 strokeWidth={2}
                 fill='url(#chapterFill)'
                 dot={false}
-                activeDot={{ r: 4 }}
+                activeDot={{ r: 4, fill: CHART_VIEWS.chapter }}
               />
               <Area
                 type='monotone'
                 dataKey='series'
                 name={t('charts.views.series')}
-                stroke='var(--chart-2)'
-                strokeWidth={2}
-                fill='none'
+                stroke={CHART_VIEWS.series}
+                strokeWidth={2.5}
+                fill='url(#seriesFill)'
                 dot={false}
-                activeDot={{ r: 4 }}
+                activeDot={{ r: 4, fill: CHART_VIEWS.series }}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -148,7 +181,7 @@ function ViewsTooltip({
   label,
 }: {
   active?: boolean
-  payload?: { value?: number; name?: string }[]
+  payload?: { value?: number; name?: string; color?: string }[]
   label?: string
 }) {
   if (!active || !payload?.length) return null
@@ -161,7 +194,13 @@ function ViewsTooltip({
             key={item.name}
             className='flex items-center justify-between gap-4 text-sm'
           >
-            <span className='text-muted-foreground'>{item.name}</span>
+            <span className='flex items-center gap-2 text-muted-foreground'>
+              <span
+                className='inline-block h-2 w-2 shrink-0 rounded-full'
+                style={{ backgroundColor: item.color }}
+              />
+              {item.name}
+            </span>
             <span className='font-mono font-semibold tabular-nums'>
               {formatCount(Number(item.value ?? 0))}
             </span>

@@ -23,7 +23,7 @@ export const PAGE_BACKGROUNDS = {
   },
   auth: {
     dark: '/backgrounds/dverse-bg-auth-ticket-booth.png',
-    light: '/backgrounds/dverse-bg-home-light.png',
+    light: '/backgrounds/dverse-bg-auth-ticket-booth-light.png',
   },
   library: {
     dark: '/backgrounds/dverse-bg-library.png',
@@ -72,7 +72,7 @@ const OPACITY: Partial<Record<PageBackgroundKey, { light: string; dark: string }
     dark: 'opacity-[0.28] saturate-[0.92]',
   },
   auth: {
-    light: 'opacity-[0.12] brightness-[1.05] saturate-[0.3]',
+    light: 'opacity-[0.72] saturate-[0.88]',
     dark: 'opacity-[0.35] saturate-[0.92]',
   },
   home: {
@@ -112,6 +112,10 @@ const SCRIM: Partial<Record<PageBackgroundKey, { light: string; dark: string }>>
   home: {
     light: pageScrimLightHome,
     dark: 'from-background/55 via-background/40 to-background/60',
+  },
+  auth: {
+    light: 'from-background/90 via-background/78 to-background/85',
+    dark: 'from-background/75 via-background/60 to-background/80',
   },
 }
 

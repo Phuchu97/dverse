@@ -1,15 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import {
   BookOpen,
   ChevronDown,
-  Layers,
   ScrollText,
   Tags,
+  LayoutGrid,
 } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
 import type { Genre } from '@/lib/api/types'
@@ -20,21 +20,15 @@ const CLOSE_MS = 220
 
 const FORMAT_ITEMS = [
   {
-    id: 'comic',
-    label: 'Truyện tranh',
-    desc: 'Manga & manhua',
+    id: 'manga',
+    label: 'Manga / Truyện tranh',
+    desc: 'Ảnh trang — đọc dọc hoặc ngang',
     icon: BookOpen,
   },
   {
-    id: 'webtoon',
-    label: 'Webtoon',
-    desc: 'Cuộn dọc mượt',
-    icon: Layers,
-  },
-  {
     id: 'light_novel',
-    label: 'Tiểu thuyết',
-    desc: 'Light novel & text',
+    label: 'Light Novel / Tiểu thuyết',
+    desc: 'Nội dung text cho mỗi chapter',
     icon: ScrollText,
   },
 ] as const
@@ -47,22 +41,21 @@ function useGenres() {
   })
 }
 
+function normalizeBrowseFormat(format: string | null) {
+  if (!format) return null
+  if (format === 'comic' || format === 'webtoon') return 'manga'
+  if (format === 'text' || format === 'novel') return 'light_novel'
+  return format
+}
+
 function useBrowseSelection() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const onBrowse = pathname.startsWith('/tim-kiem')
   return {
-    activeFormat: onBrowse ? searchParams.get('format') : null,
+    activeFormat: onBrowse ? normalizeBrowseFormat(searchParams.get('format')) : null,
     activeGenreId: onBrowse ? searchParams.get('genreId') : null,
   }
-}
-
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="px-2.5 pb-1 pt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-      {children}
-    </p>
-  )
 }
 
 function FormatRow({
@@ -151,7 +144,7 @@ function GenreRow({
     'genre-item-enter flex w-full items-center rounded-lg px-3 py-2 text-left text-sm transition-colors duration-200',
     selected
       ? 'bg-foreground/[0.07] font-medium text-foreground ring-1 ring-border/40'
-      : 'text-foreground/90 hover:bg-foreground/[0.04]',
+      : 'text-foreground hover:bg-foreground/[0.05]',
     variant === 'mobile' && 'rounded-xl py-2.5'
   )
 
@@ -161,7 +154,7 @@ function GenreRow({
         href={`/tim-kiem?genreId=${encodeURIComponent(genre.id)}`}
         onClick={() => onSelect?.()}
         className={className}
-        style={{ animationDelay: `${120 + index * 28}ms` }}
+        style={{ animationDelay: `${index * 28}ms` }}
       >
         {genre.name}
       </Link>
@@ -175,35 +168,26 @@ function GenreRow({
       aria-selected={selected}
       onClick={() => onSelect?.()}
       className={className}
-      style={{ animationDelay: `${120 + index * 28}ms` }}
+      style={{ animationDelay: `${index * 28}ms` }}
     >
       {genre.name}
     </button>
   )
 }
 
-function BrowseMenuPanel({
-  genres,
-  loading,
+function FormatMenuPanel({
   activeFormat,
-  activeGenreId,
   onPick,
   variant = 'desktop',
 }: {
-  genres: Genre[]
-  loading: boolean
   activeFormat: string | null
-  activeGenreId: string | null
   onPick: (href: string) => void
   variant?: 'desktop' | 'mobile'
 }) {
-  const pickFormat = (id: string) => onPick(`/tim-kiem?format=${id}`)
-  const pickGenre = (id: string) => onPick(`/tim-kiem?genreId=${encodeURIComponent(id)}`)
   const afterNavigate = () => onPick('')
 
   return (
     <div className={cn(variant === 'desktop' ? 'p-1' : 'space-y-1 py-1')}>
-      <SectionLabel>Định dạng</SectionLabel>
       <div className="space-y-0.5 px-1">
         {FORMAT_ITEMS.map((item, i) => (
           <FormatRow
@@ -213,19 +197,38 @@ function BrowseMenuPanel({
             variant={variant}
             selected={activeFormat === item.id}
             onSelect={() =>
-              variant === 'desktop' ? pickFormat(item.id) : afterNavigate()
+              variant === 'desktop'
+                ? onPick(`/tim-kiem?format=${item.id}`)
+                : afterNavigate()
             }
           />
         ))}
       </div>
+    </div>
+  )
+}
 
-      <div className="mx-2.5 my-2 border-t border-border/40" aria-hidden />
+function GenreMenuPanel({
+  genres,
+  loading,
+  activeGenreId,
+  onPick,
+  variant = 'desktop',
+}: {
+  genres: Genre[]
+  loading: boolean
+  activeGenreId: string | null
+  onPick: (href: string) => void
+  variant?: 'desktop' | 'mobile'
+}) {
+  const afterNavigate = () => onPick('')
 
-      <SectionLabel>Thể loại</SectionLabel>
+  return (
+    <div className={cn(variant === 'desktop' ? 'p-1' : 'space-y-1 py-1')}>
       <div
         className={cn(
           'space-y-0.5 px-1',
-          variant === 'desktop' && 'max-h-52 overflow-y-auto scrollbar-thin'
+          variant === 'desktop' && 'max-h-60 overflow-y-auto scrollbar-thin'
         )}
       >
         {loading && <p className="px-3 py-2 text-xs text-muted">Đang tải...</p>}
@@ -240,7 +243,9 @@ function BrowseMenuPanel({
             variant={variant}
             selected={activeGenreId === genre.id}
             onSelect={() =>
-              variant === 'desktop' ? pickGenre(genre.id) : afterNavigate()
+              variant === 'desktop'
+                ? onPick(`/tim-kiem?genreId=${encodeURIComponent(genre.id)}`)
+                : afterNavigate()
             }
           />
         ))}
@@ -249,33 +254,42 @@ function BrowseMenuPanel({
   )
 }
 
-/** Desktop — nút Thể loại + dropdown */
-export function GenreNavDropdown() {
-  const [phase, setPhase] = useState<'closed' | 'open' | 'closing'>('closed')
+function NavDropdownShell({
+  label,
+  icon: Icon,
+  active,
+  open,
+  onToggle,
+  children,
+  ariaLabel,
+  className,
+}: {
+  label: string
+  icon: typeof Tags
+  active: boolean
+  open: boolean
+  onToggle: () => void
+  children: React.ReactNode
+  ariaLabel: string
+  className?: string
+}) {
   const ref = useRef<HTMLDivElement>(null)
+  const [phase, setPhase] = useState<'closed' | 'open' | 'closing'>('closed')
   const closeTimer = useRef<number | null>(null)
-  const router = useRouter()
-  const { activeFormat, activeGenreId } = useBrowseSelection()
-  const { data: genres = [], isLoading } = useGenres()
 
-  const open = phase === 'open'
-  const visible = phase !== 'closed'
-  const active = Boolean(activeFormat || activeGenreId)
-
-  const close = useCallback(() => {
-    if (phase !== 'open') return
-    setPhase('closing')
-    if (closeTimer.current) window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setPhase('closed'), CLOSE_MS)
-  }, [phase])
-
-  const toggle = () => {
-    if (phase === 'open') close()
-    else {
+  useEffect(() => {
+    if (open) {
       if (closeTimer.current) window.clearTimeout(closeTimer.current)
       setPhase('open')
+      return
     }
-  }
+    setPhase((current) => {
+      if (current === 'closed' || current === 'closing') return current
+      if (closeTimer.current) window.clearTimeout(closeTimer.current)
+      closeTimer.current = window.setTimeout(() => setPhase('closed'), CLOSE_MS)
+      return 'closing'
+    })
+  }, [open])
 
   useEffect(() => {
     return () => {
@@ -284,12 +298,12 @@ export function GenreNavDropdown() {
   }, [])
 
   useEffect(() => {
-    if (!open) return
+    if (phase !== 'open') return
     const onPointerDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) close()
+      if (!ref.current?.contains(e.target as Node)) onToggle()
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
+      if (e.key === 'Escape') onToggle()
     }
     document.addEventListener('mousedown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -297,20 +311,17 @@ export function GenreNavDropdown() {
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [open, close])
+  }, [phase, onToggle])
 
-  const pick = (href: string) => {
-    if (href) router.push(href)
-    close()
-  }
+  const visible = phase !== 'closed'
 
   return (
-    <div ref={ref} className="relative hidden lg:block">
+    <div ref={ref} className={cn('relative hidden lg:block', className)}>
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="listbox"
-        onClick={toggle}
+        onClick={onToggle}
         className={cn(
           'group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-[0.8125rem] font-medium transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]',
           active || open ? 'text-foreground' : 'text-muted hover:text-foreground'
@@ -325,14 +336,14 @@ export function GenreNavDropdown() {
               : 'scale-95 opacity-0 group-hover:scale-100 group-hover:bg-foreground/[0.05] group-hover:opacity-100 group-hover:ring-1 group-hover:ring-border/30'
           )}
         />
-        <Tags
+        <Icon
           className={cn(
             'relative h-3.5 w-3.5 shrink-0 transition-all duration-300',
             active || open ? 'text-accent' : 'text-muted group-hover:text-accent'
           )}
           strokeWidth={ICON_STROKE}
         />
-        <span className="relative">Thể loại</span>
+        <span className="relative">{label}</span>
         <ChevronDown
           className={cn(
             'relative h-3 w-3 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
@@ -353,16 +364,10 @@ export function GenreNavDropdown() {
           <div className="rounded-2xl bg-foreground/[0.03] p-1 ring-1 ring-border/45 shadow-lift">
             <div
               role="listbox"
-              aria-label="Chọn định dạng hoặc thể loại"
+              aria-label={ariaLabel}
               className="overflow-hidden rounded-[calc(var(--radius-2xl)-0.25rem)] bg-card/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
             >
-              <BrowseMenuPanel
-                genres={genres}
-                loading={isLoading}
-                activeFormat={activeFormat}
-                activeGenreId={activeGenreId}
-                onPick={pick}
-              />
+              {children}
             </div>
           </div>
         </div>
@@ -371,15 +376,79 @@ export function GenreNavDropdown() {
   )
 }
 
-/** Mobile menu — accordion thể loại */
-export function GenreNavMobile({ onNavigate }: { onNavigate?: () => void }) {
-  const [expanded, setExpanded] = useState(false)
-  const { activeFormat, activeGenreId } = useBrowseSelection()
-  const { data: genres = [], isLoading } = useGenres()
-  const active = Boolean(activeFormat || activeGenreId)
+/** Desktop — dropdown định dạng */
+export function FormatNavDropdown() {
+  const [open, setOpen] = useState(false)
+  const router = useRouter()
+  const { activeFormat } = useBrowseSelection()
+
+  const pick = (href: string) => {
+    if (href) router.push(href)
+    setOpen(false)
+  }
 
   return (
-    <div className="nav-menu-reveal space-y-1" style={{ animationDelay: '320ms' }}>
+    <NavDropdownShell
+      label="Định dạng"
+      icon={LayoutGrid}
+      active={Boolean(activeFormat)}
+      open={open}
+      onToggle={() => setOpen((v) => !v)}
+      ariaLabel="Chọn định dạng nội dung"
+    >
+      <FormatMenuPanel activeFormat={activeFormat} onPick={pick} />
+    </NavDropdownShell>
+  )
+}
+
+/** Desktop — dropdown thể loại */
+export function GenreNavDropdown() {
+  const [open, setOpen] = useState(false)
+  const router = useRouter()
+  const { activeGenreId } = useBrowseSelection()
+  const { data: genres = [], isLoading } = useGenres()
+
+  const pick = (href: string) => {
+    if (href) router.push(href)
+    setOpen(false)
+  }
+
+  return (
+    <NavDropdownShell
+      label="Thể loại"
+      icon={Tags}
+      active={Boolean(activeGenreId)}
+      open={open}
+      onToggle={() => setOpen((v) => !v)}
+      ariaLabel="Chọn thể loại"
+    >
+      <GenreMenuPanel
+        genres={genres}
+        loading={isLoading}
+        activeGenreId={activeGenreId}
+        onPick={pick}
+      />
+    </NavDropdownShell>
+  )
+}
+
+function MobileAccordion({
+  label,
+  icon: Icon,
+  active,
+  children,
+  delayMs,
+}: {
+  label: string
+  icon: typeof Tags
+  active: boolean
+  children: React.ReactNode
+  delayMs: string
+}) {
+  const [expanded, setExpanded] = useState(false)
+
+  return (
+    <div className="nav-menu-reveal space-y-1" style={{ animationDelay: delayMs }}>
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
@@ -387,13 +456,13 @@ export function GenreNavMobile({ onNavigate }: { onNavigate?: () => void }) {
         className={cn(
           'flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
           active
-            ? 'bg-accent/10 text-accent ring-1 ring-accent/20'
-            : 'text-foreground/90 hover:bg-foreground/[0.04]'
+            ? 'bg-accent/12 text-accent ring-1 ring-accent/25'
+            : 'text-foreground hover:bg-foreground/[0.05]'
         )}
       >
         <span className="flex items-center gap-3">
-          <Tags className="h-5 w-5" strokeWidth={ICON_STROKE} />
-          Thể loại
+          <Icon className="h-5 w-5" strokeWidth={ICON_STROKE} />
+          {label}
         </span>
         <ChevronDown
           className={cn(
@@ -411,20 +480,56 @@ export function GenreNavMobile({ onNavigate }: { onNavigate?: () => void }) {
         )}
       >
         <div className="overflow-hidden">
-          <div className="ml-1 rounded-2xl bg-foreground/[0.03] p-1 ring-1 ring-border/35">
-            <div className="rounded-[calc(var(--radius-2xl)-0.25rem)] bg-card/80 px-1">
-              <BrowseMenuPanel
-                genres={genres}
-                loading={isLoading}
-                activeFormat={activeFormat}
-                activeGenreId={activeGenreId}
-                onPick={() => onNavigate?.()}
-                variant="mobile"
-              />
+          <div className="ml-1 rounded-2xl bg-foreground/[0.04] p-1 ring-1 ring-border/45">
+            <div className="rounded-[calc(var(--radius-2xl)-0.25rem)] bg-card px-1">
+              {children}
             </div>
           </div>
         </div>
       </div>
     </div>
+  )
+}
+
+/** Mobile menu — accordion định dạng */
+export function FormatNavMobile({ onNavigate }: { onNavigate?: () => void }) {
+  const { activeFormat } = useBrowseSelection()
+
+  return (
+    <MobileAccordion
+      label="Định dạng"
+      icon={LayoutGrid}
+      active={Boolean(activeFormat)}
+      delayMs="300ms"
+    >
+      <FormatMenuPanel
+        activeFormat={activeFormat}
+        onPick={() => onNavigate?.()}
+        variant="mobile"
+      />
+    </MobileAccordion>
+  )
+}
+
+/** Mobile menu — accordion thể loại */
+export function GenreNavMobile({ onNavigate }: { onNavigate?: () => void }) {
+  const { activeGenreId } = useBrowseSelection()
+  const { data: genres = [], isLoading } = useGenres()
+
+  return (
+    <MobileAccordion
+      label="Thể loại"
+      icon={Tags}
+      active={Boolean(activeGenreId)}
+      delayMs="360ms"
+    >
+      <GenreMenuPanel
+        genres={genres}
+        loading={isLoading}
+        activeGenreId={activeGenreId}
+        onPick={() => onNavigate?.()}
+        variant="mobile"
+      />
+    </MobileAccordion>
   )
 }

@@ -5,27 +5,28 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
-  BookOpen,
   ChevronRight,
   Home,
   Library,
+  LogOut,
   Menu,
   Search,
   TrendingUp,
   User,
   X,
 } from 'lucide-react'
-import { GenreNavDropdown, GenreNavMobile } from '@/components/layout/genre-nav'
+import { GenreNavDropdown, GenreNavMobile, FormatNavDropdown, FormatNavMobile } from '@/components/layout/genre-nav'
+import { NavSearchDropdown } from '@/components/layout/nav-search-dropdown'
 import { btnPillIcon, btnPrimaryPillHeader } from '@/lib/button-styles'
 import { cn } from '@/lib/utils'
-import { overlayModal } from '@/lib/overlays'
-import { NAV_SHELL, SITE_FOOTER_ID } from '@/lib/layout'
-import { focusPageSearchInput } from '@/lib/search'
+import { overlayMobileMenuBackdrop, overlayMobileMenuPanel } from '@/lib/overlays'
+import { NAV_SHELL } from '@/lib/layout'
 import { useScrollHide } from '@/lib/hooks/use-scroll-hide'
-import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { ThemeToggle, ThemeSwitch } from '@/components/ui/theme-toggle'
 import { NotificationBell } from '@/components/layout/notification-bell'
-import { ServiceLinksRow } from '@/components/layout/service-links-row'
-import { useAuthStore } from '@/stores/auth-store'
+import { useAuthStore, useIsGuest } from '@/stores/auth-store'
+
+export { SiteFooter } from '@/components/layout/site-footer'
 
 const ICON_STROKE = 1.5
 
@@ -92,23 +93,25 @@ export function SiteMain({ children }: { children: React.ReactNode }) {
   )
 }
 
-function NavBrand() {
+function NavBrand({ compact }: { compact?: boolean }) {
   return (
     <Link
       href="/"
-      className="group flex h-12 shrink-0 items-center gap-2.5 transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:opacity-90 active:scale-[0.98]"
+      className="group flex shrink-0 items-center transition-opacity duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:opacity-90 active:scale-[0.98]"
     >
-      <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-foreground/[0.04] ring-1 ring-border/40">
+      <span
+        className={cn(
+          'relative flex items-center justify-center overflow-hidden rounded-xl bg-foreground/[0.04] ring-1 ring-border/40 transition-transform duration-300 group-hover:ring-accent/20',
+          compact ? 'h-10 w-10' : 'h-11 w-11 sm:h-12 sm:w-12'
+        )}
+      >
         <Image
           src="/images/logo-dverse.jpeg"
           alt="DVERSE"
-          width={28}
-          height={28}
-          className="rounded-md object-cover"
+          width={compact ? 40 : 48}
+          height={compact ? 40 : 48}
+          className="h-full w-full object-cover"
         />
-      </span>
-      <span className="hidden text-[0.9375rem] font-semibold tracking-tight sm:inline">
-        DVERSE
       </span>
     </Link>
   )
@@ -155,151 +158,19 @@ function DesktopNavLinks({ pathname }: { pathname: string }) {
   )
 }
 
-function ExpandableSearch({
-  open,
-  onOpenChange,
-  className,
-  delegateFocusToPage,
-  onDelegateFocus,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  className?: string
-  /** Trên trang /tim-kiem: chỉ focus input trang, không mở ô tìm trên navbar */
-  delegateFocusToPage?: boolean
-  onDelegateFocus?: () => void
-}) {
-  const router = useRouter()
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [query, setQuery] = useState('')
-
-  const openNavSearch = () => {
-    if (delegateFocusToPage) {
-      focusPageSearchInput()
-      onDelegateFocus?.()
-      return
-    }
-    setQuery('')
-    onOpenChange(true)
-  }
-
-  useEffect(() => {
-    if (!open || delegateFocusToPage) return
-    const t = window.setTimeout(() => inputRef.current?.focus(), 50)
-    return () => window.clearTimeout(t)
-  }, [open, delegateFocusToPage])
-
-  useEffect(() => {
-    if (!open || delegateFocusToPage) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onOpenChange(false)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open, onOpenChange, delegateFocusToPage])
-
-  const submit = () => {
-    const q = query.trim()
-    if (q) router.push(`/tim-kiem?q=${encodeURIComponent(q)}`)
-    else router.push('/tim-kiem')
-    onOpenChange(false)
-  }
-
-  if (!open || delegateFocusToPage) {
-    return (
-      <button
-        type="button"
-        aria-label={delegateFocusToPage ? 'Focus ô tìm kiếm' : 'Mở tìm kiếm'}
-        onClick={openNavSearch}
-        className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/40 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-          'hover:bg-foreground/[0.05] hover:ring-accent/25 active:scale-[0.95]',
-          className
-        )}
-      >
-        <Search className="h-4 w-4 text-muted" strokeWidth={ICON_STROKE} />
-      </button>
-    )
-  }
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        submit()
-      }}
-      className={cn('nav-search-expand flex min-w-0 flex-1 items-center gap-1.5', className)}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-foreground/[0.05] py-1.5 pl-3 pr-2 ring-1 ring-border/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-        <Search className="h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={ICON_STROKE} />
-        <input
-          ref={inputRef}
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm truyện, tác giả..."
-          aria-label="Tìm truyện, tác giả"
-          className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted"
-        />
-      </div>
-      <button
-        type="button"
-        aria-label="Đóng tìm kiếm"
-        onClick={() => onOpenChange(false)}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border/40 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-foreground/[0.05] hover:ring-accent/25 active:scale-[0.95]"
-      >
-        <X className="h-4 w-4 text-muted" strokeWidth={ICON_STROKE} />
-      </button>
-    </form>
-  )
-}
-
-function AuthAction() {
-  const user = useAuthStore((s) => s.user)
-
-  if (user?.isGuest) {
-    return (
-      <Link
-        href="/dang-nhap"
-        className={cn('group shrink-0 gap-1', btnPrimaryPillHeader)}
-      >
-        <span>Đăng nhập</span>
-        <span className={btnPillIcon}>
-          <ChevronRight className="h-3.5 w-3.5" strokeWidth={ICON_STROKE} />
-        </span>
-      </Link>
-    )
-  }
-
-  return (
-    <Link
-      href="/tai-khoan"
-      className="group inline-flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-2 pr-3.5 text-sm font-medium ring-1 ring-border/45 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:ring-accent/30 active:scale-[0.97]"
-    >
-      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/15 text-accent ring-1 ring-accent/20">
-        <User className="h-3.5 w-3.5" strokeWidth={ICON_STROKE} />
-      </span>
-      <span className="max-w-[7rem] truncate">{user?.nickname ?? 'Tài khoản'}</span>
-    </Link>
-  )
-}
-
 function MobileMenu({
   open,
   onClose,
   pathname,
-  searchOpen,
-  onSearchOpenChange,
-  delegateSearchFocus,
 }: {
   open: boolean
   onClose: () => void
   pathname: string
-  searchOpen: boolean
-  onSearchOpenChange: (open: boolean) => void
-  delegateSearchFocus?: boolean
 }) {
+  const router = useRouter()
   const panelRef = useRef<HTMLDivElement>(null)
+  const logout = useAuthStore((s) => s.logout)
+  const isGuest = useIsGuest()
 
   useEffect(() => {
     if (!open) return
@@ -321,11 +192,14 @@ function MobileMenu({
 
   useEffect(() => {
     onClose()
-    onSearchOpenChange(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
 
   if (!open) return null
+
+  const menuLinks = BOTTOM_NAV_LINKS.filter(
+    (item) => item.href !== '/tai-khoan' && item.href !== '/tim-kiem'
+  )
 
   return (
     <div
@@ -337,13 +211,37 @@ function MobileMenu({
       <button
         type="button"
         aria-label="Đóng menu"
-        className={cn('overlay-enter absolute inset-0', overlayModal)}
+        className={cn('overlay-enter absolute inset-0', overlayMobileMenuBackdrop)}
         onClick={onClose}
       />
 
-      <div ref={panelRef} className="relative flex min-h-dvh flex-col px-5 pb-8 pt-24">
-        <div className="mx-auto w-full max-w-sm space-y-1">
-          {BOTTOM_NAV_LINKS.map(({ href, label, icon: Icon, match }, index) => {
+      <div
+        ref={panelRef}
+        className={cn(
+          'relative flex min-h-dvh flex-col px-5 pb-8 pt-20 shadow-[inset_1px_0_0_var(--border)]',
+          overlayMobileMenuPanel
+        )}
+      >
+        <div
+          className="nav-menu-reveal mx-auto mb-6 flex w-full max-w-sm items-center justify-between"
+          style={{ animationDelay: '40ms' }}
+        >
+          <NavBrand compact />
+          <div className="flex items-center gap-2">
+            <ThemeSwitch />
+            <button
+              type="button"
+              aria-label="Đóng menu"
+              onClick={onClose}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-foreground/[0.04] ring-1 ring-border/50 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-foreground/[0.07] hover:ring-accent/25 active:scale-[0.95]"
+            >
+              <X className="h-5 w-5 text-foreground" strokeWidth={ICON_STROKE} />
+            </button>
+          </div>
+        </div>
+
+        <div className="mx-auto w-full max-w-sm flex-1 space-y-1">
+          {menuLinks.map(({ href, label, icon: Icon, match }, index) => {
             const active = match(pathname)
             return (
               <Link
@@ -353,8 +251,8 @@ function MobileMenu({
                 className={cn(
                   'nav-menu-reveal flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base font-medium transition-colors duration-300',
                   active
-                    ? 'bg-accent/10 text-accent ring-1 ring-accent/20'
-                    : 'text-foreground/90 hover:bg-foreground/[0.04]'
+                    ? 'bg-accent/12 text-accent ring-1 ring-accent/25'
+                    : 'text-foreground hover:bg-foreground/[0.05]'
                 )}
                 onClick={onClose}
               >
@@ -363,24 +261,69 @@ function MobileMenu({
               </Link>
             )
           })}
+          <FormatNavMobile onNavigate={onClose} />
           <GenreNavMobile onNavigate={onClose} />
         </div>
 
         <div
-          className="nav-menu-reveal mx-auto mt-8 flex w-full max-w-sm items-center gap-3"
-          style={{ animationDelay: '380ms' }}
+          className="nav-menu-reveal mx-auto mt-8 w-full max-w-sm space-y-4 border-t border-border/60 pt-6"
+          style={{ animationDelay: '420ms' }}
         >
-          <ExpandableSearch
-            open={delegateSearchFocus ? false : searchOpen}
-            onOpenChange={onSearchOpenChange}
-            delegateFocusToPage={delegateSearchFocus}
-            onDelegateFocus={onClose}
-            className="w-full max-w-none"
-          />
-          <ThemeToggle />
+          {isGuest ? (
+            <Link
+              href="/dang-nhap"
+              onClick={onClose}
+              className="flex w-full items-center justify-center rounded-2xl bg-btn-primary px-4 py-3.5 text-sm font-medium text-btn-primary-fg transition-all duration-300 hover:bg-btn-primary-hover active:scale-[0.98]"
+            >
+              Đăng nhập
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                logout()
+                onClose()
+                router.push('/')
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-medium text-destructive ring-1 ring-destructive/25 transition-all duration-300 hover:bg-destructive/10 active:scale-[0.98]"
+            >
+              <LogOut className="h-4 w-4" strokeWidth={ICON_STROKE} />
+              Đăng xuất
+            </button>
+          )}
         </div>
       </div>
     </div>
+  )
+}
+
+function AuthAction() {
+  const user = useAuthStore((s) => s.user)
+
+  if (user?.isGuest) {
+    return (
+      <Link
+        href="/dang-nhap"
+        className={cn('group hidden shrink-0 gap-1 lg:inline-flex', btnPrimaryPillHeader)}
+      >
+        <span>Đăng nhập</span>
+        <span className={btnPillIcon}>
+          <ChevronRight className="h-3.5 w-3.5" strokeWidth={ICON_STROKE} />
+        </span>
+      </Link>
+    )
+  }
+
+  return (
+    <Link
+      href="/tai-khoan"
+      className="group hidden shrink-0 items-center gap-2 rounded-full py-1.5 pl-2 pr-3.5 text-sm font-medium ring-1 ring-border/45 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:ring-accent/30 active:scale-[0.97] lg:inline-flex"
+    >
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/15 text-accent ring-1 ring-accent/20">
+        <User className="h-3.5 w-3.5" strokeWidth={ICON_STROKE} />
+      </span>
+      <span className="max-w-[7rem] truncate">{user?.nickname ?? 'Tài khoản'}</span>
+    </Link>
   )
 }
 
@@ -401,9 +344,7 @@ export function SiteHeader() {
 
   const isReader = isReaderRoute(pathname)
   const isSearchPage = pathname.startsWith('/tim-kiem')
-  const navSearchExpanded = searchOpen && !isSearchPage
-  // Immersive reader: chrome tự ẩn khi cuộn xuống, hiện lại khi cuộn lên
-  const immersiveHidden = isReader && scrollHidden && !menuOpen
+  const immersiveHidden = isReader && scrollHidden && !menuOpen && !searchOpen
 
   return (
     <>
@@ -426,34 +367,24 @@ export function SiteHeader() {
 
             <div className="min-w-0 flex-1 rounded-full bg-foreground/[0.03] p-1 ring-1 ring-border/40 shadow-soft">
               <div className="flex h-12 items-center gap-2 rounded-full bg-card/70 px-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl sm:gap-3 sm:px-3">
-                {!navSearchExpanded && (
-                  <>
-                    <DesktopNavLinks pathname={pathname} />
-                    <GenreNavDropdown />
-                  </>
-                )}
+                <DesktopNavLinks pathname={pathname} />
+                <FormatNavDropdown />
+                <GenreNavDropdown />
 
-                <div
-                  className={cn(
-                    'flex min-w-0 items-center gap-1.5 sm:gap-2',
-                    navSearchExpanded ? 'flex-1' : 'ml-auto'
-                  )}
-                >
-                <ExpandableSearch
-                  open={navSearchExpanded}
-                  onOpenChange={setSearchOpen}
-                  delegateFocusToPage={isSearchPage}
-                  onDelegateFocus={() => setMenuOpen(false)}
-                  className={cn(navSearchExpanded && 'flex-1')}
-                />
+                <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
+                  <NavSearchDropdown
+                    open={searchOpen && !isSearchPage}
+                    onOpenChange={setSearchOpen}
+                    delegateFocusToPage={isSearchPage}
+                    onDelegateFocus={() => setMenuOpen(false)}
+                  />
 
-                <ThemeToggle className="hidden lg:flex" />
+                  <ThemeToggle className="hidden lg:flex" />
 
-                {!navSearchExpanded && <NotificationBell />}
+                  <NotificationBell />
 
-                <AuthAction />
+                  <AuthAction />
 
-                {!navSearchExpanded && (
                   <button
                     type="button"
                     aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
@@ -476,7 +407,6 @@ export function SiteHeader() {
                       strokeWidth={ICON_STROKE}
                     />
                   </button>
-                )}
                 </div>
               </div>
             </div>
@@ -486,11 +416,11 @@ export function SiteHeader() {
 
       <MobileMenu
         open={menuOpen}
-        onClose={() => setMenuOpen(false)}
+        onClose={() => {
+          setMenuOpen(false)
+          setSearchOpen(false)
+        }}
         pathname={pathname}
-        searchOpen={searchOpen}
-        onSearchOpenChange={setSearchOpen}
-        delegateSearchFocus={isSearchPage}
       />
 
       <div className="h-[4.25rem] shrink-0" aria-hidden />
@@ -541,49 +471,3 @@ export function MobileBottomNav() {
   )
 }
 
-export function SiteFooter() {
-  const pathname = usePathname()
-
-  // Reader + auth: footer ẩn để tập trung nội dung
-  if (isReaderRoute(pathname) || isAuthRoute(pathname)) return null
-
-  return (
-    <footer
-      id={SITE_FOOTER_ID}
-      className="mt-auto border-t border-border/40 bg-background/40 backdrop-blur-md"
-    >
-      <div
-        className={cn(
-          NAV_SHELL,
-          'flex flex-col gap-5 py-10 sm:flex-row sm:items-center sm:justify-between'
-        )}
-      >
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10 ring-1 ring-accent/15">
-            <BookOpen className="h-4 w-4 text-accent" strokeWidth={ICON_STROKE} />
-          </span>
-          <span className="max-w-xs text-sm leading-relaxed text-muted">
-            Đọc truyện tranh, webtoon và tiểu thuyết trên DVERSE
-          </span>
-        </div>
-        <div className="flex flex-col items-start gap-3 sm:items-end">
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-            <Link href="/dieu-khoan" className="transition-colors duration-300 hover:text-foreground">
-              Điều khoản
-            </Link>
-            <Link href="/chinh-sach" className="transition-colors duration-300 hover:text-foreground">
-              Chính sách
-            </Link>
-            <Link href="/faq" className="transition-colors duration-300 hover:text-foreground">
-              FAQ
-            </Link>
-            <Link href="/lien-he" className="transition-colors duration-300 hover:text-foreground">
-              Liên hệ
-            </Link>
-          </div>
-          <ServiceLinksRow />
-        </div>
-      </div>
-    </footer>
-  )
-}
