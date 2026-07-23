@@ -43,10 +43,11 @@ import { Route as AuthenticatedAppUsersIndexRouteImport } from './routes/_authen
 import { Route as ClerkAuthenticatedUserManagementRouteImport } from './routes/clerk/_authenticated/user-management'
 import { Route as ClerkauthSignUpRouteImport } from './routes/clerk/(auth)/sign-up'
 import { Route as ClerkauthSignInRouteImport } from './routes/clerk/(auth)/sign-in'
-import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
-import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
-import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
-import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
+import { Route as AuthenticatedSystemServiceLinksRouteImport } from './routes/_authenticated/system/service-links'
+import { Route as AuthenticatedSystemNotificationsRouteImport } from './routes/_authenticated/system/notifications'
+import { Route as AuthenticatedSystemNotificationRulesRouteImport } from './routes/_authenticated/system/notification-rules'
+import { Route as AuthenticatedSystemCacheRouteImport } from './routes/_authenticated/system/cache'
+import { Route as AuthenticatedSystemAppConfigRouteImport } from './routes/_authenticated/system/app-config'
 import { Route as AuthenticatedModerationReportsRouteImport } from './routes/_authenticated/moderation/reports'
 import { Route as AuthenticatedModerationForbiddenWordsRouteImport } from './routes/_authenticated/moderation/forbidden-words'
 import { Route as AuthenticatedMetadataTypeRouteImport } from './routes/_authenticated/metadata/$type'
@@ -240,29 +241,35 @@ const ClerkauthSignInRoute = ClerkauthSignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => ClerkauthRouteRoute,
 } as any)
-const AuthenticatedSettingsNotificationsRoute =
-  AuthenticatedSettingsNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+const AuthenticatedSystemServiceLinksRoute =
+  AuthenticatedSystemServiceLinksRouteImport.update({
+    id: '/system/service-links',
+    path: '/system/service-links',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSettingsDisplayRoute =
-  AuthenticatedSettingsDisplayRouteImport.update({
-    id: '/display',
-    path: '/display',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+const AuthenticatedSystemNotificationsRoute =
+  AuthenticatedSystemNotificationsRouteImport.update({
+    id: '/system/notifications',
+    path: '/system/notifications',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSettingsAppearanceRoute =
-  AuthenticatedSettingsAppearanceRouteImport.update({
-    id: '/appearance',
-    path: '/appearance',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+const AuthenticatedSystemNotificationRulesRoute =
+  AuthenticatedSystemNotificationRulesRouteImport.update({
+    id: '/system/notification-rules',
+    path: '/system/notification-rules',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSettingsAccountRoute =
-  AuthenticatedSettingsAccountRouteImport.update({
-    id: '/account',
-    path: '/account',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+const AuthenticatedSystemCacheRoute =
+  AuthenticatedSystemCacheRouteImport.update({
+    id: '/system/cache',
+    path: '/system/cache',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSystemAppConfigRoute =
+  AuthenticatedSystemAppConfigRouteImport.update({
+    id: '/system/app-config',
+    path: '/system/app-config',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedModerationReportsRoute =
   AuthenticatedModerationReportsRouteImport.update({
@@ -365,10 +372,11 @@ export interface FileRoutesByFullPath {
   '/metadata/$type': typeof AuthenticatedMetadataTypeRoute
   '/moderation/forbidden-words': typeof AuthenticatedModerationForbiddenWordsRoute
   '/moderation/reports': typeof AuthenticatedModerationReportsRoute
-  '/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
-  '/settings/display': typeof AuthenticatedSettingsDisplayRoute
-  '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/system/app-config': typeof AuthenticatedSystemAppConfigRoute
+  '/system/cache': typeof AuthenticatedSystemCacheRoute
+  '/system/notification-rules': typeof AuthenticatedSystemNotificationRulesRoute
+  '/system/notifications': typeof AuthenticatedSystemNotificationsRoute
+  '/system/service-links': typeof AuthenticatedSystemServiceLinksRoute
   '/clerk/sign-in': typeof ClerkauthSignInRoute
   '/clerk/sign-up': typeof ClerkauthSignUpRoute
   '/clerk/user-management': typeof ClerkAuthenticatedUserManagementRoute
@@ -414,10 +422,11 @@ export interface FileRoutesByTo {
   '/metadata/$type': typeof AuthenticatedMetadataTypeRoute
   '/moderation/forbidden-words': typeof AuthenticatedModerationForbiddenWordsRoute
   '/moderation/reports': typeof AuthenticatedModerationReportsRoute
-  '/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
-  '/settings/display': typeof AuthenticatedSettingsDisplayRoute
-  '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/system/app-config': typeof AuthenticatedSystemAppConfigRoute
+  '/system/cache': typeof AuthenticatedSystemCacheRoute
+  '/system/notification-rules': typeof AuthenticatedSystemNotificationRulesRoute
+  '/system/notifications': typeof AuthenticatedSystemNotificationsRoute
+  '/system/service-links': typeof AuthenticatedSystemServiceLinksRoute
   '/clerk/sign-in': typeof ClerkauthSignInRoute
   '/clerk/sign-up': typeof ClerkauthSignUpRoute
   '/clerk/user-management': typeof ClerkAuthenticatedUserManagementRoute
@@ -468,10 +477,11 @@ export interface FileRoutesById {
   '/_authenticated/metadata/$type': typeof AuthenticatedMetadataTypeRoute
   '/_authenticated/moderation/forbidden-words': typeof AuthenticatedModerationForbiddenWordsRoute
   '/_authenticated/moderation/reports': typeof AuthenticatedModerationReportsRoute
-  '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
-  '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
-  '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
-  '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/_authenticated/system/app-config': typeof AuthenticatedSystemAppConfigRoute
+  '/_authenticated/system/cache': typeof AuthenticatedSystemCacheRoute
+  '/_authenticated/system/notification-rules': typeof AuthenticatedSystemNotificationRulesRoute
+  '/_authenticated/system/notifications': typeof AuthenticatedSystemNotificationsRoute
+  '/_authenticated/system/service-links': typeof AuthenticatedSystemServiceLinksRoute
   '/clerk/(auth)/sign-in': typeof ClerkauthSignInRoute
   '/clerk/(auth)/sign-up': typeof ClerkauthSignUpRoute
   '/clerk/_authenticated/user-management': typeof ClerkAuthenticatedUserManagementRoute
@@ -520,10 +530,11 @@ export interface FileRouteTypes {
     | '/metadata/$type'
     | '/moderation/forbidden-words'
     | '/moderation/reports'
-    | '/settings/account'
-    | '/settings/appearance'
-    | '/settings/display'
-    | '/settings/notifications'
+    | '/system/app-config'
+    | '/system/cache'
+    | '/system/notification-rules'
+    | '/system/notifications'
+    | '/system/service-links'
     | '/clerk/sign-in'
     | '/clerk/sign-up'
     | '/clerk/user-management'
@@ -569,10 +580,11 @@ export interface FileRouteTypes {
     | '/metadata/$type'
     | '/moderation/forbidden-words'
     | '/moderation/reports'
-    | '/settings/account'
-    | '/settings/appearance'
-    | '/settings/display'
-    | '/settings/notifications'
+    | '/system/app-config'
+    | '/system/cache'
+    | '/system/notification-rules'
+    | '/system/notifications'
+    | '/system/service-links'
     | '/clerk/sign-in'
     | '/clerk/sign-up'
     | '/clerk/user-management'
@@ -622,10 +634,11 @@ export interface FileRouteTypes {
     | '/_authenticated/metadata/$type'
     | '/_authenticated/moderation/forbidden-words'
     | '/_authenticated/moderation/reports'
-    | '/_authenticated/settings/account'
-    | '/_authenticated/settings/appearance'
-    | '/_authenticated/settings/display'
-    | '/_authenticated/settings/notifications'
+    | '/_authenticated/system/app-config'
+    | '/_authenticated/system/cache'
+    | '/_authenticated/system/notification-rules'
+    | '/_authenticated/system/notifications'
+    | '/_authenticated/system/service-links'
     | '/clerk/(auth)/sign-in'
     | '/clerk/(auth)/sign-up'
     | '/clerk/_authenticated/user-management'
@@ -905,33 +918,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClerkauthSignInRouteImport
       parentRoute: typeof ClerkauthRouteRoute
     }
-    '/_authenticated/settings/notifications': {
-      id: '/_authenticated/settings/notifications'
-      path: '/notifications'
-      fullPath: '/settings/notifications'
-      preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    '/_authenticated/system/service-links': {
+      id: '/_authenticated/system/service-links'
+      path: '/system/service-links'
+      fullPath: '/system/service-links'
+      preLoaderRoute: typeof AuthenticatedSystemServiceLinksRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/settings/display': {
-      id: '/_authenticated/settings/display'
-      path: '/display'
-      fullPath: '/settings/display'
-      preLoaderRoute: typeof AuthenticatedSettingsDisplayRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    '/_authenticated/system/notifications': {
+      id: '/_authenticated/system/notifications'
+      path: '/system/notifications'
+      fullPath: '/system/notifications'
+      preLoaderRoute: typeof AuthenticatedSystemNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/settings/appearance': {
-      id: '/_authenticated/settings/appearance'
-      path: '/appearance'
-      fullPath: '/settings/appearance'
-      preLoaderRoute: typeof AuthenticatedSettingsAppearanceRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    '/_authenticated/system/notification-rules': {
+      id: '/_authenticated/system/notification-rules'
+      path: '/system/notification-rules'
+      fullPath: '/system/notification-rules'
+      preLoaderRoute: typeof AuthenticatedSystemNotificationRulesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/settings/account': {
-      id: '/_authenticated/settings/account'
-      path: '/account'
-      fullPath: '/settings/account'
-      preLoaderRoute: typeof AuthenticatedSettingsAccountRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    '/_authenticated/system/cache': {
+      id: '/_authenticated/system/cache'
+      path: '/system/cache'
+      fullPath: '/system/cache'
+      preLoaderRoute: typeof AuthenticatedSystemCacheRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/system/app-config': {
+      id: '/_authenticated/system/app-config'
+      path: '/system/app-config'
+      fullPath: '/system/app-config'
+      preLoaderRoute: typeof AuthenticatedSystemAppConfigRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/moderation/reports': {
       id: '/_authenticated/moderation/reports'
@@ -1028,20 +1048,11 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedSettingsRouteRouteChildren {
-  AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
-  AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
-  AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
-  AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
 }
 
 const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteChildren =
   {
-    AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
-    AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
-    AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
-    AuthenticatedSettingsNotificationsRoute:
-      AuthenticatedSettingsNotificationsRoute,
     AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
   }
 
@@ -1062,6 +1073,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMetadataTypeRoute: typeof AuthenticatedMetadataTypeRoute
   AuthenticatedModerationForbiddenWordsRoute: typeof AuthenticatedModerationForbiddenWordsRoute
   AuthenticatedModerationReportsRoute: typeof AuthenticatedModerationReportsRoute
+  AuthenticatedSystemAppConfigRoute: typeof AuthenticatedSystemAppConfigRoute
+  AuthenticatedSystemCacheRoute: typeof AuthenticatedSystemCacheRoute
+  AuthenticatedSystemNotificationRulesRoute: typeof AuthenticatedSystemNotificationRulesRoute
+  AuthenticatedSystemNotificationsRoute: typeof AuthenticatedSystemNotificationsRoute
+  AuthenticatedSystemServiceLinksRoute: typeof AuthenticatedSystemServiceLinksRoute
   AuthenticatedAppUsersIndexRoute: typeof AuthenticatedAppUsersIndexRoute
   AuthenticatedAppsIndexRoute: typeof AuthenticatedAppsIndexRoute
   AuthenticatedChaptersIndexRoute: typeof AuthenticatedChaptersIndexRoute
@@ -1095,6 +1111,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedModerationForbiddenWordsRoute:
     AuthenticatedModerationForbiddenWordsRoute,
   AuthenticatedModerationReportsRoute: AuthenticatedModerationReportsRoute,
+  AuthenticatedSystemAppConfigRoute: AuthenticatedSystemAppConfigRoute,
+  AuthenticatedSystemCacheRoute: AuthenticatedSystemCacheRoute,
+  AuthenticatedSystemNotificationRulesRoute:
+    AuthenticatedSystemNotificationRulesRoute,
+  AuthenticatedSystemNotificationsRoute: AuthenticatedSystemNotificationsRoute,
+  AuthenticatedSystemServiceLinksRoute: AuthenticatedSystemServiceLinksRoute,
   AuthenticatedAppUsersIndexRoute: AuthenticatedAppUsersIndexRoute,
   AuthenticatedAppsIndexRoute: AuthenticatedAppsIndexRoute,
   AuthenticatedChaptersIndexRoute: AuthenticatedChaptersIndexRoute,

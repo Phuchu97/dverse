@@ -16,6 +16,7 @@ import roles from './vi/roles.json'
 import series from './vi/series.json'
 import settings from './vi/settings.json'
 import sidebar from './vi/sidebar.json'
+import system from './vi/system.json'
 import tasks from './vi/tasks.json'
 import users from './vi/users.json'
 import workflow from './vi/workflow.json'
@@ -37,6 +38,7 @@ export const viResources = {
   layout,
   moderation,
   settings,
+  system,
   components,
   tasks,
   users,

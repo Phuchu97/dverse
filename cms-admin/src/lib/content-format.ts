@@ -2,14 +2,11 @@ import i18n from '@/lib/i18n'
 
 export const CONTENT_FORMATS = [
   { value: 'manga', labelKey: 'manga' },
-  { value: 'webtoon', labelKey: 'webtoon' },
   { value: 'light_novel', labelKey: 'light_novel' },
-  { value: 'novel', labelKey: 'novel' },
 ] as const
 
 export type ContentFormat = (typeof CONTENT_FORMATS)[number]['value']
 
-const IMAGE_FORMATS = new Set<ContentFormat>(['manga', 'webtoon'])
 const TEXT_FORMATS = new Set<string>(['light_novel', 'novel', 'text'])
 
 function tw(key: string, defaultValue?: string) {
@@ -25,8 +22,9 @@ export function isKnownContentFormat(value?: string): value is ContentFormat {
 
 export function normalizeContentFormat(value?: string): ContentFormat {
   if (!value) return 'manga'
-  if (['text', 'ebook', 'pdf', 'epub'].includes(value)) return 'light_novel'
-  if (isKnownContentFormat(value)) return value
+  if (['text', 'ebook', 'pdf', 'epub', 'novel', 'light_novel'].includes(value)) {
+    return 'light_novel'
+  }
   return 'manga'
 }
 
@@ -52,7 +50,7 @@ export function getContentFormatDescription(value?: string): string {
 }
 
 export function isImageContentFormat(value?: string): boolean {
-  return IMAGE_FORMATS.has(normalizeContentFormat(value))
+  return normalizeContentFormat(value) === 'manga'
 }
 
 export function isTextContentFormat(value?: string): boolean {

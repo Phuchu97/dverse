@@ -18,5 +18,9 @@ dist/
 backend/api
 backend/tmp/
 
+# Secrets
+backend/secrets/
+*firebase-adminsdk*.json
+
 # Docker volumes (local)
 *.log

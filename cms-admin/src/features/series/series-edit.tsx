@@ -32,7 +32,7 @@ export function SeriesEdit({ seriesId }: Props) {
     queryFn: async () => (await seriesApi.get(seriesId)).data,
   })
 
-  const { data: summary } = useQuery({
+  const { data: summary, refetch: refetchSummary } = useQuery({
     queryKey: ['series-summary', seriesId],
     queryFn: async () => (await seriesApi.summary(seriesId)).data,
     retry: false,
@@ -101,7 +101,11 @@ export function SeriesEdit({ seriesId }: Props) {
           <SeriesEditForm
             key={series.id}
             series={series}
-            onSaved={() => refetch()}
+            chapterCount={summary?.chapterCount}
+            onSaved={() => {
+              void refetch()
+              void refetchSummary()
+            }}
           />
         )}
       </Main>

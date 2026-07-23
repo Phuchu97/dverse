@@ -13,20 +13,22 @@ var ValidSeriesStatuses = map[string]bool{
 }
 
 var ValidContentFormats = map[string]bool{
-	"manga": true, "light_novel": true, "webtoon": true, "novel": true,
+	"manga": true, "light_novel": true,
 }
 
 func ValidateContentFormat(format string) error {
 	if format == "" || ValidContentFormats[format] {
 		return nil
 	}
-	return fmt.Errorf("invalid format: %s (allowed: manga, light_novel, webtoon, novel)", format)
+	return fmt.Errorf("invalid format: %s (allowed: manga, light_novel)", format)
 }
 
 func NormalizeContentFormat(format string) string {
 	switch format {
-	case "text", "ebook", "pdf", "epub":
+	case "text", "ebook", "pdf", "epub", "novel":
 		return "light_novel"
+	case "webtoon":
+		return "manga"
 	default:
 		return format
 	}

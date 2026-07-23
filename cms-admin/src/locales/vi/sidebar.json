@@ -1,7 +1,8 @@
 {
   "groups": {
     "content": "Nội dung",
-    "system": "Hệ thống"
+    "system": "Hệ thống",
+    "settings": "Cài đặt"
   },
   "nav": {
     "dashboard": "Tổng quan",
@@ -29,7 +30,12 @@
     "appUsers": "Người dùng App",
     "cmsUsers": "Người dùng CMS",
     "roles": "Vai trò & Quyền",
-    "settings": "Cài đặt",
-    "profile": "Hồ sơ"
+    "settingsAccount": "Tài khoản",
+    "systemConfig": "Cấu hình hệ thống",
+    "systemNotifications": "Thông báo",
+    "systemNotificationRules": "Thông báo tự động",
+    "systemCache": "Xóa cache",
+    "systemServiceLinks": "Liên kết dịch vụ",
+    "systemAppConfig": "Cấu hình app"
   }
 }

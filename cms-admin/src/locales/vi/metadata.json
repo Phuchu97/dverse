@@ -51,7 +51,7 @@
     },
     "contentFormats": {
       "title": "Phân loại nội dung",
-      "description": "Cấu hình định dạng nội dung như manga, webtoon, novel."
+      "description": "Cấu hình định dạng nội dung: manga và light novel."
     },
     "ageRatings": {
       "title": "Phân loại độ tuổi",

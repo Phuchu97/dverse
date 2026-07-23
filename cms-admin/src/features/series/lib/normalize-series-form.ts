@@ -1,4 +1,5 @@
 import type { Series } from '@/lib/api'
+import { normalizeSeriesType } from '@/lib/series-type'
 
 export const SERIES_STATUSES = [
   'ongoing',
@@ -51,5 +52,7 @@ export function buildSeriesFormState(series: Series) {
     tropeIds: asStringArray(series.tropeIds),
     moodIds: asStringArray(series.moodIds),
     contentWarning: asStringArray(series.contentWarning),
+    type: normalizeSeriesType(series.type),
+    format: series.format ?? '',
   }
 }

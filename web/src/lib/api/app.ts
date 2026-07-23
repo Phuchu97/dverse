@@ -1,6 +1,8 @@
 import { apiClient } from './client'
 import type { CommentTarget } from '@/lib/comment-target'
 import type {
+  AppConfig,
+  AppNotification,
   AppUser,
   AuthResponse,
   ChapterMeta,
@@ -17,6 +19,7 @@ import type {
   ReadingProgress,
   SeriesCard,
   SeriesDetail,
+  ServiceLinkItem,
   UserSettings,
 } from './types'
 
@@ -233,4 +236,34 @@ export const appApi = {
 
   updateSettings: (data: Partial<Omit<UserSettings, 'userId' | 'updatedAt'>>) =>
     apiClient.patch<UserSettings>('/app/account/settings', data).then((r) => r.data),
+
+  // ---- Notifications (FCM + in-app) ----
+
+  registerDeviceToken: (token: string, platform = 'web') =>
+    apiClient.post('/app/device-tokens', { token, platform }).then((r) => r.data),
+
+  unregisterDeviceToken: (token: string) =>
+    apiClient
+      .delete('/app/device-tokens', { data: { token, platform: 'web' } })
+      .then((r) => r.data),
+
+  listNotifications: (params?: { page?: number; limit?: number }) =>
+    apiClient
+      .get<{ items: AppNotification[]; total: number; unreadCount: number }>(
+        '/app/notifications',
+        { params }
+      )
+      .then((r) => r.data),
+
+  markNotificationsRead: (data: { ids?: string[]; all?: boolean }) =>
+    apiClient.post('/app/notifications/read', data).then((r) => r.data),
+
+  // ---- Public config + service links ----
+
+  getAppConfig: () => apiClient.get<AppConfig>('/app/config').then((r) => r.data),
+
+  listServiceLinks: () =>
+    apiClient
+      .get<{ items: ServiceLinkItem[] }>('/app/service-links')
+      .then((r) => r.data.items),
 }

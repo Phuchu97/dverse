@@ -10,12 +10,13 @@ import (
 )
 
 type ScheduleWorker struct {
-	repo *repository.Repository
+	repo     *repository.Repository
+	notifSvc *NotificationService
 	interval time.Duration
 }
 
-func NewScheduleWorker(repo *repository.Repository) *ScheduleWorker {
-	return &ScheduleWorker{repo: repo, interval: time.Minute}
+func NewScheduleWorker(repo *repository.Repository, notifSvc *NotificationService) *ScheduleWorker {
+	return &ScheduleWorker{repo: repo, notifSvc: notifSvc, interval: time.Minute}
 }
 
 func (w *ScheduleWorker) Run(ctx context.Context) {
@@ -45,6 +46,11 @@ func (w *ScheduleWorker) tick(ctx context.Context) {
 		_ = w.repo.LogChapterApproval(ctx, &models.ChapterApprovalLog{
 			ChapterID: ch.ID, Action: "auto_publish",
 		})
+		if w.notifSvc != nil {
+			if series, err := w.repo.GetSeries(ctx, ch.SeriesID); err == nil {
+				w.notifSvc.OnNewChapter(ctx, ch.SeriesID, series.TitleVN, ch.ChapterNumber, ch.ID)
+			}
+		}
 	}
 }
 

@@ -23,6 +23,8 @@ import { NAV_SHELL, SITE_FOOTER_ID } from '@/lib/layout'
 import { focusPageSearchInput } from '@/lib/search'
 import { useScrollHide } from '@/lib/hooks/use-scroll-hide'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { NotificationBell } from '@/components/layout/notification-bell'
+import { ServiceLinksRow } from '@/components/layout/service-links-row'
 import { useAuthStore } from '@/stores/auth-store'
 
 const ICON_STROKE = 1.5
@@ -447,6 +449,8 @@ export function SiteHeader() {
 
                 <ThemeToggle className="hidden lg:flex" />
 
+                {!navSearchExpanded && <NotificationBell />}
+
                 <AuthAction />
 
                 {!navSearchExpanded && (
@@ -562,19 +566,22 @@ export function SiteFooter() {
             Đọc truyện tranh, webtoon và tiểu thuyết trên DVERSE
           </span>
         </div>
-        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-          <Link href="/dieu-khoan" className="transition-colors duration-300 hover:text-foreground">
-            Điều khoản
-          </Link>
-          <Link href="/chinh-sach" className="transition-colors duration-300 hover:text-foreground">
-            Chính sách
-          </Link>
-          <Link href="/faq" className="transition-colors duration-300 hover:text-foreground">
-            FAQ
-          </Link>
-          <Link href="/lien-he" className="transition-colors duration-300 hover:text-foreground">
-            Liên hệ
-          </Link>
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+            <Link href="/dieu-khoan" className="transition-colors duration-300 hover:text-foreground">
+              Điều khoản
+            </Link>
+            <Link href="/chinh-sach" className="transition-colors duration-300 hover:text-foreground">
+              Chính sách
+            </Link>
+            <Link href="/faq" className="transition-colors duration-300 hover:text-foreground">
+              FAQ
+            </Link>
+            <Link href="/lien-he" className="transition-colors duration-300 hover:text-foreground">
+              Liên hệ
+            </Link>
+          </div>
+          <ServiceLinksRow />
         </div>
       </div>
     </footer>

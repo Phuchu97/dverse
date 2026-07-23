@@ -46,6 +46,18 @@ export function getRoutePermission(pathname: string): string | string[] | null {
     return 'moderation.view'
   }
 
+  if (pathname.startsWith('/system/notifications')) {
+    return 'notification.view'
+  }
+
+  if (pathname.startsWith('/system/cache')) {
+    return 'system.cache'
+  }
+
+  if (pathname.startsWith('/system')) {
+    return 'system.view'
+  }
+
   if (pathname.startsWith('/content-providers')) {
     return 'cp_management.view'
   }

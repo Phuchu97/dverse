@@ -23,6 +23,9 @@ type Config struct {
 	CORSOrigins     string
 	GoogleClientID  string
 	FacebookAppID   string
+
+	FirebaseCredentialsPath string
+	FirebaseProjectID       string
 }
 
 func Load() *Config {
@@ -46,6 +49,9 @@ func Load() *Config {
 		CORSOrigins:    getEnv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000,http://localhost"),
 		GoogleClientID: getEnv("GOOGLE_CLIENT_ID", ""),
 		FacebookAppID:  getEnv("FACEBOOK_APP_ID", ""),
+
+		FirebaseCredentialsPath: getEnv("FIREBASE_CREDENTIALS_PATH", ""),
+		FirebaseProjectID:       getEnv("FIREBASE_PROJECT_ID", ""),
 	}
 }
 

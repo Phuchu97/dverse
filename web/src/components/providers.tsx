@@ -5,6 +5,8 @@ import { ThemeProvider } from 'next-themes'
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/auth-store'
 import { OAuthScripts } from '@/components/auth/oauth-provider'
+import { PushNotificationsManager } from '@/components/push-notifications-manager'
+import { MaintenanceGate } from '@/components/maintenance-gate'
 import { Skeleton, SeriesGridSkeleton } from '@/components/ui/skeleton'
 import { NAV_SHELL, CONTENT_SHELL } from '@/lib/layout'
 import { cn } from '@/lib/utils'
@@ -67,7 +69,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
         <OAuthScripts />
-        <AuthInitializer>{children}</AuthInitializer>
+        <PushNotificationsManager />
+        <AuthInitializer>
+          <MaintenanceGate>{children}</MaintenanceGate>
+        </AuthInitializer>
       </ThemeProvider>
     </QueryClientProvider>
   )

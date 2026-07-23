@@ -6,7 +6,12 @@ import { toast } from 'sonner'
 import { seriesApi, type Series } from '@/lib/api'
 import { taxonomyApi } from '@/lib/api/taxonomy'
 import { getContentFormatDisplay } from '@/lib/content-format'
-import { getSeriesTypeLabel } from '@/lib/series-type'
+import {
+  getSeriesTypeDescription,
+  getSeriesTypeLabel,
+  SERIES_TYPES,
+} from '@/lib/series-type'
+import { cn } from '@/lib/utils'
 import {
   DatePicker,
   parseDateParam,
@@ -36,6 +41,7 @@ import { SeriesImageUploadField } from './series-image-upload-field'
 
 type Props = {
   series: Series
+  chapterCount?: number
   onSaved: () => void
 }
 
@@ -93,7 +99,7 @@ function formSnapshot(form: ReturnType<typeof buildSeriesFormState>) {
   })
 }
 
-export function SeriesEditForm({ series, onSaved }: Props) {
+export function SeriesEditForm({ series, chapterCount, onSaved }: Props) {
   const { t } = useTranslation('series', { keyPrefix: 'editForm' })
   const { t: ts } = useTranslation('series', { keyPrefix: 'status' })
   const { t: ta } = useTranslation('series', { keyPrefix: 'ageRating' })
@@ -127,9 +133,10 @@ export function SeriesEditForm({ series, onSaved }: Props) {
     (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
   )
   const formatMeta = contentFormats.find(
-    (item) => (item.code ?? item.id) === series.format
+    (item) => (item.code ?? item.id) === form.format
   )
-  const formatDisplay = getContentFormatDisplay(series.format ?? '', formatMeta)
+  const formatDisplay = getContentFormatDisplay(form.format ?? '', formatMeta)
+  const canEditTypeFormat = chapterCount === 0
   // Keep related IDs loaded so save does not clear them while the UI is hidden.
   const { data: related } = useQuery({
     queryKey: ['series-related', series.id],
@@ -250,19 +257,89 @@ export function SeriesEditForm({ series, onSaved }: Props) {
         </FormSection>
 
         <FormSection title={t('sections.publication')}>
-          <FormField label={t('fields.titleType')}>
-            <p className='text-sm font-medium'>
-              {getSeriesTypeLabel(series.type)}
-            </p>
-            <p className='text-xs text-muted-foreground'>
-              {t('fields.titleTypeHint')}
-            </p>
+          <FormField
+            label={t('fields.titleType')}
+            hint={
+              canEditTypeFormat
+                ? t('fields.titleTypeHintEditable')
+                : t('fields.titleTypeHint')
+            }
+          >
+            {canEditTypeFormat ? (
+              <div className='grid gap-3 sm:grid-cols-2'>
+                {SERIES_TYPES.map((item) => (
+                  <button
+                    key={item.value}
+                    type='button'
+                    onClick={() => setForm({ ...form, type: item.value })}
+                    className={cn(
+                      'rounded-xl border px-4 py-3 text-start transition-[background-color,border-color,transform] duration-200 active:scale-[0.99]',
+                      form.type === item.value
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border hover:bg-muted/40'
+                    )}
+                  >
+                    <p className='text-sm font-medium'>
+                      {getSeriesTypeLabel(item.value)}
+                    </p>
+                    <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
+                      {getSeriesTypeDescription(item.value)}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className='text-sm font-medium'>
+                {getSeriesTypeLabel(series.type)}
+              </p>
+            )}
           </FormField>
-          <FormField label={t('fields.format')}>
-            <p className='text-sm font-medium'>{formatDisplay.label}</p>
-            <p className='text-xs text-muted-foreground'>
-              {t('fields.formatHint')}
-            </p>
+          <FormField
+            label={t('fields.format')}
+            hint={
+              canEditTypeFormat
+                ? t('fields.formatHintEditable')
+                : t('fields.formatHint')
+            }
+          >
+            {canEditTypeFormat ? (
+              <div className='grid gap-3 sm:grid-cols-2'>
+                {contentFormats.map((fmt) => {
+                  const code = fmt.code ?? fmt.id
+                  const { label, description } = getContentFormatDisplay(
+                    code,
+                    fmt
+                  )
+                  return (
+                    <button
+                      key={code}
+                      type='button'
+                      onClick={() => setForm({ ...form, format: code })}
+                      className={cn(
+                        'rounded-xl border px-4 py-3 text-start transition-[background-color,border-color,transform] duration-200 active:scale-[0.99]',
+                        form.format === code
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border hover:bg-muted/40'
+                      )}
+                    >
+                      <p className='text-sm font-medium'>{label}</p>
+                      {description ? (
+                        <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
+                          {description}
+                        </p>
+                      ) : null}
+                    </button>
+                  )
+                })}
+                {!contentFormats.length && (
+                  <p className='col-span-full text-sm text-muted-foreground'>
+                    {t('fields.noContentFormats')}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className='text-sm font-medium'>{formatDisplay.label}</p>
+            )}
           </FormField>
           <FormField label={t('fields.status')}>
             <Select

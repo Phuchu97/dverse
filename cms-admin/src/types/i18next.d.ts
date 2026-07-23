@@ -16,6 +16,7 @@ import type roles from '@/locales/vi/roles.json'
 import type series from '@/locales/vi/series.json'
 import type settings from '@/locales/vi/settings.json'
 import type sidebar from '@/locales/vi/sidebar.json'
+import type system from '@/locales/vi/system.json'
 import type tasks from '@/locales/vi/tasks.json'
 import type users from '@/locales/vi/users.json'
 import type workflow from '@/locales/vi/workflow.json'
@@ -40,6 +41,7 @@ declare module 'i18next' {
       layout: typeof layout
       moderation: typeof moderation
       settings: typeof settings
+      system: typeof system
       components: typeof components
       tasks: typeof tasks
       users: typeof users

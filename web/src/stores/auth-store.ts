@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import { appApi } from '@/lib/api/app'
 import { getAccessToken, setAccessToken } from '@/lib/api/client'
+import { teardownPushNotifications } from '@/lib/push-notifications'
 import type { AppUser } from '@/lib/api/types'
 
 type AuthState = {
@@ -107,10 +108,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: () => {
-    setAccessToken(null)
     if (typeof window !== 'undefined') {
+      // gỡ FCM token khi vẫn còn access token để request được xác thực
+      void teardownPushNotifications()
       localStorage.removeItem('dverse-refresh-token')
     }
+    setAccessToken(null)
     set({ user: null })
     get().loginAsGuest()
   },

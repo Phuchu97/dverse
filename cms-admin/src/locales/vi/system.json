@@ -1,0 +1,164 @@
+{
+  "pages": {
+    "notifications": {
+      "title": "Thông báo",
+      "description": "Soạn và gửi thông báo đến người dùng qua push (FCM) và in-app."
+    },
+    "notificationRules": {
+      "title": "Thông báo tự động",
+      "description": "Bật/tắt và tùy chỉnh thông báo tự động khi có sự kiện."
+    },
+    "cache": {
+      "title": "Xóa cache",
+      "description": "Làm mới dữ liệu cache trên Redis theo từng phạm vi."
+    },
+    "serviceLinks": {
+      "title": "Liên kết dịch vụ",
+      "description": "Quản lý liên kết mạng xã hội và dịch vụ hiển thị trên web."
+    },
+    "appConfig": {
+      "title": "Cấu hình app",
+      "description": ""
+    }
+  },
+  "campaign": {
+    "add": "Tạo thông báo",
+    "edit": "Sửa thông báo",
+    "created": "Đã tạo thông báo",
+    "updated": "Đã cập nhật thông báo",
+    "deleted": "Đã xóa thông báo",
+    "sendTriggered": "Đang gửi thông báo…",
+    "empty": "Chưa có thông báo nào",
+    "sendNow": "Gửi ngay",
+    "send": "Gửi",
+    "deleteTitle": "Xóa thông báo",
+    "deleteDesc": "Bạn có chắc muốn xóa thông báo \"{{title}}\"?",
+    "sendConfirmTitle": "Gửi thông báo",
+    "sendConfirmDesc": "Gửi \"{{title}}\" đến toàn bộ người dùng trong nhóm đối tượng đã chọn?",
+    "columns": {
+      "title": "Tiêu đề",
+      "audience": "Đối tượng",
+      "status": "Trạng thái",
+      "sentCount": "Đã gửi",
+      "scheduledAt": "Lịch gửi",
+      "createdAt": "Ngày tạo",
+      "actions": "Thao tác"
+    },
+    "fields": {
+      "title": "Tiêu đề",
+      "body": "Nội dung",
+      "linkUrl": "Đường dẫn khi bấm vào (tùy chọn)",
+      "audience": "Đối tượng nhận",
+      "series": "Chọn series",
+      "seriesSearch": "Tìm series…",
+      "schedule": "Lịch gửi"
+    },
+    "scheduleMode": {
+      "now": "Gửi ngay",
+      "scheduled": "Hẹn lịch"
+    },
+    "audience": {
+      "all": "Tất cả người dùng",
+      "registered": "Người dùng đã đăng ký",
+      "series_followers": "Người theo dõi series"
+    },
+    "status": {
+      "draft": "Nháp",
+      "scheduled": "Đã lên lịch",
+      "sending": "Đang gửi",
+      "sent": "Đã gửi",
+      "failed": "Thất bại"
+    }
+  },
+  "rules": {
+    "saved": "Đã lưu rule",
+    "eventType": {
+      "new_chapter": "Chương mới",
+      "series_completed": "Series hoàn thành"
+    },
+    "eventDesc": {
+      "new_chapter": "Gửi cho người theo dõi series khi có chương mới được xuất bản.",
+      "series_completed": "Gửi cho người theo dõi khi series chuyển sang trạng thái hoàn thành."
+    },
+    "fields": {
+      "enabled": "Kích hoạt",
+      "titleTemplate": "Mẫu tiêu đề",
+      "bodyTemplate": "Mẫu nội dung",
+      "templateHint": {
+        "new_chapter": "Biến khả dụng: {{series}}, {{chapter_number}}",
+        "series_completed": "Biến khả dụng: {{series}}"
+      }
+    },
+    "validation": {
+      "empty": "Placeholder rỗng {{}} không hợp lệ.",
+      "spaces": "Không được có khoảng trắng trong {{...}} (ví dụ sai: {{ series }}).",
+      "invalidName": "Tên biến \"{{name}}\" không hợp lệ.",
+      "unknown": "Biến {{name}} không được hỗ trợ. Chỉ dùng: {{allowed}}.",
+      "malformed": "Cú pháp {{...}} không hợp lệ (thiếu dấu }} hoặc sai định dạng)."
+    }
+  },
+  "cache": {
+    "cleared": "Đã xóa cache ({{scope}})",
+    "confirmTitle": "Xóa cache",
+    "confirmDesc": "Xóa cache phạm vi \"{{scope}}\"? Dữ liệu sẽ được tải lại từ database ở lượt truy cập kế tiếp.",
+    "clear": "Xóa cache",
+    "scopes": {
+      "all": "Toàn bộ",
+      "home": "Trang chủ",
+      "series": "Series",
+      "metadata": "Metadata",
+      "rankings": "Bảng xếp hạng"
+    },
+    "scopeDesc": {
+      "all": "Xóa toàn bộ cache nội dung (không ảnh hưởng phiên đăng nhập, lượt xem).",
+      "home": "Cache trang chủ và các khối nội dung home.",
+      "series": "Cache chi tiết series và danh sách chương.",
+      "metadata": "Cache thể loại, tác giả, quốc gia…",
+      "rankings": "Cache bảng xếp hạng ngày/tuần/tháng."
+    }
+  },
+  "serviceLinks": {
+    "add": "Thêm liên kết",
+    "edit": "Sửa liên kết",
+    "created": "Đã thêm liên kết",
+    "updated": "Đã cập nhật liên kết",
+    "deleted": "Đã xóa liên kết",
+    "empty": "Chưa có liên kết nào",
+    "deleteTitle": "Xóa liên kết",
+    "deleteDesc": "Bạn có chắc muốn xóa liên kết \"{{label}}\"?",
+    "columns": {
+      "label": "Tên hiển thị",
+      "category": "Nhóm",
+      "url": "URL",
+      "visible": "Hiển thị",
+      "actions": "Thao tác"
+    },
+    "fields": {
+      "label": "Tên hiển thị",
+      "category": "Nhóm",
+      "platform": "Nền tảng (facebook, tiktok…)",
+      "url": "URL",
+      "icon": "Icon (tùy chọn)",
+      "visible": "Hiển thị trên web"
+    },
+    "categories": {
+      "social": "Mạng xã hội",
+      "app": "Ứng dụng",
+      "partner": "Đối tác",
+      "other": "Khác"
+    }
+  },
+  "appConfig": {
+    "saved": "Đã lưu cấu hình",
+    "fields": {
+      "siteName": "Tên site",
+      "defaultLocale": "Ngôn ngữ mặc định",
+      "maintenanceMode": "Chế độ bảo trì",
+      "maintenanceModeHint": "Khi bật, web hiển thị trang bảo trì cho người dùng. CMS không bị ảnh hưởng.",
+      "maintenanceMessage": "Thông điệp bảo trì",
+      "featureFlags": "Feature flags (JSON)",
+      "featureFlagsHint": "Định dạng JSON, ví dụ: {\"comments\": true}"
+    },
+    "invalidJson": "Feature flags không phải JSON hợp lệ"
+  }
+}

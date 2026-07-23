@@ -11,6 +11,7 @@ import (
 	"github.com/dverse/backend/internal/middleware"
 	"github.com/dverse/backend/internal/models"
 	"github.com/dverse/backend/internal/repository"
+	"github.com/dverse/backend/internal/service"
 	"github.com/gin-gonic/gin"
 )
 
@@ -127,6 +128,54 @@ func (h *SeriesHandler) Patch(c *gin.Context) {
 			updates[dbCol] = v
 		}
 	}
+	typeFormatChanging := false
+	if v, ok := req["type"].(string); ok && v != "" {
+		seriesType := service.NormalizeSeriesType(v)
+		if err := service.ValidateSeriesType(seriesType); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+			return
+		}
+		if seriesType != s.Type {
+			typeFormatChanging = true
+		}
+	}
+	if v, ok := req["format"].(string); ok && v != "" {
+		format := service.NormalizeContentFormat(v)
+		if err := service.ValidateContentFormat(format); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+			return
+		}
+		if format != s.Format {
+			typeFormatChanging = true
+		}
+	}
+	var chapterCount int64
+	if typeFormatChanging {
+		var err error
+		chapterCount, err = h.repo.CountChaptersBySeries(c.Request.Context(), s.ID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+			return
+		}
+		if chapterCount > 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "cannot change type or format after chapters exist"})
+			return
+		}
+	}
+	newSeriesType := s.Type
+	if v, ok := req["type"].(string); ok && v != "" {
+		seriesType := service.NormalizeSeriesType(v)
+		if seriesType != s.Type {
+			updates["type"] = seriesType
+			newSeriesType = seriesType
+		}
+	}
+	if v, ok := req["format"].(string); ok && v != "" {
+		format := service.NormalizeContentFormat(v)
+		if format != s.Format {
+			updates["format"] = format
+		}
+	}
 	if slug, ok := req["slug"].(string); ok && slug != "" {
 		exists, _ := h.repo.SlugExists(c.Request.Context(), slug, s.ID)
 		if exists {
@@ -151,6 +200,28 @@ func (h *SeriesHandler) Patch(c *gin.Context) {
 	if err := h.repo.PatchSeries(c.Request.Context(), s.ID, updates); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
+	}
+	if _, typeChanged := req["type"]; typeChanged && chapterCount == 0 &&
+		service.IsOneshotSeries(&models.Series{Type: newSeriesType}) &&
+		!service.IsOneshotSeries(s) {
+		format := s.Format
+		if v, ok := updates["format"].(string); ok {
+			format = v
+		}
+		actorID := claims.CmsUserID
+		ch := &models.Chapter{
+			SeriesID:      s.ID,
+			TitleVN:       s.TitleVN,
+			ChapterNumber: 1,
+			Format:        format,
+			Status:        "draft",
+			UnlockType:    "free",
+			CreatedBy:     &actorID,
+		}
+		if err := h.repo.CreateChapter(c.Request.Context(), ch); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": "series updated but oneshot chapter failed: " + err.Error()})
+			return
+		}
 	}
 	genreIDs, tropeIDs, moodIDs := s.GenreIDs, s.TropeIDs, s.MoodIDs
 	taxonomyChanged := false

@@ -212,9 +212,7 @@ export function GlobalChapters() {
               >
                 <PlusIcon className='me-2 h-4 w-4' />
                 {t('addChapter.button')}
-                <span className='ms-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary-foreground/10 transition-[transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-px'>
-                  <ArrowRightIcon className='h-3.5 w-3.5' />
-                </span>
+                
               </Button>
             ) : undefined
           }

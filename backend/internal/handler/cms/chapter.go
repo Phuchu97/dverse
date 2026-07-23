@@ -18,12 +18,14 @@ type ChapterHandler struct {
 	repo      *repository.Repository
 	storage   *storage.MinioStorage
 	uploadSvc *service.ChapterUploadService
+	notifSvc  *service.NotificationService
 }
 
-func NewChapterHandler(repo *repository.Repository, s *storage.MinioStorage) *ChapterHandler {
+func NewChapterHandler(repo *repository.Repository, s *storage.MinioStorage, notifSvc *service.NotificationService) *ChapterHandler {
 	return &ChapterHandler{
 		repo: repo, storage: s,
 		uploadSvc: service.NewChapterUploadService(s),
+		notifSvc:  notifSvc,
 	}
 }
 

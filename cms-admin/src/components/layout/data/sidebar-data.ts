@@ -3,13 +3,14 @@ import {
   BookOpen,
   Building2,
   FileText,
-  Settings,
+  LayoutTemplate,
   Shield,
   ShieldBan,
   Smartphone,
-  LayoutTemplate,
   Tags,
+  UserCog,
   Users,
+  Wrench,
 } from 'lucide-react'
 import { Logo } from '@/assets/logo'
 import { type SidebarData } from '../types'
@@ -111,6 +112,11 @@ export const sidebarNavConfig: SidebarNavGroupConfig[] = [
           },
         ],
       },
+    ],
+  },
+  {
+    titleKey: 'groups.system',
+    items: [
       {
         titleKey: 'nav.layout',
         icon: LayoutTemplate,
@@ -155,18 +161,65 @@ export const sidebarNavConfig: SidebarNavGroupConfig[] = [
           },
         ],
       },
-      { titleKey: 'nav.appUsers', url: '/app-users', icon: Smartphone },
-      { titleKey: 'nav.cmsUsers', url: '/cms-users', icon: Users },
-      { titleKey: 'nav.roles', url: '/roles', icon: Shield },
+      {
+        titleKey: 'nav.appUsers',
+        url: '/app-users',
+        icon: Smartphone,
+        permission: 'user.view',
+      },
+      {
+        titleKey: 'nav.cmsUsers',
+        url: '/cms-users',
+        icon: Users,
+        permission: 'cms_user.view',
+      },
+      {
+        titleKey: 'nav.roles',
+        url: '/roles',
+        icon: Shield,
+        permission: 'cms_user.view',
+      },
+      {
+        titleKey: 'nav.systemConfig',
+        icon: Wrench,
+        permission: ['system.view', 'notification.view'],
+        items: [
+          {
+            titleKey: 'nav.systemNotifications',
+            url: '/system/notifications',
+            permission: 'notification.view',
+          },
+          {
+            titleKey: 'nav.systemNotificationRules',
+            url: '/system/notification-rules',
+            permission: 'system.view',
+          },
+          {
+            titleKey: 'nav.systemCache',
+            url: '/system/cache',
+            permission: 'system.cache',
+          },
+          {
+            titleKey: 'nav.systemServiceLinks',
+            url: '/system/service-links',
+            permission: 'system.view',
+          },
+          {
+            titleKey: 'nav.systemAppConfig',
+            url: '/system/app-config',
+            permission: 'system.view',
+          },
+        ],
+      },
     ],
   },
   {
-    titleKey: 'groups.system',
+    titleKey: 'groups.settings',
     items: [
       {
-        titleKey: 'nav.settings',
-        icon: Settings,
-        items: [{ titleKey: 'nav.profile', url: '/settings' }],
+        titleKey: 'nav.settingsAccount',
+        url: '/settings',
+        icon: UserCog,
       },
     ],
   },

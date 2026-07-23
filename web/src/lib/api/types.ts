@@ -220,3 +220,31 @@ export type PaginatedResponse<T> = {
   limit: number
   offset: number
 }
+
+export type AppNotification = {
+  id: string
+  type: string
+  title: string
+  body?: string
+  linkUrl?: string
+  readAt?: string
+  createdAt: string
+}
+
+export type AppConfig = {
+  siteName: string
+  defaultLocale: string
+  maintenanceMode: boolean
+  maintenanceMessage?: string
+  featureFlags: Record<string, unknown>
+}
+
+export type ServiceLinkItem = {
+  id: string
+  category: string
+  platform?: string
+  label: string
+  url: string
+  icon?: string
+  sortOrder: number
+}

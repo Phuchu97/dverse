@@ -42,9 +42,19 @@ export function NavGroup({ title, items }: NavGroupProps) {
       <SidebarMenu>
         {items.map((item) => {
           const key = `${item.title}-${item.url}`
+          const linkSiblings = items.filter(
+            (i): i is NavLink => 'url' in i && !!i.url
+          )
 
           if (!item.items)
-            return <SidebarMenuLink key={key} item={item} href={href} />
+            return (
+              <SidebarMenuLink
+                key={key}
+                item={item}
+                href={href}
+                siblings={linkSiblings}
+              />
+            )
 
           if (state === 'collapsed' && !isMobile)
             return (
@@ -62,13 +72,21 @@ function NavBadge({ children }: { children: ReactNode }) {
   return <Badge className='rounded-full px-1 py-0 text-xs'>{children}</Badge>
 }
 
-function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
+function SidebarMenuLink({
+  item,
+  href,
+  siblings,
+}: {
+  item: NavLink
+  href: string
+  siblings: NavLink[]
+}) {
   const { setOpenMobile } = useSidebar()
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         asChild
-        isActive={checkIsActive(href, item, true)}
+        isActive={checkIsActive(href, item, siblings)}
         tooltip={item.title}
       >
         <Link to={item.url} onClick={() => setOpenMobile(false)}>
@@ -92,7 +110,7 @@ function SidebarMenuCollapsible({
   return (
     <Collapsible
       asChild
-      defaultOpen={checkIsActive(href, item, true)}
+      defaultOpen={checkIsActive(href, item)}
       className='group/collapsible'
     >
       <SidebarMenuItem>
@@ -171,30 +189,52 @@ function SidebarMenuCollapsedDropdown({
   )
 }
 
-function checkIsActive(href: string, item: NavItem, mainNav = false) {
-  const getPathname = (value: string) => {
-    try {
-      return new URL(value, window.location.origin).pathname
-    } catch {
-      return value.split('?')[0]
-    }
+function normalizePath(path: string): string {
+  if (path.length > 1 && path.endsWith('/')) return path.slice(0, -1)
+  return path
+}
+
+function pathnameFromHref(value: string | undefined): string {
+  if (!value) return ''
+  try {
+    return new URL(value, window.location.origin).pathname
+  } catch {
+    return value.split('?')[0]
+  }
+}
+
+function checkIsActive(href: string, item: NavItem, siblings: NavLink[] = []) {
+  const currentPath = normalizePath(pathnameFromHref(href))
+
+  if ('items' in item && item.items) {
+    return item.items.some((subItem) => {
+      const subPath = normalizePath(pathnameFromHref(String(subItem.url)))
+      return (
+        currentPath === subPath || currentPath.startsWith(`${subPath}/`)
+      )
+    })
   }
 
-  const currentPath = getPathname(href)
-  const itemPath = getPathname(item.url)
-  const isRootItem = itemPath === '/'
-  const hasActiveChild = !!item.items?.some((subItem) => {
-    const subPath = getPathname(subItem.url)
-    return currentPath === subPath || currentPath.startsWith(`${subPath}/`)
+  if (!('url' in item) || !item.url) return false
+
+  const itemPath = normalizePath(pathnameFromHref(String(item.url)))
+  if (itemPath === '/') {
+    return currentPath === '/'
+  }
+
+  if (currentPath === itemPath) return true
+
+  if (!currentPath.startsWith(`${itemPath}/`)) return false
+
+  const hasMoreSpecificSibling = siblings.some((sibling) => {
+    if (sibling.url === item.url) return false
+    const siblingPath = normalizePath(pathnameFromHref(String(sibling.url)))
+    if (!siblingPath.startsWith(`${itemPath}/`)) return false
+    return (
+      currentPath === siblingPath ||
+      currentPath.startsWith(`${siblingPath}/`)
+    )
   })
 
-  return (
-    currentPath === itemPath ||
-    (!isRootItem && currentPath.startsWith(`${itemPath}/`)) ||
-    hasActiveChild ||
-    (mainNav &&
-      !isRootItem &&
-      currentPath.split('/')[1] !== '' &&
-      currentPath.split('/')[1] === itemPath.split('/')[1])
-  )
+  return !hasMoreSpecificSibling
 }

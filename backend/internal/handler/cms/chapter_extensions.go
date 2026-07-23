@@ -1,6 +1,7 @@
 package cms
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -271,7 +272,26 @@ func (h *ChapterHandler) applyChapterTransition(c *gin.Context, ch *models.Chapt
 	_ = h.repo.LogChapterApproval(ctx, &models.ChapterApprovalLog{
 		ChapterID: ch.ID, Action: action, ActorID: &actorID,
 	})
+	if status == "published" && h.notifSvc != nil {
+		h.notifyNewChapter(ch)
+	}
 	return nil
+}
+
+// notifyNewChapter fires the new-chapter notification rule in the background.
+func (h *ChapterHandler) notifyNewChapter(ch *models.Chapter) {
+	chapterID := ch.ID
+	seriesID := ch.SeriesID
+	chapterNumber := ch.ChapterNumber
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		series, err := h.repo.GetSeries(ctx, seriesID)
+		if err != nil {
+			return
+		}
+		h.notifSvc.OnNewChapter(ctx, seriesID, series.TitleVN, chapterNumber, chapterID)
+	}()
 }
 
 func claimsHasPermission(claims *auth.CmsClaims, code string) bool {

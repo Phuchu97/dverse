@@ -33,10 +33,14 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 	repo := repository.New(db)
 	healthHandler := handlers.NewHealthHandler()
 
+	// notifications: FCM push (nil-safe when not configured) + in-app feed
+	fcmClient := service.NewFCMClient(context.Background(), cfg.FirebaseCredentialsPath, cfg.FirebaseProjectID)
+	notifSvc := service.NewNotificationService(repo, fcmClient)
+
 	authHandler := cmshandler.NewAuthHandler(repo, authSvc, redisCache)
 	cpHandler := cmshandler.NewContentProviderHandler(repo)
-	seriesHandler := cmshandler.NewSeriesHandler(repo)
-	chapterHandler := cmshandler.NewChapterHandler(repo, minioStorage)
+	seriesHandler := cmshandler.NewSeriesHandler(repo, notifSvc)
+	chapterHandler := cmshandler.NewChapterHandler(repo, minioStorage, notifSvc)
 	appUserHandler := cmshandler.NewAppUserHandler(repo)
 	cmsUserHandler := cmshandler.NewCmsUserHandler(repo)
 	roleHandler := cmshandler.NewRoleHandler(repo, redisCache)
@@ -46,15 +50,20 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 	moderationHandler := cmshandler.NewModerationHandler(repo)
 	dashboardHandler := cmshandler.NewDashboardHandler(repo)
 	uploadHandler := cmshandler.NewUploadHandler(minioStorage)
+	systemHandler := cmshandler.NewSystemHandler(repo, redisCache, notifSvc)
 	appHandler := apphandler.NewHandler(repo, authSvc, redisCache, cfg)
 
 	// background schedule worker
-	worker := service.NewScheduleWorker(repo)
+	worker := service.NewScheduleWorker(repo, notifSvc)
 	go worker.Run(context.Background())
 
 	// background view-count flush worker (Redis -> Postgres)
 	viewWorker := service.NewViewFlushWorker(repo, redisCache)
 	go viewWorker.Run(context.Background())
+
+	// background campaign worker (scheduled notification campaigns)
+	campaignWorker := service.NewCampaignWorker(repo, notifSvc)
+	go campaignWorker.Run(context.Background())
 
 	r.GET("/health", healthHandler.Check)
 	r.GET("/api/v1/health", healthHandler.Check)
@@ -263,6 +272,30 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 			protected.PUT("/roles/:id/permissions", middleware.RequirePermission(authSvc, "cms_user.edit"), roleHandler.SetPermissions)
 
 			protected.POST("/uploads", uploadHandler.Upload)
+
+			// 9.1 notification campaigns + rules
+			protected.GET("/system/campaigns", middleware.RequirePermission(authSvc, "notification.view"), systemHandler.ListCampaigns)
+			protected.POST("/system/campaigns", middleware.RequirePermission(authSvc, "notification.send"), systemHandler.CreateCampaign)
+			protected.GET("/system/campaigns/:id", middleware.RequirePermission(authSvc, "notification.view"), systemHandler.GetCampaign)
+			protected.PATCH("/system/campaigns/:id", middleware.RequirePermission(authSvc, "notification.send"), systemHandler.UpdateCampaign)
+			protected.DELETE("/system/campaigns/:id", middleware.RequirePermission(authSvc, "notification.send"), systemHandler.DeleteCampaign)
+			protected.POST("/system/campaigns/:id/send", middleware.RequirePermission(authSvc, "notification.send"), systemHandler.SendCampaign)
+			protected.GET("/system/notification-rules", middleware.RequirePermission(authSvc, "system.view"), systemHandler.ListNotificationRules)
+			protected.PATCH("/system/notification-rules/:id", middleware.RequirePermission(authSvc, "system.edit"), systemHandler.UpdateNotificationRule)
+
+			// 9.2 cache
+			protected.POST("/system/cache/clear", middleware.RequirePermission(authSvc, "system.cache"), systemHandler.ClearCache)
+
+			// 9.3 service links
+			protected.GET("/system/service-links", middleware.RequirePermission(authSvc, "system.view"), systemHandler.ListServiceLinks)
+			protected.POST("/system/service-links", middleware.RequirePermission(authSvc, "system.edit"), systemHandler.CreateServiceLink)
+			protected.PUT("/system/service-links/reorder", middleware.RequirePermission(authSvc, "system.edit"), systemHandler.ReorderServiceLinks)
+			protected.PUT("/system/service-links/:id", middleware.RequirePermission(authSvc, "system.edit"), systemHandler.UpdateServiceLink)
+			protected.DELETE("/system/service-links/:id", middleware.RequirePermission(authSvc, "system.edit"), systemHandler.DeleteServiceLink)
+
+			// 9.4 app settings
+			protected.GET("/system/app-settings", middleware.RequirePermission(authSvc, "system.view"), systemHandler.GetAppSettings)
+			protected.PUT("/system/app-settings", middleware.RequirePermission(authSvc, "system.edit"), systemHandler.UpdateAppSettings)
 		}
 
 		v1.GET("/files/*objectName", uploadHandler.Download)
@@ -295,6 +328,9 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 
 		app.GET("/chapters/:id/comments", appHandler.ListComments)
 		app.GET("/ratings/series/:seriesId", appHandler.GetRating)
+
+		app.GET("/config", appHandler.GetAppConfig)
+		app.GET("/service-links", appHandler.ListServiceLinks)
 
 		protected := app.Group("")
 		protected.Use(middleware.RequireAppAuth())
@@ -330,6 +366,11 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 
 			protected.PUT("/ratings/series/:seriesId", appHandler.UpsertRating)
 			protected.POST("/reports", appHandler.CreateReport)
+
+			protected.POST("/device-tokens", appHandler.RegisterDeviceToken)
+			protected.DELETE("/device-tokens", appHandler.UnregisterDeviceToken)
+			protected.GET("/notifications", appHandler.ListNotifications)
+			protected.POST("/notifications/read", appHandler.MarkNotificationsRead)
 		}
 	}
 

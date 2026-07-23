@@ -1,6 +1,7 @@
 package cms
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"time"
@@ -15,11 +16,12 @@ import (
 )
 
 type SeriesHandler struct {
-	repo *repository.Repository
+	repo     *repository.Repository
+	notifSvc *service.NotificationService
 }
 
-func NewSeriesHandler(repo *repository.Repository) *SeriesHandler {
-	return &SeriesHandler{repo: repo}
+func NewSeriesHandler(repo *repository.Repository, notifSvc *service.NotificationService) *SeriesHandler {
+	return &SeriesHandler{repo: repo, notifSvc: notifSvc}
 }
 
 type seriesListRequest struct {
@@ -259,6 +261,7 @@ func (h *SeriesHandler) Update(c *gin.Context) {
 	if req.ThumbnailURL != "" {
 		s.ThumbnailURL = req.ThumbnailURL
 	}
+	prevStatus := s.Status
 	if req.Status != "" {
 		s.Status = req.Status
 	}
@@ -278,6 +281,14 @@ func (h *SeriesHandler) Update(c *gin.Context) {
 	if err := h.repo.UpdateSeries(c.Request.Context(), s); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
+	}
+	if h.notifSvc != nil && prevStatus != "completed" && s.Status == "completed" {
+		seriesID, title, slug := s.ID, s.TitleVN, s.Slug
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer cancel()
+			h.notifSvc.OnSeriesCompleted(ctx, seriesID, title, slug)
+		}()
 	}
 	c.JSON(http.StatusOK, s)
 }

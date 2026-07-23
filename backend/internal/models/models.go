@@ -553,3 +553,85 @@ type ContactMessage struct {
 }
 
 func (ContactMessage) TableName() string { return "contact_messages" }
+
+type AppSettings struct {
+	ID                 string         `json:"id" gorm:"type:uuid;primaryKey"`
+	SiteName           string         `json:"siteName" gorm:"column:site_name"`
+	DefaultLocale      string         `json:"defaultLocale" gorm:"column:default_locale"`
+	MaintenanceMode    bool           `json:"maintenanceMode" gorm:"column:maintenance_mode"`
+	MaintenanceMessage string         `json:"maintenanceMessage,omitempty" gorm:"column:maintenance_message"`
+	FeatureFlags       map[string]any `json:"featureFlags" gorm:"column:feature_flags;serializer:json"`
+	UpdatedAt          time.Time      `json:"updatedAt" gorm:"column:updated_at"`
+}
+
+func (AppSettings) TableName() string { return "app_settings" }
+
+type ServiceLink struct {
+	ID        string     `json:"id" gorm:"type:uuid;primaryKey"`
+	Category  string     `json:"category"`
+	Platform  string     `json:"platform,omitempty"`
+	Label     string     `json:"label"`
+	URL       string     `json:"url" gorm:"column:url"`
+	Icon      string     `json:"icon,omitempty"`
+	SortOrder int        `json:"sortOrder" gorm:"column:sort_order"`
+	IsVisible bool       `json:"isVisible" gorm:"column:is_visible"`
+	CreatedAt time.Time  `json:"createdAt" gorm:"column:created_at"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
+}
+
+func (ServiceLink) TableName() string { return "service_links" }
+
+type DeviceToken struct {
+	ID         string    `json:"id" gorm:"type:uuid;primaryKey"`
+	UserID     string    `json:"userId" gorm:"column:user_id;type:uuid"`
+	Token      string    `json:"token"`
+	Platform   string    `json:"platform"`
+	LastSeenAt time.Time `json:"lastSeenAt" gorm:"column:last_seen_at"`
+	CreatedAt  time.Time `json:"createdAt" gorm:"column:created_at"`
+}
+
+func (DeviceToken) TableName() string { return "device_tokens" }
+
+type NotificationCampaign struct {
+	ID               string     `json:"id" gorm:"type:uuid;primaryKey"`
+	Title            string     `json:"title"`
+	Body             string     `json:"body"`
+	LinkURL          string     `json:"linkUrl,omitempty" gorm:"column:link_url"`
+	AudienceType     string     `json:"audienceType" gorm:"column:audience_type"`
+	AudienceSeriesID *string    `json:"audienceSeriesId,omitempty" gorm:"column:audience_series_id;type:uuid"`
+	Status           string     `json:"status"`
+	ScheduledAt      *time.Time `json:"scheduledAt,omitempty" gorm:"column:scheduled_at"`
+	SentAt           *time.Time `json:"sentAt,omitempty" gorm:"column:sent_at"`
+	SentCount        int        `json:"sentCount" gorm:"column:sent_count"`
+	CreatedBy        *string    `json:"createdBy,omitempty" gorm:"column:created_by;type:uuid"`
+	CreatedAt        time.Time  `json:"createdAt" gorm:"column:created_at"`
+	UpdatedAt        *time.Time `json:"updatedAt,omitempty" gorm:"column:updated_at"`
+	AudienceSeries   *Series    `json:"audienceSeries,omitempty" gorm:"foreignKey:AudienceSeriesID"`
+}
+
+func (NotificationCampaign) TableName() string { return "notification_campaigns" }
+
+type Notification struct {
+	ID        string         `json:"id" gorm:"type:uuid;primaryKey"`
+	UserID    string         `json:"userId" gorm:"column:user_id;type:uuid"`
+	Type      string         `json:"type"`
+	Title     string         `json:"title"`
+	Body      string         `json:"body,omitempty"`
+	LinkURL   string         `json:"linkUrl,omitempty" gorm:"column:link_url"`
+	Payload   map[string]any `json:"payload,omitempty" gorm:"serializer:json"`
+	ReadAt    *time.Time     `json:"readAt,omitempty" gorm:"column:read_at"`
+	CreatedAt time.Time      `json:"createdAt" gorm:"column:created_at"`
+}
+
+func (Notification) TableName() string { return "notifications" }
+
+type NotificationRule struct {
+	ID            string    `json:"id" gorm:"type:uuid;primaryKey"`
+	EventType     string    `json:"eventType" gorm:"column:event_type"`
+	Enabled       bool      `json:"enabled"`
+	TitleTemplate string    `json:"titleTemplate" gorm:"column:title_template"`
+	BodyTemplate  string    `json:"bodyTemplate" gorm:"column:body_template"`
+	UpdatedAt     time.Time `json:"updatedAt" gorm:"column:updated_at"`
+}
+
+func (NotificationRule) TableName() string { return "notification_rules" }

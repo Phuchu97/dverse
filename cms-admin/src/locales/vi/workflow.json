@@ -37,9 +37,7 @@
     "oneshot": { "label": "Oneshot", "description": "Truyện ngắn — đúng 1 chapter, không có danh sách tập." }
   },
   "contentFormat": {
-    "manga": { "label": "Truyện tranh", "description": "Upload ảnh trang — đọc dọc hoặc ngang." },
-    "webtoon": { "label": "Webtoon", "description": "Truyện tranh dọc, tối ưu cho cuộn màn hình." },
-    "light_novel": { "label": "Light novel", "description": "Viết hoặc dán nội dung text cho mỗi chapter." },
-    "novel": { "label": "Tiểu thuyết", "description": "Truyện chữ dài, định dạng văn bản thuần." }
+    "manga": { "label": "Manga / Truyện tranh", "description": "Upload ảnh trang — đọc dọc hoặc ngang." },
+    "light_novel": { "label": "Light Novel / Tiểu thuyết", "description": "Viết hoặc dán nội dung text cho mỗi chapter." }
   }
 }

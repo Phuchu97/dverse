@@ -77,6 +77,15 @@
   --chart-3: #e07a5a;
   --chart-4: #a8a29c;
   --chart-5: #78736d;
+
+  --sidebar: #1c1b19;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 @theme inline {
