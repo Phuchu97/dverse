@@ -43,66 +43,61 @@ const FORMATS = [
 
 export function FormatGateway({ className }: { className?: string }) {
   return (
-    <RevealSection className={cn('space-y-7', className)}>
-      <div className="max-w-2xl">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.26em] text-accent-bright">
+    <RevealSection className={cn('space-y-5', className)}>
+      <div className="max-w-xl">
+        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-accent-bright">
           Định dạng
         </p>
-        <h2 className="mt-2.5 text-balance text-[1.75rem] font-bold leading-[1.15] tracking-[-0.03em] sm:text-[2rem]">
-          Chọn cách bạn muốn đọc
-        </h2>
-        <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-muted sm:text-[15px]">
+       
+        <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-muted">
           Mỗi định dạng mang đến trải nghiệm riêng, chọn loại phù hợp với bạn.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
         {FORMATS.map((fmt) => (
           <Link
             key={fmt.id}
             href={fmt.href}
             className={cn(
-              'group relative flex min-h-[10rem] flex-col gap-5 overflow-hidden rounded-[1.5rem] bg-card p-5 ring-1 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.995] sm:min-h-[11.5rem] sm:p-6',
+              'group relative flex items-center gap-3.5 overflow-hidden rounded-2xl bg-card px-4 py-3.5 ring-1 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.995] sm:gap-4 sm:px-5 sm:py-4',
               fmt.ring,
               fmt.glow
             )}
           >
             <div className={cn('pointer-events-none absolute inset-0', fmt.wash)} />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(ellipse_at_100%_50%,color-mix(in_srgb,var(--foreground)_4%,transparent),transparent_70%)]"
-            />
 
-            <div className="relative flex items-start justify-between gap-3">
-              <span
-                className={cn(
-                  'relative flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-[1.15rem] ring-1 transition-transform duration-500 group-hover:scale-[1.03] sm:h-[5.25rem] sm:w-[5.25rem] sm:rounded-[1.25rem]',
-                  fmt.iconBox
-                )}
-              >
-                <Image
-                  src={fmt.image}
-                  alt={fmt.imageAlt}
-                  width={168}
-                  height={168}
-                  className="h-[118%] w-[118%] object-cover object-center"
-                  priority={fmt.id === 'manga'}
-                />
-              </span>
-              <span
-                className={cn(
-                  'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-1 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-11 sm:w-11',
-                  fmt.arrow
-                )}
-              >
-                <ArrowUpRight className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={ICON_STROKE} />
-              </span>
+            <span
+              className={cn(
+                'relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl ring-1 transition-transform duration-500 group-hover:scale-[1.03] sm:h-16 sm:w-16 sm:rounded-[0.9rem]',
+                fmt.iconBox
+              )}
+            >
+              <Image
+                src={fmt.image}
+                alt={fmt.imageAlt}
+                width={128}
+                height={128}
+                className="h-[118%] w-[118%] object-cover object-center"
+                priority={fmt.id === 'manga'}
+              />
+            </span>
+
+            <div className="relative min-w-0 flex-1">
+              <h3 className="text-[15px] font-semibold tracking-tight sm:text-base">{fmt.label}</h3>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted sm:text-[13px]">
+                {fmt.desc}
+              </p>
             </div>
 
-            <div className="relative mt-auto min-w-0">
-              <h3 className="text-lg font-semibold tracking-tight sm:text-xl">{fmt.label}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">{fmt.desc}</p>
-            </div>
+            <span
+              className={cn(
+                'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5',
+                fmt.arrow
+              )}
+            >
+              <ArrowUpRight className="h-4 w-4" strokeWidth={ICON_STROKE} />
+            </span>
           </Link>
         ))}
       </div>

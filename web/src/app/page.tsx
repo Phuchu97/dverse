@@ -1,14 +1,13 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Compass } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
 import { RevealSection } from '@/components/react-bits'
 import { EditorialHotSection } from '@/components/series/editorial-hot-section'
-import { FeaturedStage } from '@/components/series/featured-stage'
 import { FollowingSection, HOME_FOLLOWING_LIMIT } from '@/components/series/following-section'
 import { FormatGateway } from '@/components/series/format-gateway'
+import { HeroBanner } from '@/components/series/hero-banner'
 import { RankingMobileStrip, RankingSidebar } from '@/components/series/ranking-sidebar'
 import { UpcomingSection } from '@/components/series/upcoming-section'
 import { TrendingInfiniteSection } from '@/components/series/trending-infinite-section'
@@ -41,14 +40,12 @@ export default function HomePage() {
   })
 
   const bannerItems = bannersQuery.data ?? []
-  const featuredItems = data?.blocks.find((b) => b.id === 'featured')?.items ?? []
   const trendingItems = data?.blocks.find((b) => b.id === 'trending')?.items ?? []
   const recentItems = data?.blocks.find((b) => b.id === 'recent')?.items ?? []
   const upcomingItems = data?.blocks.find((b) => b.id === 'upcoming')?.items ?? []
 
-  const showStageSkeleton = bannersQuery.isLoading && isLoading
-  const showStage =
-    !showStageSkeleton && (bannerItems.length > 0 || featuredItems.length > 0)
+  const showHeroSkeleton = bannersQuery.isLoading
+  const showHero = !showHeroSkeleton && bannerItems.length > 0
   const hasContent = (data?.blocks ?? []).some((b) => b.items.length > 0)
   const showLibraryCta = !isAuth
 
@@ -64,23 +61,19 @@ export default function HomePage() {
 
   return (
     <PageTransition className={cn(CONTENT_SHELL, 'space-y-12 py-8 sm:py-10')}>
-      {showStageSkeleton && (
-        <div className="space-y-4">
-          <Skeleton className="hidden h-[400px] w-full rounded-2xl lg:block xl:h-[420px]" />
-          <Skeleton className="aspect-[16/10] w-full rounded-2xl lg:hidden" />
-          <Skeleton className="h-8 w-48 rounded-lg" />
-        </div>
+      {showHeroSkeleton && (
+        <Skeleton className="aspect-[21/9] min-h-[200px] w-full rounded-2xl sm:min-h-[240px] md:min-h-[280px]" />
       )}
 
-      {showStage && (
-        <RevealSection className="w-full" aria-label="Truyện nổi bật">
-          <FeaturedStage banners={bannerItems} featured={featuredItems} />
+      {showHero && (
+        <RevealSection className="w-full" aria-label="Banner">
+          <HeroBanner items={bannerItems} />
         </RevealSection>
       )}
 
       {!isLoading && hasContent && <FormatGateway />}
 
-      {isLoading && !showStageSkeleton && !showStage && (
+      {isLoading && !showHeroSkeleton && !showHero && (
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0 space-y-10">
             <SeriesGridSkeleton count={6} />
