@@ -1,4 +1,13 @@
 import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+let scrollTriggerRegistered = false
+
+function ensureScrollTrigger() {
+  if (typeof window === 'undefined' || scrollTriggerRegistered) return
+  gsap.registerPlugin(ScrollTrigger)
+  scrollTriggerRegistered = true
+}
 
 export const fadeInUp = {
   from: { opacity: 0, y: 20 },
@@ -17,6 +26,7 @@ export function animateEntrance(el: HTMLElement | null) {
 
 export function staggerSections(container: HTMLElement | null) {
   if (!container || prefersReducedMotion()) return
+  ensureScrollTrigger()
   const sections = container.querySelectorAll('[data-stagger-section]')
   if (!sections.length) return
   gsap.fromTo(

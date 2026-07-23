@@ -1,13 +1,15 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Compass } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
 import { RevealSection } from '@/components/react-bits'
-import { HeroBanner } from '@/components/series/hero-banner'
-import { FollowingSection } from '@/components/series/following-section'
+import { EditorialHotSection } from '@/components/series/editorial-hot-section'
+import { FeaturedStage } from '@/components/series/featured-stage'
+import { FollowingSection, HOME_FOLLOWING_LIMIT } from '@/components/series/following-section'
+import { FormatGateway } from '@/components/series/format-gateway'
 import { RankingMobileStrip, RankingSidebar } from '@/components/series/ranking-sidebar'
-import { RecentUpdatesSection } from '@/components/series/recent-updates-section'
 import { UpcomingSection } from '@/components/series/upcoming-section'
 import { TrendingInfiniteSection } from '@/components/series/trending-infinite-section'
 import { Skeleton, SeriesGridSkeleton } from '@/components/ui/skeleton'
@@ -26,8 +28,8 @@ export default function HomePage() {
   })
 
   const followingQuery = useQuery({
-    queryKey: ['following'],
-    queryFn: () => appApi.listFollowing(),
+    queryKey: ['following', 'home', HOME_FOLLOWING_LIMIT],
+    queryFn: () => appApi.listFollowing(1, HOME_FOLLOWING_LIMIT),
     enabled: isAuth,
   })
 
@@ -39,33 +41,46 @@ export default function HomePage() {
   })
 
   const bannerItems = bannersQuery.data ?? []
-  const heroItems = bannerItems.length > 0 ? bannerItems : []
-  const showHero = !bannersQuery.isLoading && heroItems.length > 0
-  const showHeroSkeleton = bannersQuery.isLoading
+  const featuredItems = data?.blocks.find((b) => b.id === 'featured')?.items ?? []
+  const trendingItems = data?.blocks.find((b) => b.id === 'trending')?.items ?? []
   const recentItems = data?.blocks.find((b) => b.id === 'recent')?.items ?? []
   const upcomingItems = data?.blocks.find((b) => b.id === 'upcoming')?.items ?? []
+
+  const showStageSkeleton = bannersQuery.isLoading && isLoading
+  const showStage =
+    !showStageSkeleton && (bannerItems.length > 0 || featuredItems.length > 0)
   const hasContent = (data?.blocks ?? []).some((b) => b.items.length > 0)
   const showLibraryCta = !isAuth
 
   const hotFeaturedQuery = useQuery({
     queryKey: ['rankings', 'favorites', 10],
     queryFn: () => appApi.rankings('favorites', 10),
-    enabled: !isLoading && hasContent,
+    enabled: !isLoading && hasContent && trendingItems.length === 0,
   })
 
+  const hotItems =
+    trendingItems.length > 0 ? trendingItems : (hotFeaturedQuery.data?.items ?? [])
+  const hotLoading = trendingItems.length === 0 && hotFeaturedQuery.isLoading
+
   return (
-    <PageTransition className={cn(CONTENT_SHELL, 'space-y-10 py-8')}>
-      {showHeroSkeleton && (
-        <Skeleton className="aspect-[21/9] min-h-[200px] w-full rounded-2xl" />
+    <PageTransition className={cn(CONTENT_SHELL, 'space-y-12 py-8 sm:py-10')}>
+      {showStageSkeleton && (
+        <div className="space-y-4">
+          <Skeleton className="hidden h-[400px] w-full rounded-2xl lg:block xl:h-[420px]" />
+          <Skeleton className="aspect-[16/10] w-full rounded-2xl lg:hidden" />
+          <Skeleton className="h-8 w-48 rounded-lg" />
+        </div>
       )}
 
-      {showHero && (
-        <RevealSection className="w-full" aria-label="Banner">
-          <HeroBanner items={heroItems} />
+      {showStage && (
+        <RevealSection className="w-full" aria-label="Truyện nổi bật">
+          <FeaturedStage banners={bannerItems} featured={featuredItems} />
         </RevealSection>
       )}
 
-      {isLoading && !showHeroSkeleton && !showHero && (
+      {!isLoading && hasContent && <FormatGateway />}
+
+      {isLoading && !showStageSkeleton && !showStage && (
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0 space-y-10">
             <SeriesGridSkeleton count={6} />
@@ -94,18 +109,16 @@ export default function HomePage() {
       {!isLoading && hasContent && (
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0 space-y-10">
-            <RankingMobileStrip showLibraryCta={showLibraryCta} />
-
             {(followingQuery.isLoading || (followingQuery.data?.items.length ?? 0) > 0) &&
               isAuth &&
               (followingQuery.isLoading ? (
                 <div className="space-y-5">
                   <Skeleton className="h-8 w-48 rounded-lg" />
-                  <div className="flex gap-4 overflow-hidden max-lg:-mx-4 max-lg:px-4 lg:grid lg:grid-cols-5 lg:gap-4">
+                  <div className="flex gap-4 overflow-hidden -mx-4 px-4">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Skeleton
                         key={i}
-                        className="aspect-[3/4] w-[42vw] max-w-[168px] shrink-0 rounded-xl lg:w-auto lg:max-w-none"
+                        className="aspect-[3/4] w-[148px] shrink-0 rounded-xl sm:w-[168px]"
                       />
                     ))}
                   </div>
@@ -114,27 +127,26 @@ export default function HomePage() {
                 <FollowingSection items={followingQuery.data.items} />
               ) : null)}
 
-            {(hotFeaturedQuery.isLoading || hotFeaturedQuery.data?.items.length) && (
-              hotFeaturedQuery.isLoading ? (
+            {(hotLoading || hotItems.length > 0) &&
+              (hotLoading ? (
                 <div className="space-y-5">
-                  <Skeleton className="h-16 w-full max-w-sm rounded-lg" />
-                  <div className="flex gap-4 overflow-hidden max-lg:-mx-4 max-lg:px-4 lg:grid lg:grid-cols-5 lg:gap-4">
-                    {Array.from({ length: 10 }).map((_, i) => (
-                      <Skeleton
-                        key={i}
-                        className="aspect-[3/4] w-[42vw] max-w-[168px] shrink-0 rounded-xl lg:w-auto lg:max-w-none"
-                      />
-                    ))}
+                  <Skeleton className="h-10 w-56 rounded-lg" />
+                  <div className="grid gap-3 lg:grid-cols-[1.35fr_1fr] lg:gap-4">
+                    <Skeleton className="min-h-[340px] rounded-2xl sm:min-h-[380px]" />
+                    <div className="flex flex-col gap-2.5">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <Skeleton key={i} className="h-[5.25rem] rounded-xl" />
+                      ))}
+                    </div>
                   </div>
                 </div>
-              ) : hotFeaturedQuery.data?.items.length ? (
-                <RecentUpdatesSection items={hotFeaturedQuery.data.items} />
-              ) : null
-            )}
+              ) : (
+                <EditorialHotSection items={hotItems} />
+              ))}
 
-            {upcomingItems.length > 0 && (
-              <UpcomingSection items={upcomingItems} />
-            )}
+            <RankingMobileStrip showLibraryCta={showLibraryCta} />
+
+            {upcomingItems.length > 0 && <UpcomingSection items={upcomingItems} />}
 
             <TrendingInfiniteSection fallbackItems={recentItems} />
           </div>

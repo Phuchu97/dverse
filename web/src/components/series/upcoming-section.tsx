@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowUpRight, Clock } from 'lucide-react'
+import { Clock } from 'lucide-react'
 import { RevealSection } from '@/components/react-bits'
-import { SeriesCardRail } from '@/components/series/series-card-rail'
-import { btnGhostPill } from '@/lib/button-styles'
+import { SectionHeading } from '@/components/series/section-heading'
+import { CoverImage } from '@/components/ui/cover-image'
 import { cn } from '@/lib/utils'
 import type { SeriesCard } from '@/lib/api/types'
 
@@ -14,33 +14,70 @@ type UpcomingSectionProps = {
   items: SeriesCard[]
 }
 
+function UpcomingTeaserCard({ series }: { series: SeriesCard }) {
+  return (
+    <Link
+      href={`/truyen/${series.slug}`}
+      className="group w-[42vw] max-w-[168px] shrink-0 snap-start sm:w-[36vw] sm:max-w-[180px] lg:w-auto lg:max-w-none"
+    >
+      <div className="relative aspect-[3/4] overflow-hidden rounded-xl ring-1 ring-border/35">
+        <CoverImage
+          src={series.thumbnailUrl}
+          alt={series.titleVn}
+          fill
+          className="object-cover brightness-[0.72] saturate-[0.75] transition-all duration-500 group-hover:brightness-90 group-hover:saturate-100 group-hover:scale-[1.03]"
+          sizes="168px"
+        />
+        {/* Center clock overlay — ref 06 */}
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/25">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
+            <Clock className="h-4 w-4 text-white" strokeWidth={1.5} />
+          </span>
+          <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-white">
+            Sắp ra mắt
+          </span>
+        </div>
+      </div>
+      <p className="mt-2.5 line-clamp-2 px-0.5 text-sm font-semibold leading-snug tracking-tight group-hover:text-accent">
+        {series.titleVn}
+      </p>
+      {series.author && (
+        <p className="mt-0.5 line-clamp-1 px-0.5 text-[11px] text-muted">{series.author}</p>
+      )}
+    </Link>
+  )
+}
+
 export function UpcomingSection({ items }: UpcomingSectionProps) {
   const visible = items.slice(0, UPCOMING_LIMIT)
   if (visible.length === 0) return null
 
   return (
-    <RevealSection className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
-          <Clock
-            className="h-[1.125rem] w-[1.125rem] fill-accent/30 text-accent sm:h-5 sm:w-5"
-            strokeWidth={2}
-          />
-          <span className="text-accent">Sắp ra mắt</span>
-        </h2>
-        <Link
+    <RevealSection>
+      {/* Soft teal-grey panel — ref 06 */}
+      <div className="rounded-[1.25rem] bg-accent/[0.06] p-5 ring-1 ring-accent/10 sm:p-6 dark:bg-accent/[0.08]">
+        <SectionHeading
+          title="Sắp ra mắt"
+          description="Những tựa sắp phát hành — theo dõi để không bỏ lỡ chương đầu."
+          icon={Clock}
+          iconClassName="text-accent"
+          titleClassName="text-foreground"
           href="/tim-kiem?status=upcoming"
-          className={cn('group shrink-0', btnGhostPill)}
-        >
-          Xem tất cả
-          <ArrowUpRight
-            className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            strokeWidth={1.5}
-          />
-        </Link>
-      </div>
+        />
 
-      <SeriesCardRail items={visible} blockId="trending" />
+        <div
+          className={cn(
+            'mt-5 flex gap-4 overflow-x-auto overscroll-x-contain pb-1 snap-x snap-mandatory scroll-smooth touch-pan-x',
+            '[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            'max-lg:-mx-1 max-lg:px-1',
+            'lg:grid lg:grid-cols-5 lg:overflow-visible lg:snap-none lg:pb-0 lg:mx-0 lg:px-0'
+          )}
+        >
+          {visible.map((item) => (
+            <UpcomingTeaserCard key={item.id} series={item} />
+          ))}
+        </div>
+      </div>
     </RevealSection>
   )
 }

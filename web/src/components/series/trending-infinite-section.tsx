@@ -5,9 +5,11 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
 import { RevealSection } from '@/components/react-bits'
+import { SectionHeading } from '@/components/series/section-heading'
 import { SeriesCardTile } from '@/components/series/series-card'
 import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
+import { staggerSections } from '@/lib/gsap/presets'
 import type { SeriesCard } from '@/lib/api/types'
 
 const PAGE_SIZE = 12
@@ -19,6 +21,7 @@ type TrendingInfiniteSectionProps = {
 
 export function TrendingInfiniteSection({ fallbackItems = [] }: TrendingInfiniteSectionProps) {
   const sentinelRef = useRef<HTMLDivElement>(null)
+  const sectionRef = useRef<HTMLDivElement>(null)
 
   const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage, refetch, isRefetching } =
     useInfiniteQuery({
@@ -53,17 +56,22 @@ export function TrendingInfiniteSection({ fallbackItems = [] }: TrendingInfinite
     return () => observer.disconnect()
   }, [fetchNextPage, hasNextPage, isFetchingNextPage, usingFallback])
 
+  useEffect(() => {
+    staggerSections(sectionRef.current)
+  }, [displayItems.length])
+
   if (!isLoading && displayItems.length === 0 && !isError) return null
 
   return (
     <RevealSection className="space-y-5">
-      <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
-        <Sparkles
-          className="h-[1.125rem] w-[1.125rem] fill-accent-bright/30 text-accent-bright sm:h-5 sm:w-5"
-          strokeWidth={2}
-        />
-        <span className="text-accent-bright">Mới cập nhật</span>
-      </h2>
+      <SectionHeading
+        title="Mới cập nhật"
+        description="Chương mới vừa lên — tiếp tục đọc ngay."
+        icon={Sparkles}
+        iconClassName="fill-accent-bright/30 text-accent-bright"
+        titleClassName="text-foreground"
+        href="/bang-xep-hang?type=new"
+      />
 
       {isLoading && (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
@@ -82,14 +90,15 @@ export function TrendingInfiniteSection({ fallbackItems = [] }: TrendingInfinite
       )}
 
       {displayItems.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <div ref={sectionRef} className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {displayItems.map((item, i) => (
-            <SeriesCardTile
-              key={item.id}
-              series={item}
-              priority={i < 5}
-              blockId="trending"
-            />
+            <div key={item.id} data-stagger-section>
+              <SeriesCardTile
+                series={item}
+                priority={i < 5}
+                blockId="trending"
+              />
+            </div>
           ))}
         </div>
       )}

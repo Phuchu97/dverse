@@ -125,14 +125,29 @@ export const appApi = {
     percent?: number
   }) => apiClient.post<ReadingProgress>('/app/reading-progress', data).then((r) => r.data),
 
-  listReading: () =>
-    apiClient.get<{ items: ReadingProgress[] }>('/app/library/reading').then((r) => r.data),
+  listReading: (page = 1, limit = 10) =>
+    apiClient
+      .get<{ items: ReadingProgress[]; total: number; limit: number; offset: number }>(
+        '/app/library/reading',
+        { params: { page, limit } }
+      )
+      .then((r) => r.data),
 
-  listFavorites: () =>
-    apiClient.get<{ items: SeriesCard[] }>('/app/library/favorites').then((r) => r.data),
+  listFavorites: (page = 1, limit = 10) =>
+    apiClient
+      .get<{ items: SeriesCard[]; total: number; limit: number; offset: number }>(
+        '/app/library/favorites',
+        { params: { page, limit } }
+      )
+      .then((r) => r.data),
 
-  listCompleted: () =>
-    apiClient.get<{ items: SeriesCard[] }>('/app/library/completed').then((r) => r.data),
+  listCompleted: (page = 1, limit = 10) =>
+    apiClient
+      .get<{ items: SeriesCard[]; total: number; limit: number; offset: number }>(
+        '/app/library/completed',
+        { params: { page, limit } }
+      )
+      .then((r) => r.data),
 
   addFavorite: (seriesId: string) =>
     apiClient.post('/app/library/favorites', { seriesId }).then((r) => r.data),
@@ -140,8 +155,13 @@ export const appApi = {
   removeFavorite: (seriesId: string) =>
     apiClient.delete(`/app/library/favorites/${seriesId}`).then((r) => r.data),
 
-  listFollowing: () =>
-    apiClient.get<{ items: SeriesCard[] }>('/app/following').then((r) => r.data),
+  listFollowing: (page = 1, limit = 10) =>
+    apiClient
+      .get<{ items: SeriesCard[]; total: number; limit: number; offset: number }>(
+        '/app/following',
+        { params: { page, limit } }
+      )
+      .then((r) => r.data),
 
   followSeries: (seriesId: string) =>
     apiClient.post('/app/following', { seriesId }).then((r) => r.data),
