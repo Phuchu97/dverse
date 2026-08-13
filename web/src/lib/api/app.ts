@@ -23,6 +23,22 @@ import type {
   UserSettings,
 } from './types'
 
+export type LibraryTabId = 'reading' | 'following' | 'favorites' | 'completed'
+
+type LibraryListResponse<T = ReadingProgress | SeriesCard> = PaginatedResponse<T> & {
+  tab: LibraryTabId
+}
+
+function fetchLibrary<T extends ReadingProgress | SeriesCard>(
+  tab: LibraryTabId,
+  page = 1,
+  limit = 10
+) {
+  return apiClient
+    .get<LibraryListResponse<T>>('/app/library', { params: { tab, page, limit } })
+    .then((r) => r.data)
+}
+
 export const appApi = {
   guest: () => apiClient.post<AuthResponse>('/app/auth/guest').then((r) => r.data),
 
@@ -125,29 +141,13 @@ export const appApi = {
     percent?: number
   }) => apiClient.post<ReadingProgress>('/app/reading-progress', data).then((r) => r.data),
 
-  listReading: (page = 1, limit = 10) =>
-    apiClient
-      .get<{ items: ReadingProgress[]; total: number; limit: number; offset: number }>(
-        '/app/library/reading',
-        { params: { page, limit } }
-      )
-      .then((r) => r.data),
+  listLibrary: fetchLibrary,
 
-  listFavorites: (page = 1, limit = 10) =>
-    apiClient
-      .get<{ items: SeriesCard[]; total: number; limit: number; offset: number }>(
-        '/app/library/favorites',
-        { params: { page, limit } }
-      )
-      .then((r) => r.data),
+  listReading: (page = 1, limit = 10) => fetchLibrary<ReadingProgress>('reading', page, limit),
 
-  listCompleted: (page = 1, limit = 10) =>
-    apiClient
-      .get<{ items: SeriesCard[]; total: number; limit: number; offset: number }>(
-        '/app/library/completed',
-        { params: { page, limit } }
-      )
-      .then((r) => r.data),
+  listFavorites: (page = 1, limit = 10) => fetchLibrary<SeriesCard>('favorites', page, limit),
+
+  listCompleted: (page = 1, limit = 10) => fetchLibrary<SeriesCard>('completed', page, limit),
 
   addFavorite: (seriesId: string) =>
     apiClient.post('/app/library/favorites', { seriesId }).then((r) => r.data),
@@ -155,13 +155,7 @@ export const appApi = {
   removeFavorite: (seriesId: string) =>
     apiClient.delete(`/app/library/favorites/${seriesId}`).then((r) => r.data),
 
-  listFollowing: (page = 1, limit = 10) =>
-    apiClient
-      .get<{ items: SeriesCard[]; total: number; limit: number; offset: number }>(
-        '/app/following',
-        { params: { page, limit } }
-      )
-      .then((r) => r.data),
+  listFollowing: (page = 1, limit = 10) => fetchLibrary<SeriesCard>('following', page, limit),
 
   followSeries: (seriesId: string) =>
     apiClient.post('/app/following', { seriesId }).then((r) => r.data),

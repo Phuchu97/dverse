@@ -62,19 +62,13 @@ func (h *Handler) ListFollowing(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	limit, offset := parsePagination(c)
-	follows, total, err := h.repo.ListFollowedSeries(ctx, userID, limit, offset)
+	items, total, err := h.libraryFollowingItems(ctx, userID, limit, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
-	series := seriesFromFollows(follows)
-	c.JSON(http.StatusOK, gin.H{
-		"items":  enrichSeriesList(ctx, h.repo, series),
-		"total":  total,
-		"limit":  limit,
-		"offset": offset,
-	})
+	c.JSON(http.StatusOK, libraryPaginated(items, total, limit, offset))
 }
 
 func seriesFromFollows(follows []models.SeriesFollow) []models.Series {

@@ -56,11 +56,7 @@ function SeriesCardMeta({ series, blockId }: { series: SeriesCard; blockId?: str
 export function SeriesCardTile({ series, className, priority, blockId }: SeriesCardProps) {
   const showMetaRow = blockId === 'featured' || blockId === 'trending' || blockId === 'following'
   const showHoverReadCta = blockId === 'trending' || blockId === 'following'
-  const readCtaLabel = blockId === 'following' ? 'Đọc mới nhất' : 'Đọc ngay'
-  const href =
-    blockId === 'following' && series.latestChapter
-      ? `/chuong/${series.latestChapter.id}`
-      : `/truyen/${series.slug}`
+  const href = `/truyen/${series.slug}`
 
   return (
     <Link
@@ -95,7 +91,7 @@ export function SeriesCardTile({ series, className, priority, blockId }: SeriesC
                   Ch.{series.latestChapter.chapterNumber}
                 </span>
               )}
-              <SeriesHoverReadCta label={readCtaLabel} />
+              <SeriesHoverReadCta label="Đọc ngay" />
             </>
           ) : (
             <div className={cn('absolute inset-x-0 bottom-0 p-2 pt-8', overlayCardBottomSoft)}>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   BookMarked,
@@ -12,11 +12,16 @@ import {
   Heart,
   Library,
 } from 'lucide-react'
-import { appApi } from '@/lib/api/app'
+import { appApi, type LibraryTabId } from '@/lib/api/app'
+import type { ReadingProgress, SeriesCard } from '@/lib/api/types'
 import { SeriesCardCompact, SeriesCardTile } from '@/components/series/series-card'
 import { CoverImage } from '@/components/ui/cover-image'
 import { ListPagination } from '@/components/ui/list-pagination'
-import { ListRowSkeleton } from '@/components/ui/skeleton'
+import {
+  ReadingProgressSkeleton,
+  SeriesCompactGridSkeleton,
+  SeriesGridSkeleton,
+} from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { PageTransition } from '@/lib/gsap/PageTransition'
@@ -35,6 +40,14 @@ const tabs = [
 ] as const
 
 type LibraryTab = (typeof tabs)[number]['id']
+type DataLibraryTab = Exclude<LibraryTab, 'downloads'>
+
+const defaultPages: Record<DataLibraryTab, number> = {
+  reading: 1,
+  following: 1,
+  favorites: 1,
+  completed: 1,
+}
 
 function isLibraryTab(value: string | null): value is LibraryTab {
   return tabs.some((t) => t.id === value)
@@ -45,7 +58,7 @@ function ProgressCard({
   chapter,
   percent,
 }: {
-  series: NonNullable<import('@/lib/api/types').ReadingProgress['series']>
+  series: NonNullable<ReadingProgress['series']>
   chapter?: import('@/lib/api/types').ChapterSummary
   percent: number
 }) {
@@ -91,7 +104,7 @@ function ProgressCard({
   )
 }
 
-function SeriesGrid({ items }: { items: import('@/lib/api/types').SeriesCard[] }) {
+function SeriesGrid({ items }: { items: SeriesCard[] }) {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {items.map((item, i) => (
@@ -113,45 +126,37 @@ export default function LibraryPage() {
   const initialTab = isLibraryTab(tabParam) ? tabParam : 'reading'
 
   const [tab, setTab] = useState<LibraryTab>(initialTab)
-  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(defaultPages)
   const isAuth = useIsAuthenticated()
+
+  const dataTab = tab === 'downloads' ? null : tab
+  const page = dataTab ? pages[dataTab] : 1
 
   useEffect(() => {
     if (isLibraryTab(tabParam) && tabParam !== tab) {
       setTab(tabParam)
-      setPage(1)
     }
   }, [tabParam, tab])
 
   const selectTab = (next: LibraryTab) => {
     setTab(next)
-    setPage(1)
     router.replace(`/thu-vien?tab=${next}`, { scroll: false })
   }
 
-  const readingQuery = useQuery({
-    queryKey: ['library-reading', page, PAGE_SIZE],
-    queryFn: () => appApi.listReading(page, PAGE_SIZE),
-    enabled: isAuth && tab === 'reading',
+  const setPage = (next: number) => {
+    if (!dataTab) return
+    setPages((prev) => ({ ...prev, [dataTab]: next }))
+  }
+
+  const libraryQuery = useQuery({
+    queryKey: ['library', dataTab, page, PAGE_SIZE],
+    queryFn: () => appApi.listLibrary(dataTab as LibraryTabId, page, PAGE_SIZE),
+    enabled: isAuth && dataTab !== null,
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
   })
 
-  const followingQuery = useQuery({
-    queryKey: ['library-following', page, PAGE_SIZE],
-    queryFn: () => appApi.listFollowing(page, PAGE_SIZE),
-    enabled: isAuth && tab === 'following',
-  })
-
-  const favoritesQuery = useQuery({
-    queryKey: ['library-favorites', page, PAGE_SIZE],
-    queryFn: () => appApi.listFavorites(page, PAGE_SIZE),
-    enabled: isAuth && tab === 'favorites',
-  })
-
-  const completedQuery = useQuery({
-    queryKey: ['library-completed', page, PAGE_SIZE],
-    queryFn: () => appApi.listCompleted(page, PAGE_SIZE),
-    enabled: isAuth && tab === 'completed',
-  })
+  const showSkeleton = libraryQuery.isLoading && !libraryQuery.data
 
   if (!isAuth) {
     return (
@@ -195,167 +200,127 @@ export default function LibraryPage() {
         ))}
       </div>
 
-      <div className="mt-6">
-        {tab === 'reading' && (
-          <>
-            <div className="space-y-3">
-              {readingQuery.isLoading && <ListRowSkeleton count={PAGE_SIZE} />}
-              {readingQuery.isError && (
-                <ErrorState
-                  onRetry={() => readingQuery.refetch()}
-                  retrying={readingQuery.isRefetching}
-                />
-              )}
-              {readingQuery.data?.items.length === 0 && !readingQuery.isLoading && (
-                <EmptyState
-                  icon={BookMarked}
-                  title="Chưa có truyện đang đọc"
-                  description="Bắt đầu đọc một truyện — tiến độ sẽ tự lưu tại đây."
-                  action={{ label: 'Khám phá truyện', href: '/' }}
-                />
-              )}
-              {readingQuery.data?.items.map((item) =>
-                item.series ? (
-                  <ProgressCard
-                    key={item.id}
-                    series={item.series}
-                    chapter={item.chapter}
-                    percent={item.percent}
-                  />
-                ) : null
-              )}
-            </div>
-            {readingQuery.data && (
-              <ListPagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                total={readingQuery.data.total}
-                onPageChange={setPage}
-              />
-            )}
-          </>
-        )}
-
-        {tab === 'following' && (
-          <>
-            {followingQuery.isLoading && (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {Array.from({ length: PAGE_SIZE }).map((_, i) => (
-                  <div key={i} className="aspect-[3/4] animate-pulse rounded-xl bg-foreground/[0.06]" />
-                ))}
-              </div>
-            )}
-            {followingQuery.isError && (
-              <ErrorState
-                onRetry={() => followingQuery.refetch()}
-                retrying={followingQuery.isRefetching}
-              />
-            )}
-            {followingQuery.data?.items.length === 0 && !followingQuery.isLoading && (
-              <EmptyState
-                icon={Bookmark}
-                title="Chưa theo dõi truyện nào"
-                description="Theo dõi truyện để nhận thông báo chương mới."
-                action={{ label: 'Khám phá truyện', href: '/' }}
-              />
-            )}
-            {followingQuery.data && followingQuery.data.items.length > 0 && (
-              <SeriesGrid items={followingQuery.data.items} />
-            )}
-            {followingQuery.data && (
-              <ListPagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                total={followingQuery.data.total}
-                onPageChange={setPage}
-              />
-            )}
-          </>
-        )}
-
-        {tab === 'favorites' && (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {favoritesQuery.isLoading && (
-                <div className="sm:col-span-2">
-                  <ListRowSkeleton count={PAGE_SIZE} />
-                </div>
-              )}
-              {favoritesQuery.isError && (
-                <ErrorState
-                  className="sm:col-span-2"
-                  onRetry={() => favoritesQuery.refetch()}
-                  retrying={favoritesQuery.isRefetching}
-                />
-              )}
-              {favoritesQuery.data?.items.length === 0 && !favoritesQuery.isLoading && (
-                <EmptyState
-                  icon={Heart}
-                  title="Chưa có truyện yêu thích"
-                  description="Nhấn nút yêu thích trên trang truyện để lưu vào đây."
-                  action={{ label: 'Tìm truyện hay', href: '/bang-xep-hang' }}
-                  className="sm:col-span-2"
-                />
-              )}
-              {favoritesQuery.data?.items.map((item) => (
-                <SeriesCardCompact key={item.id} series={item} />
-              ))}
-            </div>
-            {favoritesQuery.data && (
-              <ListPagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                total={favoritesQuery.data.total}
-                onPageChange={setPage}
-              />
-            )}
-          </>
-        )}
-
-        {tab === 'completed' && (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {completedQuery.isLoading && (
-                <div className="sm:col-span-2">
-                  <ListRowSkeleton count={PAGE_SIZE} />
-                </div>
-              )}
-              {completedQuery.isError && (
-                <ErrorState
-                  className="sm:col-span-2"
-                  onRetry={() => completedQuery.refetch()}
-                  retrying={completedQuery.isRefetching}
-                />
-              )}
-              {completedQuery.data?.items.length === 0 && !completedQuery.isLoading && (
-                <EmptyState
-                  icon={CheckCircle2}
-                  title="Chưa hoàn thành truyện nào"
-                  description="Đọc hết chương cuối của một truyện để nó xuất hiện tại đây."
-                  className="sm:col-span-2"
-                />
-              )}
-              {completedQuery.data?.items.map((item) => (
-                <SeriesCardCompact key={item.id} series={item} />
-              ))}
-            </div>
-            {completedQuery.data && (
-              <ListPagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                total={completedQuery.data.total}
-                onPageChange={setPage}
-              />
-            )}
-          </>
-        )}
-
-        {tab === 'downloads' && (
+      <div className="mt-6 min-h-[420px]">
+        {tab === 'downloads' ? (
           <EmptyState
             icon={CloudDownload}
             title="Tải offline sắp ra mắt"
             description="Đọc không cần mạng qua PWA sẽ có trong bản cập nhật tới. Theo dõi truyện để nhận thông báo."
           />
+        ) : showSkeleton ? (
+          tab === 'reading' ? (
+            <ReadingProgressSkeleton count={PAGE_SIZE} />
+          ) : tab === 'following' ? (
+            <SeriesGridSkeleton count={PAGE_SIZE} className="lg:grid-cols-5" />
+          ) : (
+            <SeriesCompactGridSkeleton count={PAGE_SIZE} />
+          )
+        ) : libraryQuery.isError ? (
+          <ErrorState
+            onRetry={() => libraryQuery.refetch()}
+            retrying={libraryQuery.isRefetching}
+          />
+        ) : tab === 'reading' ? (
+          libraryQuery.data?.items.length === 0 ? (
+            <EmptyState
+              icon={BookMarked}
+              title="Chưa có truyện đang đọc"
+              description="Bắt đầu đọc một truyện — tiến độ sẽ tự lưu tại đây."
+              action={{ label: 'Khám phá truyện', href: '/' }}
+            />
+          ) : (
+            <>
+              <div className="space-y-3">
+                {((libraryQuery.data?.items ?? []) as ReadingProgress[]).map((item) => {
+                  if (!item.series) return null
+                  return (
+                    <ProgressCard
+                      key={item.id}
+                      series={item.series}
+                      chapter={item.chapter}
+                      percent={item.percent}
+                    />
+                  )
+                })}
+              </div>
+              {libraryQuery.data && (
+                <ListPagination
+                  page={page}
+                  pageSize={PAGE_SIZE}
+                  total={libraryQuery.data.total}
+                  onPageChange={setPage}
+                />
+              )}
+            </>
+          )
+        ) : tab === 'following' ? (
+          libraryQuery.data?.items.length === 0 ? (
+            <EmptyState
+              icon={Bookmark}
+              title="Chưa theo dõi truyện nào"
+              description="Theo dõi truyện để nhận thông báo chương mới."
+              action={{ label: 'Khám phá truyện', href: '/' }}
+            />
+          ) : (
+            <>
+              <SeriesGrid items={(libraryQuery.data?.items ?? []) as SeriesCard[]} />
+              {libraryQuery.data && (
+                <ListPagination
+                  page={page}
+                  pageSize={PAGE_SIZE}
+                  total={libraryQuery.data.total}
+                  onPageChange={setPage}
+                />
+              )}
+            </>
+          )
+        ) : tab === 'favorites' ? (
+          libraryQuery.data?.items.length === 0 ? (
+            <EmptyState
+              icon={Heart}
+              title="Chưa có truyện yêu thích"
+              description="Nhấn nút yêu thích trên trang truyện để lưu vào đây."
+              action={{ label: 'Tìm truyện hay', href: '/bang-xep-hang' }}
+            />
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {((libraryQuery.data?.items ?? []) as SeriesCard[]).map((item) => (
+                  <SeriesCardCompact key={item.id} series={item} />
+                ))}
+              </div>
+              {libraryQuery.data && (
+                <ListPagination
+                  page={page}
+                  pageSize={PAGE_SIZE}
+                  total={libraryQuery.data.total}
+                  onPageChange={setPage}
+                />
+              )}
+            </>
+          )
+        ) : libraryQuery.data?.items.length === 0 ? (
+          <EmptyState
+            icon={CheckCircle2}
+            title="Chưa hoàn thành truyện nào"
+            description="Đọc hết chương cuối của một truyện để nó xuất hiện tại đây."
+          />
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {((libraryQuery.data?.items ?? []) as SeriesCard[]).map((item) => (
+                <SeriesCardCompact key={item.id} series={item} />
+              ))}
+            </div>
+            {libraryQuery.data && (
+              <ListPagination
+                page={page}
+                pageSize={PAGE_SIZE}
+                total={libraryQuery.data.total}
+                onPageChange={setPage}
+              />
+            )}
+          </>
         )}
       </div>
     </PageTransition>

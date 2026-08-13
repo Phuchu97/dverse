@@ -76,7 +76,7 @@ services:
       MINIO_SECRET_KEY: minioadmin
       MINIO_BUCKET: dverse
       MINIO_USE_SSL: "false"
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost,http://localhost:5173,http://localhost:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost,http://localhost:5173,http://localhost:3000,http://192.168.0.173}
       FIREBASE_CREDENTIALS_PATH: ${FIREBASE_CREDENTIALS_PATH:-/app/secrets/firebase-service-account.json}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
     ports:

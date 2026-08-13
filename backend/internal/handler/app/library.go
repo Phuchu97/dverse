@@ -21,19 +21,13 @@ func (h *Handler) ListFavorites(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	limit, offset := parsePagination(c)
-	favorites, total, err := h.repo.ListFavorites(ctx, userID, limit, offset)
+	items, total, err := h.libraryFavoritesItems(ctx, userID, limit, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
-	series := seriesFromFavorites(favorites)
-	c.JSON(http.StatusOK, gin.H{
-		"items":  enrichSeriesList(ctx, h.repo, series),
-		"total":  total,
-		"limit":  limit,
-		"offset": offset,
-	})
+	c.JSON(http.StatusOK, libraryPaginated(items, total, limit, offset))
 }
 
 func seriesFromFavorites(favorites []models.UserFavorite) []models.Series {
@@ -97,19 +91,13 @@ func (h *Handler) ListCompleted(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	limit, offset := parsePagination(c)
-	progress, total, err := h.repo.ListCompletedSeries(ctx, userID, limit, offset)
+	items, total, err := h.libraryCompletedItems(ctx, userID, limit, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
-	series := seriesFromProgress(progress)
-	c.JSON(http.StatusOK, gin.H{
-		"items":  enrichSeriesList(ctx, h.repo, series),
-		"total":  total,
-		"limit":  limit,
-		"offset": offset,
-	})
+	c.JSON(http.StatusOK, libraryPaginated(items, total, limit, offset))
 }
 
 func seriesFromProgress(items []models.ReadingProgress) []models.Series {

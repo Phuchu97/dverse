@@ -345,6 +345,7 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 			protected.PATCH("/account/settings", appHandler.UpdateSettings)
 
 			protected.POST("/reading-progress", appHandler.UpsertProgress)
+			protected.GET("/library", appHandler.ListLibrary)
 			protected.GET("/library/reading", appHandler.ListReading)
 			protected.GET("/library/completed", appHandler.ListCompleted)
 			protected.DELETE("/library/reading/:seriesId", appHandler.DeleteProgress)

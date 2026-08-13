@@ -56,18 +56,13 @@ func (h *Handler) ListReading(c *gin.Context) {
 	}
 
 	limit, offset := parsePagination(c)
-	items, total, err := h.repo.ListReadingProgress(c.Request.Context(), userID, limit, offset)
+	items, total, err := h.libraryReadingItems(c.Request.Context(), userID, limit, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"items":  items,
-		"total":  total,
-		"limit":  limit,
-		"offset": offset,
-	})
+	c.JSON(http.StatusOK, libraryPaginated(items, total, limit, offset))
 }
 
 func (h *Handler) DeleteProgress(c *gin.Context) {
