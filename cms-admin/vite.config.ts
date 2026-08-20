@@ -6,6 +6,9 @@ import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import { playwright } from '@vitest/browser-playwright'
 
+const devProxyTarget =
+  process.env.VITE_DEV_PROXY_TARGET ?? 'http://localhost:8081'
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -24,6 +27,12 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
+    proxy: {
+      '/api/v1': {
+        target: devProxyTarget,
+        changeOrigin: true,
+      },
+    },
     watch: {
       usePolling: true,
     },
