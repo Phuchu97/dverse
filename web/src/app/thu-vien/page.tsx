@@ -17,6 +17,8 @@ import type { ReadingProgress, SeriesCard } from '@/lib/api/types'
 import { SeriesCardCompact, SeriesCardTile } from '@/components/series/series-card'
 import { CoverImage } from '@/components/ui/cover-image'
 import { ListPagination } from '@/components/ui/list-pagination'
+import { ProgressBar } from '@/components/ui/progress-bar'
+import { seriesProgress, seriesProgressLabel } from '@/lib/progress'
 import {
   ReadingProgressSkeleton,
   SeriesCompactGridSkeleton,
@@ -35,7 +37,7 @@ const tabs = [
   { id: 'reading', label: 'Đang đọc' },
   { id: 'following', label: 'Đang theo dõi' },
   { id: 'favorites', label: 'Yêu thích' },
-  { id: 'completed', label: 'Hoàn thành' },
+  { id: 'completed', label: 'Đã đọc hết' },
   { id: 'downloads', label: 'Tải về' },
 ] as const
 
@@ -53,15 +55,13 @@ function isLibraryTab(value: string | null): value is LibraryTab {
   return tabs.some((t) => t.id === value)
 }
 
-function ProgressCard({
-  series,
-  chapter,
-  percent,
-}: {
-  series: NonNullable<ReadingProgress['series']>
-  chapter?: import('@/lib/api/types').ChapterSummary
-  percent: number
-}) {
+function ProgressCard({ item }: { item: ReadingProgress }) {
+  const series = item.series
+  if (!series) return null
+
+  const chapter = item.chapter
+  // % HOÀN THÀNH CẢ BỘ, không phải vị trí trong chương đang đọc.
+  const prog = seriesProgress(item.seriesProgress, item.percent)
   const href = chapter ? `/chuong/${chapter.id}` : `/truyen/${series.slug}`
 
   return (
@@ -90,14 +90,9 @@ function ProgressCard({
         </div>
       </div>
       <div className="mt-2">
-        <div className="h-1 overflow-hidden rounded-full bg-background">
-          <div
-            className="h-full rounded-full bg-btn-primary transition-all"
-            style={{ width: `${Math.min(100, percent)}%` }}
-          />
-        </div>
+        <ProgressBar value={prog.percent} label={`Đã đọc ${prog.percent}% bộ truyện`} />
         <p className="mt-1 text-right font-mono text-[10px] tabular-nums text-muted">
-          {Math.round(percent)}%
+          {seriesProgressLabel(prog)}
         </p>
       </div>
     </Link>
@@ -208,10 +203,14 @@ export default function LibraryPage() {
             description="Đọc không cần mạng qua PWA sẽ có trong bản cập nhật tới. Theo dõi truyện để nhận thông báo."
           />
         ) : showSkeleton ? (
-          tab === 'reading' ? (
+          tab === 'reading' || tab === 'completed' ? (
             <ReadingProgressSkeleton count={PAGE_SIZE} />
           ) : tab === 'following' ? (
-            <SeriesGridSkeleton count={PAGE_SIZE} className="lg:grid-cols-5" />
+            <SeriesGridSkeleton
+              count={PAGE_SIZE}
+              className="lg:grid-cols-5"
+              withMeta
+            />
           ) : (
             <SeriesCompactGridSkeleton count={PAGE_SIZE} />
           )
@@ -231,17 +230,9 @@ export default function LibraryPage() {
           ) : (
             <>
               <div className="space-y-3">
-                {((libraryQuery.data?.items ?? []) as ReadingProgress[]).map((item) => {
-                  if (!item.series) return null
-                  return (
-                    <ProgressCard
-                      key={item.id}
-                      series={item.series}
-                      chapter={item.chapter}
-                      percent={item.percent}
-                    />
-                  )
-                })}
+                {((libraryQuery.data?.items ?? []) as ReadingProgress[]).map((item) => (
+                  <ProgressCard key={item.id} item={item} />
+                ))}
               </div>
               {libraryQuery.data && (
                 <ListPagination
@@ -302,14 +293,16 @@ export default function LibraryPage() {
         ) : libraryQuery.data?.items.length === 0 ? (
           <EmptyState
             icon={CheckCircle2}
-            title="Chưa hoàn thành truyện nào"
-            description="Đọc hết chương cuối của một truyện để nó xuất hiện tại đây."
+            title="Chưa đọc hết truyện nào"
+            description="Đọc hết mọi chương đã xuất bản của một truyện để nó xuất hiện tại đây."
           />
         ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {((libraryQuery.data?.items ?? []) as SeriesCard[]).map((item) => (
-                <SeriesCardCompact key={item.id} series={item} />
+            {/* Cùng shape với tab Đang đọc: backend trả tiến độ theo bộ, không
+                phải series card, nên tái dùng ProgressCard. */}
+            <div className="space-y-3">
+              {((libraryQuery.data?.items ?? []) as ReadingProgress[]).map((item) => (
+                <ProgressCard key={item.id} item={item} />
               ))}
             </div>
             {libraryQuery.data && (

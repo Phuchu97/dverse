@@ -1,16 +1,18 @@
 import { CONTENT_SHELL } from '@/lib/layout'
-import { Skeleton, SeriesGridSkeleton } from '@/components/ui/skeleton'
+import { SeriesRailSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
+/**
+ * Loading của route `/` — chỉ hiện trong lúc RSC navigate, trước khi HomePage
+ * mount và tự dựng HomeSkeleton. Phải khớp above-the-fold của trang chủ
+ * (`space-y-12 py-8 sm:py-10` + khung hero `aspect-[21/9] min-h-[200px]`), nếu
+ * không hero sẽ nhảy khi đổi sang skeleton của trang.
+ */
 export default function RootLoading() {
   return (
-    <div className={cn(CONTENT_SHELL, 'space-y-10 py-8')}>
-      <Skeleton className="min-h-[320px] w-full rounded-2xl sm:min-h-[380px]" />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Skeleton className="min-h-[8.5rem] rounded-2xl" />
-        <Skeleton className="min-h-[8.5rem] rounded-2xl" />
-      </div>
-      <SeriesGridSkeleton count={8} />
+    <div className={cn(CONTENT_SHELL, 'space-y-12 py-8 sm:py-10')}>
+      <Skeleton className="aspect-[21/9] min-h-[200px] w-full rounded-2xl sm:min-h-[240px] md:min-h-[280px]" />
+      <SeriesRailSkeleton count={5} withMeta />
     </div>
   )
 }

@@ -30,13 +30,28 @@ function SeriesCardMeta({ series, blockId }: { series: SeriesCard; blockId?: str
     )
   }
 
+  if (blockId === 'rating') {
+    const rating = resolveSeriesRating(series)
+    return (
+      <span className="flex w-full items-center justify-between gap-2">
+        <StarRating rating={rating} ratingCount={series.ratingCount} size="xs" showValue />
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-muted">
+          <Eye className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={1.5} aria-hidden />
+          <span className="font-mono text-[11px] tabular-nums text-foreground/75">
+            {formatViewCount(series.viewCount ?? 0)}
+          </span>
+        </span>
+      </span>
+    )
+  }
+
   if (blockId === 'trending' || blockId === 'following') {
     const rating = resolveSeriesRating(series)
 
     return (
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <span className="flex w-full items-center justify-between gap-2">
         <StarRating rating={rating} ratingCount={series.ratingCount} size="xs" />
-        <span className="inline-flex items-center gap-1.5 text-muted">
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-muted">
           <Heart
             className="h-3.5 w-3.5 shrink-0 fill-accent/25 text-accent"
             strokeWidth={1.5}
@@ -54,8 +69,15 @@ function SeriesCardMeta({ series, blockId }: { series: SeriesCard; blockId?: str
 }
 
 export function SeriesCardTile({ series, className, priority, blockId }: SeriesCardProps) {
-  const showMetaRow = blockId === 'featured' || blockId === 'trending' || blockId === 'following'
-  const showHoverReadCta = blockId === 'trending' || blockId === 'following'
+  const showMetaRow =
+    blockId === 'featured' ||
+    blockId === 'trending' ||
+    blockId === 'following' ||
+    blockId === 'rating'
+  const showHoverReadCta =
+    blockId === 'trending' || blockId === 'following' || blockId === 'rating'
+  /** Badge Ch.x — không hiện ở Nổi bật / Mới cập nhật */
+  const showChapterBadge = blockId === 'following'
   const href = `/truyen/${series.slug}`
 
   return (
@@ -86,7 +108,7 @@ export function SeriesCardTile({ series, className, priority, blockId }: SeriesC
           {showHoverReadCta ? (
             <>
               <div className={cn('pointer-events-none absolute inset-0', overlayCardBottom)} />
-              {series.latestChapter && (
+              {showChapterBadge && series.latestChapter && (
                 <span className={cn('absolute left-2.5 top-2.5 z-10 rounded-full px-2.5 py-0.5 font-mono text-[10px] tabular-nums text-accent', overlayBadge)}>
                   Ch.{series.latestChapter.chapterNumber}
                 </span>
@@ -95,7 +117,7 @@ export function SeriesCardTile({ series, className, priority, blockId }: SeriesC
             </>
           ) : (
             <div className={cn('absolute inset-x-0 bottom-0 p-2 pt-8', overlayCardBottomSoft)}>
-              {series.latestChapter && (
+              {showChapterBadge && series.latestChapter && (
                 <span className={cn('font-mono text-[10px] tabular-nums', overlayIconAccent)}>
                   Ch.{series.latestChapter.chapterNumber}
                 </span>

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Lock } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Lock } from 'lucide-react'
 import type { ChapterSummary } from '@/lib/api/types'
 import { btnTabActive } from '@/lib/button-styles'
 import { cn } from '@/lib/utils'
@@ -99,30 +99,49 @@ export function ChapterList({
       <div className="rounded-[1.25rem] bg-foreground/[0.03] p-1.5 ring-1 ring-border/40">
         <div className="overflow-hidden rounded-[calc(1.25rem-0.375rem)] bg-card/78 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ring-1 ring-border/30">
           <div key={animKey} className="divide-y divide-border/40">
-            {visible.map((ch, index) => (
-              <Link
-                key={ch.id}
-                href={`/chuong/${ch.id}`}
-                style={{ animationDelay: `${index * 30}ms` }}
-                className={cn(
-                  'chapter-page-enter group flex items-center justify-between gap-3 px-4 py-3.5 text-sm transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-                  'hover:bg-accent/[0.06] active:scale-[0.995]',
-                  currentChapterId === ch.id && 'bg-accent/10 text-accent'
-                )}
-              >
-                <div className="min-w-0">
-                  <span className="font-mono text-xs tabular-nums text-muted transition-colors group-hover:text-foreground/70">
-                    Ch.{ch.chapterNumber}
-                  </span>
-                  {ch.titleVn && (
-                    <span className="ml-2.5 text-[0.9375rem] leading-snug">{ch.titleVn}</span>
+            {visible.map((ch, index) => {
+              const isCurrent = currentChapterId === ch.id
+              return (
+                <Link
+                  key={ch.id}
+                  href={`/chuong/${ch.id}`}
+                  style={{ animationDelay: `${index * 30}ms` }}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={cn(
+                    'chapter-page-enter group flex items-center justify-between gap-3 px-4 py-3.5 text-sm transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
+                    'hover:bg-accent/[0.06] active:scale-[0.995]',
+                    // Đã đọc: chỉ giảm nhấn, KHÔNG dùng nền — nền dành riêng cho
+                    // chương đang đọc, tránh hai trạng thái đánh nhau.
+                    ch.isRead && !isCurrent && 'text-foreground/55',
+                    isCurrent && 'bg-accent/10 text-accent'
                   )}
-                </div>
-                {ch.unlockType !== 'free' && (
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-muted/80" strokeWidth={1.75} />
-                )}
-              </Link>
-            ))}
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono text-xs tabular-nums text-muted transition-colors group-hover:text-foreground/70">
+                      Ch.{ch.chapterNumber}
+                    </span>
+                    {ch.titleVn && (
+                      <span className="ml-2.5 text-[0.9375rem] leading-snug">{ch.titleVn}</span>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {ch.isRead && (
+                      <>
+                        <Check
+                          className="h-3.5 w-3.5 text-accent/70"
+                          strokeWidth={2}
+                          aria-hidden
+                        />
+                        <span className="sr-only">Đã đọc</span>
+                      </>
+                    )}
+                    {ch.unlockType !== 'free' && (
+                      <Lock className="h-3.5 w-3.5 text-muted/80" strokeWidth={1.75} aria-hidden />
+                    )}
+                  </div>
+                </Link>
+              )
+            })}
           </div>
         </div>
       </div>

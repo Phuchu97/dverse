@@ -231,6 +231,15 @@ func (r *Repository) GetChapterForRead(ctx context.Context, id string) (*Chapter
 	return res, nil
 }
 
+// UpsertReadingProgress stores where the user currently is in a series.
+//
+// Latest-wins is intentional: this row is a RESUME POINTER, not a progress
+// meter. Making percent monotonic would send a reader who scrolled back to
+// re-read an earlier page to the end of the chapter next time they open it.
+// Series completion lives in reading_history.completed_at instead.
+//
+// The Where guard skips writes that would not change anything, which matters
+// because the reader reports position repeatedly while scrolling.
 func (r *Repository) UpsertReadingProgress(ctx context.Context, p *models.ReadingProgress) error {
 	if p.ID == "" {
 		p.ID = uuid.New().String()
@@ -239,6 +248,11 @@ func (r *Repository) UpsertReadingProgress(ctx context.Context, p *models.Readin
 	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "user_id"}, {Name: "series_id"}},
 		DoUpdates: clause.AssignmentColumns([]string{"chapter_id", "page_number", "percent", "updated_at"}),
+		Where: clause.Where{Exprs: []clause.Expression{
+			gorm.Expr(`reading_progress.chapter_id <> excluded.chapter_id
+			           OR reading_progress.page_number <> excluded.page_number
+			           OR reading_progress.percent <> excluded.percent`),
+		}},
 	}).Create(p).Error
 }
 
@@ -264,18 +278,9 @@ func (r *Repository) UpsertReadingHistory(ctx context.Context, userID, seriesID,
 	}).Create(h).Error
 }
 
-func (r *Repository) ListReadingProgress(ctx context.Context, userID string, limit, offset int) ([]models.ReadingProgress, int64, error) {
-	q := r.db.WithContext(ctx).Model(&models.ReadingProgress{}).Where("user_id = ?", userID)
-	var total int64
-	q.Count(&total)
-	if limit <= 0 {
-		limit = 20
-	}
-	var items []models.ReadingProgress
-	err := q.Preload("Series").Preload("Chapter").
-		Order("updated_at desc").Limit(limit).Offset(offset).Find(&items).Error
-	return items, total, err
-}
+// ListReadingProgress was replaced by ListReadingProgressByCompletion
+// (repository/reading.go), which also filters deleted/archived series and keeps
+// the two library tabs mutually exclusive.
 
 func (r *Repository) DeleteReadingProgress(ctx context.Context, userID, seriesID string) error {
 	return r.db.WithContext(ctx).
@@ -384,6 +389,34 @@ func (r *Repository) MergeGuestData(ctx context.Context, guestID, userID string)
 			_ = tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&follow).Error
 		}
 		if err := tx.Where("user_id = ?", guestID).Delete(&models.SeriesFollow{}).Error; err != nil {
+			return err
+		}
+
+		// reading_history carries the permanent "đã đọc" marks that series
+		// completion % is derived from — losing it would silently reset the
+		// user's progress to 0%. Two statements because UNIQUE (user_id,
+		// chapter_id) means a plain re-owner UPDATE can collide with a row the
+		// real account already has.
+		if err := tx.Exec(`
+			UPDATE reading_history real_rh
+			SET completed_at  = COALESCE(real_rh.completed_at, guest_rh.completed_at),
+			    first_read_at = LEAST(real_rh.first_read_at, guest_rh.first_read_at),
+			    last_read_at  = GREATEST(real_rh.last_read_at, guest_rh.last_read_at),
+			    read_count    = real_rh.read_count + guest_rh.read_count
+			FROM reading_history guest_rh
+			WHERE guest_rh.user_id = ? AND real_rh.user_id = ?
+			  AND real_rh.chapter_id = guest_rh.chapter_id`, guestID, userID).Error; err != nil {
+			return err
+		}
+		if err := tx.Exec(`
+			UPDATE reading_history SET user_id = ?
+			WHERE user_id = ?
+			  AND NOT EXISTS (SELECT 1 FROM reading_history x
+			                  WHERE x.user_id = ? AND x.chapter_id = reading_history.chapter_id)`,
+			userID, guestID, userID).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("user_id = ?", guestID).Delete(&models.ReadingHistory{}).Error; err != nil {
 			return err
 		}
 
@@ -621,7 +654,7 @@ func (r *Repository) ListUpcomingSeries(ctx context.Context, limit int) ([]model
 
 func (r *Repository) ListFeaturedSeries(ctx context.Context, limit int) ([]models.Series, error) {
 	if limit <= 0 {
-		limit = 8
+		limit = 20
 	}
 	var items []models.Series
 	err := publishedSeriesQuery(r.db.WithContext(ctx)).
@@ -784,35 +817,11 @@ func (r *Repository) IsSeriesFollowed(ctx context.Context, userID, seriesID stri
 	return count > 0, err
 }
 
-func (r *Repository) ListCompletedSeries(ctx context.Context, userID string, limit, offset int) ([]models.ReadingProgress, int64, error) {
-	if limit <= 0 {
-		limit = 20
-	}
-	base := r.db.WithContext(ctx).Model(&models.ReadingProgress{}).
-		Joins("JOIN series ON series.id = reading_progress.series_id").
-		Where("reading_progress.user_id = ?", userID).
-		Where("series.is_deleted = false AND series.is_archived = false").
-		Where(`
-			reading_progress.percent >= 100 OR reading_progress.chapter_id = (
-				SELECT c.id FROM chapters c
-				WHERE c.series_id = reading_progress.series_id
-				  AND c.status = 'published'
-				  AND c.is_deleted = false
-				ORDER BY c.chapter_number DESC
-				LIMIT 1
-			)`)
-
-	var total int64
-	if err := base.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	var items []models.ReadingProgress
-	err := base.Preload("Series").Preload("Chapter").
-		Order("reading_progress.updated_at desc").
-		Limit(limit).Offset(offset).
-		Find(&items).Error
-	return items, total, err
-}
+// ListCompletedSeries was replaced by ListReadingProgressByCompletion
+// (repository/reading.go). The old heuristic — percent >= 100 OR the stored
+// chapter being the newest published one — read a chapter position as if it were
+// series progress, so it reported "completed" for anyone who simply opened the
+// latest chapter.
 
 func (r *Repository) ListRankings(ctx context.Context, rankingType string, limit int) ([]models.Series, error) {
 	if limit <= 0 {

@@ -118,6 +118,9 @@ type ReadingHistory struct {
 	FirstReadAt time.Time `json:"firstReadAt" gorm:"column:first_read_at"`
 	LastReadAt  time.Time `json:"lastReadAt" gorm:"column:last_read_at"`
 	ReadCount   int       `json:"readCount" gorm:"column:read_count"`
+	// CompletedAt is set once the reader passes the read threshold for this
+	// chapter. Permanent and monotonic — never cleared.
+	CompletedAt *time.Time `json:"completedAt,omitempty" gorm:"column:completed_at"`
 	Series      *Series   `json:"series,omitempty" gorm:"foreignKey:SeriesID"`
 	Chapter     *Chapter  `json:"chapter,omitempty" gorm:"foreignKey:ChapterID"`
 }

@@ -76,9 +76,16 @@ func (h *Handler) GetSeries(c *gin.Context) {
 		return
 	}
 
+	// Per-chapter read flags — only meaningful for a signed-in reader.
+	userID := middleware.GetAppUserID(c)
+	readChapters, _ := h.repo.ListReadChapterIDs(ctx, userID, s.ID)
+	// Counted against the published list only, so an unpublished-but-read
+	// chapter can never make the numerator exceed the denominator.
+	readPublishedCount := int64(0)
+
 	chapterItems := make([]gin.H, 0, len(chapters))
 	for _, ch := range chapters {
-		chapterItems = append(chapterItems, gin.H{
+		item := gin.H{
 			"id":            ch.ID,
 			"chapterNumber": ch.ChapterNumber,
 			"titleVn":       ch.TitleVN,
@@ -86,7 +93,14 @@ func (h *Handler) GetSeries(c *gin.Context) {
 			"format":        ch.Format,
 			"unlockType":    ch.UnlockType,
 			"publishedAt":   ch.PublishedAt,
-		})
+		}
+		if userID != "" {
+			item["isRead"] = readChapters[ch.ID]
+			if readChapters[ch.ID] {
+				readPublishedCount++
+			}
+		}
+		chapterItems = append(chapterItems, item)
 	}
 
 	avgRating, ratingCount, _ := h.repo.GetSeriesAverageRating(ctx, s.ID)
@@ -132,8 +146,11 @@ func (h *Handler) GetSeries(c *gin.Context) {
 		resp["contentProviderName"] = cp.Name
 	}
 
-	userID := middleware.GetAppUserID(c)
 	if userID != "" {
+		// seriesProgress is the only place series-scoped completion lives, kept
+		// separate from readingProgress below (a position inside one chapter).
+		resp["seriesProgress"] = seriesProgressPayload(readPublishedCount, int64(len(chapters)))
+
 		if fav, err := h.repo.IsSeriesFavorited(ctx, userID, s.ID); err == nil {
 			resp["isFavorited"] = fav
 		}

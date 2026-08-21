@@ -2,13 +2,13 @@
 
 import { useEffect, useRef } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Sparkles } from 'lucide-react'
+import { Clock3 } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
 import { RevealSection } from '@/components/react-bits'
 import { SectionHeading } from '@/components/series/section-heading'
 import { SeriesCardTile } from '@/components/series/series-card'
 import { ErrorState } from '@/components/ui/error-state'
-import { Skeleton } from '@/components/ui/skeleton'
+import { SeriesCardTileSkeleton } from '@/components/ui/skeleton'
 import { staggerSections } from '@/lib/gsap/presets'
 import type { SeriesCard } from '@/lib/api/types'
 
@@ -67,16 +67,16 @@ export function TrendingInfiniteSection({ fallbackItems = [] }: TrendingInfinite
       <SectionHeading
         title="Mới cập nhật"
         description="Chương mới vừa lên — tiếp tục đọc ngay."
-        icon={Sparkles}
-        iconClassName="fill-accent-bright/30 text-accent-bright"
+        icon={Clock3}
+        iconClassName="text-accent-bright"
         titleClassName="text-foreground"
-        href="/bang-xep-hang?type=new"
+        href="/bang-xep-hang"
       />
 
       {isLoading && (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {Array.from({ length: 10 }).map((_, i) => (
-            <Skeleton key={i} className="aspect-[3/4] rounded-xl" />
+            <SeriesCardTileSkeleton key={i} withMeta />
           ))}
         </div>
       )}
@@ -110,7 +110,7 @@ export function TrendingInfiniteSection({ fallbackItems = [] }: TrendingInfinite
           {isFetchingNextPage && (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="aspect-[3/4] rounded-xl" />
+                <SeriesCardTileSkeleton key={i} withMeta />
               ))}
             </div>
           )}

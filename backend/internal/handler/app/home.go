@@ -13,7 +13,7 @@ import (
 func (h *Handler) Home(c *gin.Context) {
 	ctx := c.Request.Context()
 
-	featured, _ := h.repo.ListFeaturedSeries(ctx, 8)
+	featured, _ := h.repo.ListFeaturedSeries(ctx, 20)
 	recent, _ := h.repo.ListRecentPublishedSeries(ctx, 12)
 	trending, _ := h.repo.ListTrendingByFavorites(ctx, 12)
 	upcoming, _ := h.repo.ListUpcomingSeries(ctx, 10)
@@ -60,9 +60,27 @@ func enrichSeriesList(ctx context.Context, repo *repository.Repository, series [
 	}
 
 	ids := make([]string, len(series))
+	genreIDSet := make(map[string]struct{})
 	for i, s := range series {
 		ids[i] = s.ID
+		for _, gid := range s.GenreIDs {
+			genreIDSet[gid] = struct{}{}
+		}
 	}
+
+	genreNames := map[string]string{}
+	if len(genreIDSet) > 0 {
+		genreIDs := make([]string, 0, len(genreIDSet))
+		for id := range genreIDSet {
+			genreIDs = append(genreIDs, id)
+		}
+		if genres, err := repo.GetGenresByIDs(ctx, genreIDs); err == nil {
+			for _, g := range genres {
+				genreNames[g.ID] = g.Name
+			}
+		}
+	}
+
 	var viewCounts map[string]int64
 	if since != nil {
 		viewCounts, _ = repo.BatchCountSeriesViewsSince(ctx, ids, since)
@@ -93,6 +111,19 @@ func enrichSeriesList(ctx context.Context, repo *repository.Repository, series [
 				item["ratingCount"] = count
 			}
 		}
+		if len(s.GenreIDs) > 0 {
+			genreItems := make([]gin.H, 0, len(s.GenreIDs))
+			for _, gid := range s.GenreIDs {
+				name := genreNames[gid]
+				if name == "" {
+					continue
+				}
+				genreItems = append(genreItems, gin.H{"id": gid, "name": name})
+			}
+			if len(genreItems) > 0 {
+				item["genres"] = genreItems
+			}
+		}
 		items = append(items, item)
 	}
 	return items
@@ -121,6 +152,9 @@ func seriesCardFromModel(s models.Series) gin.H {
 	}
 	if len(s.GenreIDs) > 0 {
 		item["genreIds"] = s.GenreIDs
+	}
+	if s.UpdatedAt != nil {
+		item["updatedAt"] = s.UpdatedAt
 	}
 	return item
 }

@@ -6,6 +6,7 @@ import { CoverImage } from '@/components/ui/cover-image'
 import { resolveSeriesRating, StarRating } from '@/components/ui/star-rating'
 import { btnOnDark, btnPrimaryPillSm, btnPrimarySm, btnSecondary } from '@/lib/button-styles'
 import { overlayHeroDetail } from '@/lib/overlays'
+import { seriesProgress, seriesProgressLabel } from '@/lib/progress'
 import type { SeriesDetail } from '@/lib/api/types'
 import {
   cn,
@@ -99,10 +100,17 @@ export function SeriesDetailHeader({
   const rating = resolveSeriesRating(series)
   const followCount = series.followCount ?? 0
 
+  // % hoàn thành cả bộ — dẫn bằng số chương vì số đó chỉ tăng, còn % có thể
+  // tụt khi truyện ra chương mới.
+  const prog = seriesProgress(series.seriesProgress)
+
   const metaItems = [
     { label: 'Tác giả', value: series.author?.trim() || '—' },
     { label: 'Cập nhật', value: formatDateVi(latestPublishedAt) },
     { label: 'Tổng số chương', value: String(series.chapters.length) },
+    ...(prog.hasData && prog.total > 0
+      ? [{ label: 'Đã đọc', value: seriesProgressLabel(prog), accent: true }]
+      : []),
     { label: 'Tên khác', value: series.titleEn?.trim() || '—' },
     {
       label: 'Lượt xem',

@@ -6,7 +6,7 @@ import type { SeriesCard } from '@/lib/api/types'
 
 type SeriesCardRailProps = {
   items: SeriesCard[]
-  blockId?: 'featured' | 'trending' | 'following'
+  blockId?: 'featured' | 'trending' | 'following' | 'rating'
   priorityCount?: number
   className?: string
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Eye, Flame } from 'lucide-react'
+import { BookOpen, Eye, Flame } from 'lucide-react'
 import { RevealSection } from '@/components/react-bits'
 import { SectionHeading } from '@/components/series/section-heading'
 import { CoverImage } from '@/components/ui/cover-image'
@@ -74,16 +74,10 @@ function HotSpotlightCard({ series }: { series: SeriesCard }) {
 
         <div className="mt-4 flex flex-wrap gap-2.5">
           <Link
-            href={readHref}
+            href={detailHref}
             className={cn('inline-flex items-center rounded-lg px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em]', btnOnDark)}
           >
             Đọc ngay
-          </Link>
-          <Link
-            href={detailHref}
-            className="inline-flex items-center rounded-lg px-4 py-2 text-xs font-medium text-white ring-1 ring-white/30 transition-colors hover:bg-white/10"
-          >
-            Chi tiết
           </Link>
         </div>
       </div>
@@ -131,6 +125,9 @@ function HotListRow({ series, rank }: { series: SeriesCard; rank: number }) {
         <Link href={detailHref} className="block truncate text-sm font-semibold tracking-tight hover:text-accent">
           {series.titleVn}
         </Link>
+        {series.author && (
+          <p className="mt-0.5 truncate text-[11px] text-muted">{series.author}</p>
+        )}
         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
           <StarRating rating={rating} ratingCount={series.ratingCount} size="xs" showValue />
           {series.viewCount != null && (
@@ -144,9 +141,10 @@ function HotListRow({ series, rank }: { series: SeriesCard; rank: number }) {
 
       <Link
         href={readHref}
-        className="hidden shrink-0 rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-on-accent transition-colors hover:bg-accent-hover sm:inline-flex"
+        className="hidden shrink-0 items-center gap-1 rounded-md bg-accent px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-on-accent transition-colors hover:bg-accent-hover sm:inline-flex"
       >
         Đọc
+        <BookOpen className="h-3 w-3" strokeWidth={1.75} />
       </Link>
     </div>
   )
@@ -163,6 +161,7 @@ export function EditorialHotSection({ items }: EditorialHotSectionProps) {
     <RevealSection className="space-y-5">
       <SectionHeading
         title="Đang hot"
+        description="Những bộ truyện được yêu thích nhất lúc này."
         icon={Flame}
         iconClassName="fill-orange-500/35 text-orange-500"
         titleClassName="text-orange-500"

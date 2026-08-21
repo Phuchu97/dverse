@@ -16,8 +16,6 @@ import {
   overlayDotIdle,
   overlayFab,
   overlayIconAccent,
-  overlayImageBottom,
-  overlayImageLtr,
   overlayTextPrimary,
   overlayTextSecondary,
 } from '@/lib/overlays'
@@ -68,42 +66,42 @@ function SlideContent({
         priority={priority}
         sizes="(max-width: 768px) 100vw, 1180px"
       />
-      <div className={cn('pointer-events-none absolute inset-0', overlayImageLtr)} />
-      <div className={cn('pointer-events-none absolute inset-0', overlayImageBottom)} />
 
       <div className="absolute inset-0 flex flex-col justify-end p-5 sm:p-7 md:p-8">
-        <span
-          className={cn(
-            'font-mono text-[11px] uppercase tracking-[0.2em]',
-            overlayIconAccent
+        <div className="max-w-md rounded-2xl bg-black/55 px-4 py-3.5 ring-1 ring-white/12 sm:px-5 sm:py-4 dark:bg-black/60">
+          <span
+            className={cn(
+              'font-mono text-[11px] uppercase tracking-[0.2em]',
+              overlayIconAccent
+            )}
+          >
+            Nổi bật
+          </span>
+          <h2
+            className={cn(
+              'mt-2 text-balance text-2xl font-bold leading-tight tracking-tight sm:text-3xl',
+              overlayTextPrimary
+            )}
+          >
+            {item.title}
+          </h2>
+          {item.subtitle && (
+            <p className={cn('mt-1.5 text-sm', overlayTextSecondary)}>{item.subtitle}</p>
           )}
-        >
-          Nổi bật
-        </span>
-        <h2
-          className={cn(
-            'mt-2 max-w-md text-balance text-2xl font-bold leading-tight tracking-tight sm:text-3xl',
-            overlayTextPrimary
+          {showCta && (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/slide:translate-x-0.5',
+                  btnOnDark
+                )}
+              >
+                Khám phá
+                <ArrowRight className="h-3 w-3" strokeWidth={1.5} />
+              </span>
+            </div>
           )}
-        >
-          {item.title}
-        </h2>
-        {item.subtitle && (
-          <p className={cn('mt-1.5 text-sm', overlayTextSecondary)}>{item.subtitle}</p>
-        )}
-        {showCta && (
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/slide:translate-x-0.5',
-                btnOnDark
-              )}
-            >
-              Khám phá
-              <ArrowRight className="h-3 w-3" strokeWidth={1.5} />
-            </span>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   )

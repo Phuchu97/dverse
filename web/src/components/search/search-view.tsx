@@ -18,6 +18,12 @@ import { cn } from '@/lib/utils'
 const HISTORY_KEY = 'dverse-search-history'
 const MAX_HISTORY = 10
 
+const FORMAT_OPTIONS = [
+  { value: '', label: 'Tất cả' },
+  { value: 'manga', label: 'Manga' },
+  { value: 'light_novel', label: 'Light Novel' },
+] as const
+
 function loadHistory(): string[] {
   if (typeof window === 'undefined') return []
   try {
@@ -31,6 +37,57 @@ function saveHistory(q: string) {
   if (!q.trim()) return
   const prev = loadHistory().filter((h) => h !== q)
   localStorage.setItem(HISTORY_KEY, JSON.stringify([q, ...prev].slice(0, MAX_HISTORY)))
+}
+
+function normalizeFormat(format: string) {
+  if (format === 'comic' || format === 'webtoon') return 'manga'
+  if (format === 'text' || format === 'novel') return 'light_novel'
+  return format
+}
+
+/** Webtoon-style text tab rail — ALL / ORIGINALS / … */
+function FilterTabBar({
+  label,
+  value,
+  options,
+  onChange,
+  className,
+}: {
+  label: string
+  value: string
+  options: { value: string; label: string }[]
+  onChange: (value: string) => void
+  className?: string
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className={cn(
+        'flex gap-5 overflow-x-auto py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-7',
+        className
+      )}
+    >
+      {options.map((opt) => {
+        const active = value === opt.value
+        return (
+          <button
+            key={opt.value || 'all'}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(opt.value)}
+            className={cn(
+              'shrink-0 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors duration-200 active:scale-[0.98] sm:text-xs',
+              active ? 'text-foreground' : 'text-muted/55 hover:text-muted'
+            )}
+          >
+            {opt.label}
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 export function SearchView({
@@ -49,7 +106,8 @@ export function SearchView({
   const hydrated = useHydrated()
   const [q, setQ] = useState(initialQuery)
   const [debounced, setDebounced] = useState(initialQuery)
-  const [format] = useState(initialFormat)
+  /** Always read format from URL — frozen useState caused Light Novel → manga overwrite */
+  const format = normalizeFormat(searchParams.get('format') ?? initialFormat)
   const genreId = searchParams.get('genreId') ?? initialGenreId
   const status = searchParams.get('status') ?? initialStatus
   const [historyState, setHistory] = useState<string[]>(loadHistory)
@@ -61,6 +119,27 @@ export function SearchView({
     staleTime: 5 * 60 * 1000,
   })
   const genreName = genres.find((g) => g.id === genreId)?.name
+
+  const genreOptions = [
+    { value: '', label: 'Tất cả' },
+    ...genres.map((g) => ({ value: g.id, label: g.name })),
+  ]
+
+  const pushFilters = (patch: { format?: string; genreId?: string }) => {
+    const params = new URLSearchParams()
+    const nextFormat = Object.prototype.hasOwnProperty.call(patch, 'format')
+      ? (patch.format ?? '')
+      : format
+    const nextGenreId = Object.prototype.hasOwnProperty.call(patch, 'genreId')
+      ? (patch.genreId ?? '')
+      : genreId
+    if (q) params.set('q', q)
+    if (nextGenreId) params.set('genreId', nextGenreId)
+    if (nextFormat) params.set('format', nextFormat)
+    if (status) params.set('status', status)
+    const qs = params.toString()
+    router.replace(qs ? `/tim-kiem?${qs}` : '/tim-kiem', { scroll: false })
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -84,8 +163,8 @@ export function SearchView({
     return () => clearTimeout(timer)
   }, [q, router, searchParams, genreId, format, status])
 
-  const browsing = Boolean(format || genreId || status === 'upcoming')
   const hasQuery = debounced.length > 0
+  const hasFilters = Boolean(format || genreId || status === 'upcoming')
 
   const { data, isLoading, isError, refetch, isRefetching } = useQuery({
     queryKey: ['search', debounced, format, genreId, status],
@@ -95,10 +174,9 @@ export function SearchView({
         format: format || undefined,
         genreId: genreId || undefined,
         status: status === 'upcoming' ? 'upcoming' : undefined,
-        sort: browsing && !debounced ? 'newest' : undefined,
+        sort: hasQuery ? undefined : 'newest',
         limit: 24,
       }),
-    enabled: hasQuery || browsing,
   })
 
   const clearHistory = () => {
@@ -107,8 +185,13 @@ export function SearchView({
   }
 
   return (
-    <PageTransition className={cn(CONTENT_SHELL, 'py-6')}>
-      <div className="relative mb-6">
+    <PageTransition
+      className={cn(
+        CONTENT_SHELL,
+        'flex min-h-[calc(100dvh-var(--header-height)-12rem)] flex-1 flex-col py-6 lg:min-h-[calc(100dvh-var(--header-height)-14rem)]'
+      )}
+    >
+      <div className="relative mb-3 shrink-0">
         <Search
           className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
           strokeWidth={1.5}
@@ -124,8 +207,33 @@ export function SearchView({
         />
       </div>
 
+      <div className="mb-5 shrink-0 border-y border-border/50">
+        <FilterTabBar
+          label="Định dạng"
+          value={format}
+          options={[...FORMAT_OPTIONS]}
+          onChange={(value) => pushFilters({ format: value })}
+          className="border-b border-border/50"
+        />
+        <FilterTabBar
+          label="Thể loại"
+          value={genreId}
+          options={genreOptions}
+          onChange={(value) => pushFilters({ genreId: value })}
+        />
+      </div>
+
+      {data != null && !isLoading && !isError && (
+        <p className="mb-4 shrink-0 text-sm text-muted">
+          <span className="font-mono text-base font-semibold tabular-nums text-accent">
+            {data.total}
+          </span>{' '}
+          <span className="text-muted">kết quả</span>
+        </p>
+      )}
+
       {!debounced && history.length > 0 && (
-        <div className="mb-6">
+        <div className="mb-6 shrink-0">
           <div className="mb-2 flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-sm text-muted">
               <Clock className="h-3.5 w-3.5" strokeWidth={1.5} /> Tìm kiếm gần đây
@@ -169,71 +277,52 @@ export function SearchView({
         </div>
       )}
 
-      {!hasQuery && !browsing && history.length === 0 && (
-        <EmptyState
-          icon={Search}
-          title="Tìm truyện yêu thích"
-          description="Nhập tên truyện hoặc tác giả, hoặc chọn thể loại trên menu."
-          action={{ label: 'Xem bảng xếp hạng', href: '/bang-xep-hang' }}
-        />
-      )}
+      <div className="flex min-h-[28rem] flex-1 flex-col sm:min-h-[32rem]">
+        {/* Khớp grid kết quả thật bên dưới: 5 cột từ lg, card có hàng meta. */}
+        {isLoading && (
+          <SeriesGridSkeleton count={10} className="lg:grid-cols-5" withMeta />
+        )}
 
-      {format && !hasQuery && (
-        <p className="mb-4 text-sm text-muted">
-          Đang duyệt định dạng{' '}
-          <span className="font-medium text-foreground">{format.replace(/_/g, ' ')}</span>
-        </p>
-      )}
+        {isError && (
+          <ErrorState
+            title="Không tìm kiếm được"
+            onRetry={() => refetch()}
+            retrying={isRefetching}
+            className="flex-1 justify-center"
+          />
+        )}
 
-      {genreId && !hasQuery && (
-        <p className="mb-4 text-sm text-muted">
-          Đang duyệt thể loại{' '}
-          <span className="font-medium text-foreground">{genreName ?? '...'}</span>
-        </p>
-      )}
+        {data && data.items.length === 0 && (
+          <EmptyState
+            icon={SearchX}
+            title={
+              hasQuery
+                ? `Không có kết quả cho "${debounced}"`
+                : genreName
+                  ? `Chưa có truyện thể loại "${genreName}"`
+                  : hasFilters
+                    ? 'Không có kết quả'
+                    : 'Chưa có truyện'
+            }
+            description="Thử từ khóa khác, chọn thể loại khác, hoặc xem bảng xếp hạng."
+            action={{ label: 'Xem bảng xếp hạng', href: '/bang-xep-hang' }}
+            className="flex-1 justify-center"
+          />
+        )}
 
-      {status === 'upcoming' && !hasQuery && (
-        <p className="mb-4 text-sm text-muted">
-          Đang duyệt{' '}
-          <span className="font-medium text-foreground">Sắp ra mắt</span>
-        </p>
-      )}
-
-      {isLoading && (hasQuery || browsing) && <SeriesGridSkeleton count={8} />}
-
-      {isError && (
-        <ErrorState
-          title="Không tìm kiếm được"
-          onRetry={() => refetch()}
-          retrying={isRefetching}
-        />
-      )}
-
-      {data && data.items.length === 0 && (
-        <EmptyState
-          icon={SearchX}
-          title={
-            hasQuery
-              ? `Không có kết quả cho "${debounced}"`
-              : genreName
-                ? `Chưa có truyện thể loại "${genreName}"`
-                : 'Không có kết quả'
-          }
-          description="Thử từ khóa khác, chọn thể loại khác, hoặc xem bảng xếp hạng."
-          action={{ label: 'Xem bảng xếp hạng', href: '/bang-xep-hang' }}
-        />
-      )}
-
-      {data && data.items.length > 0 && (
-        <>
-          <p className="mb-4 font-mono text-sm tabular-nums text-muted">{data.total} kết quả</p>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-            {data.items.map((item) => (
-              <SeriesCardTile key={item.id} series={item} />
+        {data && data.items.length > 0 && (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {data.items.map((item, i) => (
+              <SeriesCardTile
+                key={item.id}
+                series={item}
+                priority={i < 5}
+                blockId="rating"
+              />
             ))}
           </div>
-        </>
-      )}
+        )}
+      </div>
     </PageTransition>
   )
 }

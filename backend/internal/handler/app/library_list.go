@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/dverse/backend/internal/middleware"
+	"github.com/dverse/backend/internal/models"
 	"github.com/gin-gonic/gin"
 )
 
@@ -33,12 +34,60 @@ func libraryPaginated(items any, total int64, limit, offset int) gin.H {
 	}
 }
 
+// readingProgressCards turns progress rows into cards carrying series-scoped
+// completion numbers. Kept as gin.H rather than fields on models.ReadingProgress:
+// the project has no AutoMigrate, so a model field without a matching column
+// would break every SELECT on that table.
+func (h *Handler) readingProgressCards(
+	ctx context.Context, userID string, items []models.ReadingProgress,
+) []gin.H {
+	out := make([]gin.H, 0, len(items))
+	if len(items) == 0 {
+		return out
+	}
+
+	seriesIDs := make([]string, 0, len(items))
+	for _, p := range items {
+		seriesIDs = append(seriesIDs, p.SeriesID)
+	}
+	readCounts, _ := h.repo.BatchCountReadChapters(ctx, userID, seriesIDs)
+	totalCounts, _ := h.repo.BatchCountPublishedChapters(ctx, seriesIDs)
+
+	for i := range items {
+		p := items[i]
+		card := gin.H{
+			"id":         p.ID,
+			"seriesId":   p.SeriesID,
+			"chapterId":  p.ChapterID,
+			"pageNumber": p.PageNumber,
+			// Position inside the current chapter — NOT series completion.
+			"percent":        p.Percent,
+			"updatedAt":      p.UpdatedAt,
+			"seriesProgress": seriesProgressPayload(readCounts[p.SeriesID], totalCounts[p.SeriesID]),
+		}
+		if p.Series != nil {
+			card["series"] = seriesCardFromModel(*p.Series)
+		}
+		if p.Chapter != nil {
+			card["chapter"] = gin.H{
+				"id":            p.Chapter.ID,
+				"chapterNumber": p.Chapter.ChapterNumber,
+				"titleVn":       p.Chapter.TitleVN,
+				"format":        p.Chapter.Format,
+				"unlockType":    p.Chapter.UnlockType,
+			}
+		}
+		out = append(out, card)
+	}
+	return out
+}
+
 func (h *Handler) libraryReadingItems(ctx context.Context, userID string, limit, offset int) (any, int64, error) {
-	items, total, err := h.repo.ListReadingProgress(ctx, userID, limit, offset)
+	items, total, err := h.repo.ListReadingProgressByCompletion(ctx, userID, false, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
-	return items, total, nil
+	return h.readingProgressCards(ctx, userID, items), total, nil
 }
 
 func (h *Handler) libraryFollowingItems(ctx context.Context, userID string, limit, offset int) (any, int64, error) {
@@ -59,13 +108,16 @@ func (h *Handler) libraryFavoritesItems(ctx context.Context, userID string, limi
 	return enrichSeriesList(ctx, h.repo, series), total, nil
 }
 
+// libraryCompletedItems — "đã đọc hết": every published chapter is marked read.
+// Distinct from series.status == "completed" (the series finished publishing).
+// Non-sticky by design: a caught-up ongoing series moves back to "Đang đọc" when
+// a new chapter ships.
 func (h *Handler) libraryCompletedItems(ctx context.Context, userID string, limit, offset int) (any, int64, error) {
-	progress, total, err := h.repo.ListCompletedSeries(ctx, userID, limit, offset)
+	progress, total, err := h.repo.ListReadingProgressByCompletion(ctx, userID, true, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
-	series := seriesFromProgress(progress)
-	return enrichSeriesList(ctx, h.repo, series), total, nil
+	return h.readingProgressCards(ctx, userID, progress), total, nil
 }
 
 func (h *Handler) fetchLibraryTab(ctx context.Context, userID, tab string, limit, offset int) (any, int64, error) {

@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import { btnOnDark } from '@/lib/button-styles'
 import { cn } from '@/lib/utils'
 
@@ -23,34 +23,31 @@ export function SeriesHoverReadCta({
   return (
     <div
       className={cn(
-        'absolute inset-x-0 bottom-0 z-20 h-14 cursor-pointer overflow-hidden',
+        'pointer-events-none absolute inset-x-0 bottom-0 z-20 overflow-hidden px-2.5 pb-2.5',
         className
       )}
       aria-hidden
     >
-      <div
+      <span
         className={cn(
-          'absolute inset-x-0 bottom-0 translate-y-full px-2.5 pb-2.5',
-          'transition-transform will-change-transform motion-reduce:translate-y-0',
+          'flex w-full items-center justify-center gap-1.5 py-2 text-xs font-medium',
+          btnOnDark,
+          // Ẩn mặc định — opacity là cổng chính (không bị prefers-reduced-motion phá)
+          'translate-y-[120%] opacity-0',
+          'transition-[transform,opacity] will-change-transform',
           SLIDE_DURATION,
           SLIDE_EASE,
-          'group-hover:translate-y-0 group-focus-within:translate-y-0',
-          show && 'translate-y-0'
+          // Hiện khi hover / focus card cha (.group)
+          'group-hover:translate-y-0 group-hover:opacity-100',
+          'group-focus-within:translate-y-0 group-focus-within:opacity-100',
+          // Reduce motion: bỏ trượt, vẫn ẩn bằng opacity đến khi hover
+          'motion-reduce:translate-y-0 motion-reduce:transition-opacity',
+          show && 'translate-y-0 opacity-100'
         )}
       >
-        <span className={cn('flex w-full cursor-pointer items-center justify-center gap-1.5 py-2 text-xs font-medium', btnOnDark)}>
-          {label}
-          <ArrowRight
-            className={cn(
-              'h-3.5 w-3.5 transition-transform',
-              SLIDE_DURATION,
-              SLIDE_EASE,
-              'group-hover:translate-x-0.5'
-            )}
-            strokeWidth={1.5}
-          />
-        </span>
-      </div>
+        {label}
+        <BookOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
+      </span>
     </div>
   )
 }

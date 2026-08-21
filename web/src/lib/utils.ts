@@ -11,6 +11,35 @@ export function formatViewCount(n: number): string {
   return String(n)
 }
 
+/** Relative time in Vietnamese (e.g. “2 giờ trước”). */
+export function formatTimeAgoVi(iso?: string | null): string {
+  if (!iso) return '—'
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return '—'
+  const diff = Date.now() - then
+  const mins = Math.floor(diff / 60_000)
+  if (mins < 1) return 'Vừa xong'
+  if (mins < 60) return `${mins} phút trước`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours} giờ trước`
+  const days = Math.floor(hours / 24)
+  if (days === 1) return 'Hôm qua'
+  if (days < 30) return `${days} ngày trước`
+  return new Date(iso).toLocaleDateString('vi-VN')
+}
+
+export function formatGenreLabels(
+  genres?: { name: string }[] | null,
+  limit = 3
+): string {
+  if (!genres?.length) return ''
+  return genres
+    .slice(0, limit)
+    .map((g) => g.name)
+    .filter(Boolean)
+    .join(' · ')
+}
+
 export function formatDateVi(iso?: string | null): string {
   if (!iso) return '—'
   const d = new Date(iso)

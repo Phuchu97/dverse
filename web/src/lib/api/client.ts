@@ -69,6 +69,26 @@ apiClient.interceptors.response.use(
   }
 )
 
+/**
+ * POST "một chiều" sống sót qua pagehide/unmount — dùng cho lần gửi tiến độ
+ * cuối khi user rời trang. `navigator.sendBeacon` không gắn được header
+ * Authorization mà endpoint lại yêu cầu Bearer, nên phải dùng fetch keepalive.
+ *
+ * Đánh đổi: bỏ qua interceptor refresh 401 ở trên — mất tối đa vài giây vị trí
+ * cuối nếu token vừa hết hạn, còn lại đã có lần gửi định kỳ (qua axios) lo.
+ */
+export function postKeepalive(path: string, body: unknown): void {
+  if (typeof fetch !== 'function') return
+  const token = getAccessToken()
+  if (!token) return
+  void fetch(`${API_URL}${path}`, {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  }).catch(() => {})
+}
+
 export function resolveMediaUrl(url: string | undefined | null): string {
   if (!url) return '/images/logo-dverse.jpeg'
   if (url.startsWith('http')) return url

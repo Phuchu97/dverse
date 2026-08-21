@@ -60,7 +60,6 @@ export function FollowingSection({
     <RevealSection className="space-y-5">
       <SectionHeading
         title="Đang theo dõi"
-        accentBar
         icon={Bookmark}
         iconClassName="fill-accent-bright/30 text-accent-bright"
         titleClassName="text-accent-bright"

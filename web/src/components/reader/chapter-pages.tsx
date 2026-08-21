@@ -83,20 +83,25 @@ function PageTracker({
   children: React.ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  // Giữ callback trong ref: nếu để nó trong deps, mỗi lần parent re-render là
+  // observer bị tháo/gắn lại và bắn thêm một lần báo tiến độ.
+  const cbRef = useRef(onVisible)
+  useEffect(() => {
+    cbRef.current = onVisible
+  }, [onVisible])
 
   useEffect(() => {
-    if (!onVisible) return
     const el = ref.current
     if (!el) return
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) onVisible(pageNumber)
+        if (entry.isIntersecting) cbRef.current?.(pageNumber)
       },
       { threshold: 0.5 }
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [pageNumber, onVisible])
+  }, [pageNumber])
 
   return <div ref={ref}>{children}</div>
 }
@@ -124,9 +129,14 @@ export function NovelReader({
   onScrollProgress?: (percent: number) => void
 }) {
   const articleRef = useRef<HTMLElement>(null)
+  // Xem chú thích ở PageTracker: callback nằm trong ref để re-render của parent
+  // không kéo theo một lần emit(true) trong cleanup.
+  const cbRef = useRef(onScrollProgress)
+  useEffect(() => {
+    cbRef.current = onScrollProgress
+  }, [onScrollProgress])
 
   useEffect(() => {
-    if (!onScrollProgress) return
     const el = articleRef.current
     if (!el) return
 
@@ -138,7 +148,7 @@ export function NovelReader({
       const delta = Math.abs(pct - lastSent)
       if (!force && lastSent >= 0 && delta < 3 && pct < 99) return
       lastSent = pct
-      onScrollProgress(pct)
+      cbRef.current?.(pct)
     }
 
     const onScroll = () => {
@@ -159,7 +169,7 @@ export function NovelReader({
       if (timer) window.clearTimeout(timer)
       emit(true)
     }
-  }, [content, onScrollProgress])
+  }, [content])
 
   return (
     <article

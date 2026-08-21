@@ -22,6 +22,9 @@ export type SeriesCard = {
   ratingCount?: number
   viewCount?: number
   favoriteCount?: number
+  genreIds?: string[]
+  genres?: SeriesGenre[]
+  updatedAt?: string
   latestChapter?: {
     id: string
     chapterNumber: number
@@ -100,11 +103,14 @@ export type SeriesDetail = SeriesCard & {
   isFavorited?: boolean
   isFollowed?: boolean
   userRating?: number
+  /** vị trí đang đọc — dùng để "Tiếp tục đọc", KHÔNG phải tiến độ cả bộ */
   readingProgress?: {
     chapterId: string
     pageNumber: number
     percent: number
   }
+  /** % hoàn thành cả bộ — chỉ có khi đã đăng nhập */
+  seriesProgress?: SeriesProgressSummary
 }
 
 export type ChapterSummary = {
@@ -115,6 +121,8 @@ export type ChapterSummary = {
   format: string
   unlockType: string
   publishedAt?: string
+  /** đã đọc quá ngưỡng chương này (vĩnh viễn) — chỉ có khi đã đăng nhập */
+  isRead?: boolean
 }
 
 export type ChapterMeta = {
@@ -174,15 +182,36 @@ export type AuthResponse = {
   user: AppUser
 }
 
+/**
+ * % HOÀN THÀNH BỘ TRUYỆN của user hiện tại — số chương đã đọc / số chương đã
+ * xuất bản. Luôn nằm gọn trong một object riêng để không lẫn với
+ * `ReadingProgress.percent` (vị trí trong một chương).
+ */
+export type SeriesProgressSummary = {
+  readChapters: number
+  totalChapters: number
+  /** 0-100 */
+  percent: number
+  /** đã đọc hết mọi chương đã xuất bản (khác với series.status = 'completed') */
+  isCaughtUp: boolean
+}
+
 export type ReadingProgress = {
   id: string
   seriesId: string
   chapterId: string
   pageNumber: number
+  /** VỊ TRÍ TRONG CHƯƠNG hiện tại (0-100) — KHÔNG phải % hoàn thành bộ */
   percent: number
   updatedAt: string
+  seriesProgress?: SeriesProgressSummary
   series?: SeriesCard
   chapter?: ChapterSummary
+}
+
+export type UpsertProgressResponse = ReadingProgress & {
+  /** true khi chính request này vừa đánh dấu chương là đã đọc */
+  chapterJustRead: boolean
 }
 
 export type Comment = {

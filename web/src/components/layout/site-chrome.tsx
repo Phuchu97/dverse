@@ -2,20 +2,22 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
+  BookOpen,
   ChevronRight,
   Home,
   Library,
   LogOut,
   Menu,
+  ScrollText,
   Search,
-  TrendingUp,
+  Trophy,
   User,
   X,
 } from 'lucide-react'
-import { GenreNavDropdown, GenreNavMobile, FormatNavDropdown, FormatNavMobile } from '@/components/layout/genre-nav'
+import { GenreNavDropdown, GenreNavMobile } from '@/components/layout/genre-nav'
 import { NavSearchDropdown } from '@/components/layout/nav-search-dropdown'
 import { btnPillIcon, btnPrimaryPillHeader } from '@/lib/button-styles'
 import { cn } from '@/lib/utils'
@@ -43,8 +45,23 @@ const NAV_LINKS = [
     href: '/bang-xep-hang',
     label: 'Xếp hạng',
     shortLabel: 'Hạng',
-    icon: TrendingUp,
+    icon: Trophy,
     match: (p: string) => p.startsWith('/bang-xep-hang'),
+  },
+] as const
+
+const FORMAT_NAV_LINKS = [
+  {
+    href: '/tim-kiem?format=manga',
+    label: 'Manga',
+    icon: BookOpen,
+    format: 'manga',
+  },
+  {
+    href: '/tim-kiem?format=light_novel',
+    label: 'Light Novel',
+    icon: ScrollText,
+    format: 'light_novel',
   },
 ] as const
 
@@ -117,43 +134,82 @@ function NavBrand({ compact }: { compact?: boolean }) {
   )
 }
 
+function normalizeBrowseFormat(format: string | null) {
+  if (!format) return null
+  if (format === 'comic' || format === 'webtoon') return 'manga'
+  if (format === 'text' || format === 'novel') return 'light_novel'
+  return format
+}
+
+function NavPillLink({
+  href,
+  label,
+  active,
+  icon: Icon,
+}: {
+  href: string
+  label: string
+  active: boolean
+  icon: typeof Home
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-[0.8125rem] font-medium transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]',
+        active ? 'text-foreground' : 'text-muted hover:text-foreground'
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'absolute inset-0 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
+          active
+            ? 'bg-foreground/[0.06] ring-1 ring-border/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]'
+            : 'scale-95 opacity-0 group-hover:scale-100 group-hover:bg-foreground/[0.05] group-hover:opacity-100 group-hover:ring-1 group-hover:ring-border/30'
+        )}
+      />
+      <Icon
+        className={cn(
+          'relative h-3.5 w-3.5 shrink-0 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
+          active
+            ? 'text-accent'
+            : 'text-muted group-hover:text-accent group-hover:-translate-y-px'
+        )}
+        strokeWidth={ICON_STROKE}
+      />
+      <span className="relative">{label}</span>
+    </Link>
+  )
+}
+
 function DesktopNavLinks({ pathname }: { pathname: string }) {
+  const searchParams = useSearchParams()
+  const activeFormat = pathname.startsWith('/tim-kiem')
+    ? normalizeBrowseFormat(searchParams.get('format'))
+    : null
+
   return (
     <nav aria-label="Điều hướng chính" className="hidden items-center gap-0.5 lg:flex">
-      {NAV_LINKS.map(({ href, label, match, icon: Icon }) => {
-        const active = match(pathname)
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'group relative flex items-center gap-2 rounded-full px-3.5 py-2 text-[0.8125rem] font-medium transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.97]',
-              active ? 'text-foreground' : 'text-muted hover:text-foreground'
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn(
-                'absolute inset-0 rounded-full transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-                active
-                  ? 'bg-foreground/[0.06] ring-1 ring-border/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]'
-                  : 'scale-95 opacity-0 group-hover:scale-100 group-hover:bg-foreground/[0.05] group-hover:opacity-100 group-hover:ring-1 group-hover:ring-border/30'
-              )}
-            />
-            <Icon
-              className={cn(
-                'relative h-3.5 w-3.5 shrink-0 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
-                active
-                  ? 'text-accent'
-                  : 'text-muted group-hover:text-accent group-hover:-translate-y-px'
-              )}
-              strokeWidth={ICON_STROKE}
-            />
-            <span className="relative">{label}</span>
-          </Link>
-        )
-      })}
+      {NAV_LINKS.map(({ href, label, match, icon: Icon }) => (
+        <NavPillLink
+          key={href}
+          href={href}
+          label={label}
+          active={match(pathname)}
+          icon={Icon}
+        />
+      ))}
+      {FORMAT_NAV_LINKS.map(({ href, label, icon: Icon, format }) => (
+        <NavPillLink
+          key={href}
+          href={href}
+          label={label}
+          active={activeFormat === format}
+          icon={Icon}
+        />
+      ))}
     </nav>
   )
 }
@@ -168,9 +224,13 @@ function MobileMenu({
   pathname: string
 }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const panelRef = useRef<HTMLDivElement>(null)
   const logout = useAuthStore((s) => s.logout)
   const isGuest = useIsGuest()
+  const activeFormat = pathname.startsWith('/tim-kiem')
+    ? normalizeBrowseFormat(searchParams.get('format'))
+    : null
 
   useEffect(() => {
     if (!open) return
@@ -261,7 +321,26 @@ function MobileMenu({
               </Link>
             )
           })}
-          <FormatNavMobile onNavigate={onClose} />
+          {FORMAT_NAV_LINKS.map(({ href, label, icon: Icon, format }, index) => {
+            const active = activeFormat === format
+            return (
+              <Link
+                key={href}
+                href={href}
+                style={{ animationDelay: `${80 + (menuLinks.length + index) * 55}ms` }}
+                className={cn(
+                  'nav-menu-reveal flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base font-medium transition-colors duration-300',
+                  active
+                    ? 'bg-accent/12 text-accent ring-1 ring-accent/25'
+                    : 'text-foreground hover:bg-foreground/[0.05]'
+                )}
+                onClick={onClose}
+              >
+                <Icon className="h-5 w-5" strokeWidth={ICON_STROKE} />
+                {label}
+              </Link>
+            )
+          })}
           <GenreNavMobile onNavigate={onClose} />
         </div>
 
@@ -368,7 +447,6 @@ export function SiteHeader() {
             <div className="min-w-0 flex-1 rounded-full bg-foreground/[0.03] p-1 ring-1 ring-border/40 shadow-soft">
               <div className="flex h-12 items-center gap-2 rounded-full bg-card/70 px-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl sm:gap-3 sm:px-3">
                 <DesktopNavLinks pathname={pathname} />
-                <FormatNavDropdown />
                 <GenreNavDropdown />
 
                 <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">

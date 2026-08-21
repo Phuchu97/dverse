@@ -6,11 +6,12 @@ import { useQuery } from '@tanstack/react-query'
 import { MessageSquare } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
 import {
-  saveLocalProgress,
   useChapterKeyboardNav,
   useReaderPrefs,
   readerSurfaceStyle,
 } from '@/lib/reader'
+import { pagePercent } from '@/lib/progress'
+import { useProgressSync } from '@/lib/hooks/use-progress-sync'
 import { btnPrimarySm } from '@/lib/button-styles'
 import { ChapterPages, NovelReader } from '@/components/reader/chapter-pages'
 import { ChapterBottomBar } from '@/components/reader/chapter-bottom-bar'
@@ -62,38 +63,35 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
   const idx = chapters.findIndex((c) => c.id === chapterId)
   const prevId = idx > 0 ? chapters[idx - 1]?.id : undefined
   const nextId = idx >= 0 && idx < chapters.length - 1 ? chapters[idx + 1]?.id : undefined
+  // Phải nằm trên các early return bên dưới để hook dùng được.
+  const totalPages = readQuery.data?.pages?.length ?? 0
 
   useChapterKeyboardNav(prevId, nextId)
 
-  const syncProgress = useCallback(
-    (update: { pageNumber?: number; percent?: number }) => {
-      if (!metaQuery.data) return
-      saveLocalProgress(metaQuery.data.seriesId, chapterId, update)
-      if (isAuth && user) {
-        appApi
-          .upsertProgress({
-            seriesId: metaQuery.data.seriesId,
-            chapterId,
-            pageNumber: update.pageNumber,
-            percent: update.percent,
-          })
-          .catch(() => {})
-      }
-    },
-    [chapterId, isAuth, metaQuery.data, user]
-  )
+  const { report } = useProgressSync({
+    seriesId: metaQuery.data?.seriesId,
+    seriesSlug: metaQuery.data?.seriesSlug,
+    chapterId,
+    enabled: isAuth && !!user,
+    alreadyRead: chapters.find((c) => c.id === chapterId)?.isRead ?? false,
+  })
 
-  const handlePageProgress = (pageNumber: number) => {
-    setCurrentPage(pageNumber)
-    syncProgress({ pageNumber })
-  }
+  const handlePageProgress = useCallback(
+    (pageNumber: number) => {
+      setCurrentPage(pageNumber)
+      // Manga trước đây chỉ gửi pageNumber → server nhận percent = 0 nên mọi
+      // truyện tranh luôn hiện 0%. Quy đổi ra % ngay tại đây.
+      report({ pageNumber, percent: pagePercent(pageNumber, totalPages) })
+    },
+    [report, totalPages]
+  )
 
   const handleNovelProgress = useCallback(
     (percent: number) => {
       setNovelPercent(percent)
-      syncProgress({ percent })
+      report({ percent })
     },
-    [syncProgress]
+    [report]
   )
 
   if (metaQuery.isLoading) {
@@ -127,7 +125,6 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
   const format = chapter.format
   const isNovel =
     format === 'light_novel' || format === 'text' || format === 'novel'
-  const totalPages = readQuery.data?.pages?.length ?? 0
   const hasNovelContent = Boolean(readQuery.data?.textContent)
   const nextChapter = chapters[idx + 1]
   const surfaceStyle = readerSurfaceStyle(prefs.theme)

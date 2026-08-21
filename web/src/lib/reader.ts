@@ -20,18 +20,35 @@ export function saveLocalProgress(
   update: { pageNumber?: number; percent?: number }
 ) {
   if (typeof window === 'undefined') return
-  const raw = localStorage.getItem(PROGRESS_KEY)
-  const data: Record<string, LocalProgressEntry> = raw ? JSON.parse(raw) : {}
-  data[seriesId] = { chapterId, ...update }
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(data))
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY)
+    const data: Record<string, LocalProgressEntry> = raw ? JSON.parse(raw) : {}
+    const prev = data[seriesId]
+    // Merge thay vì thay thế: manga chỉ gửi pageNumber, novel chỉ gửi percent —
+    // ghi đè cả entry sẽ xoá mất key kia. Đổi chương thì bỏ vị trí cũ.
+    const base: LocalProgressEntry = prev?.chapterId === chapterId ? prev : { chapterId }
+    data[seriesId] = {
+      ...base,
+      chapterId,
+      ...(update.pageNumber !== undefined && { pageNumber: update.pageNumber }),
+      ...(update.percent !== undefined && { percent: update.percent }),
+    }
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(data))
+  } catch {
+    // quota đầy / JSON hỏng — tiến độ local không critical, bỏ qua
+  }
 }
 
 export function getLocalProgress(seriesId: string): LocalProgressEntry | null {
   if (typeof window === 'undefined') return null
-  const raw = localStorage.getItem(PROGRESS_KEY)
-  if (!raw) return null
-  const data = JSON.parse(raw) as Record<string, LocalProgressEntry>
-  return data[seriesId] ?? null
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY)
+    if (!raw) return null
+    const data = JSON.parse(raw) as Record<string, LocalProgressEntry>
+    return data[seriesId] ?? null
+  } catch {
+    return null
+  }
 }
 
 /* ---------- Keyboard navigation ---------- */

@@ -100,13 +100,7 @@ func (h *Handler) ListCompleted(c *gin.Context) {
 	c.JSON(http.StatusOK, libraryPaginated(items, total, limit, offset))
 }
 
-func seriesFromProgress(items []models.ReadingProgress) []models.Series {
-	series := make([]models.Series, 0, len(items))
-	for _, item := range items {
-		if item.Series == nil || item.Series.IsDeleted || item.Series.IsArchived {
-			continue
-		}
-		series = append(series, *item.Series)
-	}
-	return series
-}
+// seriesFromProgress is no longer used: the completed tab now returns progress
+// cards (with seriesProgress) via readingProgressCards, and the deleted/archived
+// filter it applied in Go moved into the SQL in
+// ListReadingProgressByCompletion — where it also counts toward `total`.

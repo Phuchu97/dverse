@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Eye, TrendingUp } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
 import { CoverImage } from '@/components/ui/cover-image'
+import { RankMedalFrame, type RankMedal } from '@/components/series/rank-medal-frame'
 import { Skeleton } from '@/components/ui/skeleton'
 import { resolveSeriesRating, StarRating } from '@/components/ui/star-rating'
 import { LibrarySidebarCta } from '@/components/series/recent-updates-section'
@@ -37,34 +38,30 @@ function PodiumCard({
 }) {
   const isCenter = tier === 'center'
   const rating = resolveSeriesRating(item)
-  const medal =
-    rank === 1
-      ? 'bg-[linear-gradient(135deg,#e8c547,#c9a227)] text-[#1c1b19]'
-      : rank === 2
-        ? 'bg-[linear-gradient(135deg,#d4d4d4,#9ca3af)] text-[#1c1b19]'
-        : 'bg-[linear-gradient(135deg,#d4a574,#a67c52)] text-[#1c1b19]'
+  const medalRank = (rank === 1 || rank === 2 || rank === 3 ? rank : 1) as RankMedal
 
   return (
     <Link
       href={`/truyen/${item.slug}`}
       className="group flex h-full min-w-0 flex-col items-center transition-transform duration-300 active:scale-[0.98]"
     >
-      {/* Hạng + ảnh: đẩy xuống đáy vùng trên — ảnh giữa cao hơn tự nhiên, không cần cân với meta */}
       <div className="flex w-full flex-1 flex-col items-center justify-end">
-        <span
+        <RankMedalFrame
+          rank={medalRank}
           className={cn(
-            'mx-auto mb-2 flex shrink-0 items-center justify-center rounded-full font-mono font-bold tabular-nums shadow-soft',
-            isCenter ? 'h-8 w-8 text-xs' : 'h-6 w-6 text-[10px]',
-            medal
+            'relative z-10 mb-1.5 transition-transform duration-500 group-hover:scale-105',
+            isCenter ? 'h-11 w-11' : 'h-9 w-9'
           )}
-        >
-          {rank}
-        </span>
+        />
 
         <div
           className={cn(
-            'relative aspect-[3/4] w-full overflow-hidden rounded-xl ring-1 transition-all duration-300 group-hover:ring-accent/30',
-            rank === 1 ? 'ring-warm/35 shadow-soft' : 'ring-border/40'
+            'relative aspect-[3/4] w-full overflow-hidden rounded-[1.15rem] ring-1 transition-all duration-300 group-hover:ring-accent/30',
+            rank === 1
+              ? 'ring-2 ring-[#c9a227]/65 shadow-[0_0_28px_-8px_rgba(201,162,39,0.5)]'
+              : rank === 2
+                ? 'ring-[#c8ccd2]/45'
+                : 'ring-[#c9956a]/50'
           )}
         >
           <CoverImage

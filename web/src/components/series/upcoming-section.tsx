@@ -54,28 +54,29 @@ export function UpcomingSection({ items }: UpcomingSectionProps) {
 
   return (
     <RevealSection>
-      {/* Soft teal-grey panel — ref 06 */}
-      <div className="rounded-[1.25rem] bg-accent/[0.06] p-5 ring-1 ring-accent/10 sm:p-6 dark:bg-accent/[0.08]">
-        <SectionHeading
-          title="Sắp ra mắt"
-          description="Những tựa sắp phát hành — theo dõi để không bỏ lỡ chương đầu."
-          icon={Clock}
-          iconClassName="text-accent"
-          titleClassName="text-foreground"
-          href="/tim-kiem?status=upcoming"
-        />
+      <div className="rounded-[1.75rem] bg-foreground/[0.025] p-1.5 ring-1 ring-border/35 sm:p-2">
+        <div className="rounded-[calc(1.75rem-0.375rem)] bg-accent/[0.06] p-5 ring-1 ring-accent/10 sm:p-6 dark:bg-accent/[0.08]">
+          <SectionHeading
+            title="Sắp ra mắt"
+            description="Những tựa sắp phát hành — theo dõi để không bỏ lỡ chương đầu."
+            icon={Clock}
+            iconClassName="text-accent"
+            titleClassName="text-foreground"
+            href="/tim-kiem?status=upcoming"
+          />
 
-        <div
-          className={cn(
-            'mt-5 flex gap-4 overflow-x-auto overscroll-x-contain pb-1 snap-x snap-mandatory scroll-smooth touch-pan-x',
-            '[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-            'max-lg:-mx-1 max-lg:px-1',
-            'lg:grid lg:grid-cols-5 lg:overflow-visible lg:snap-none lg:pb-0 lg:mx-0 lg:px-0'
-          )}
-        >
-          {visible.map((item) => (
-            <UpcomingTeaserCard key={item.id} series={item} />
-          ))}
+          <div
+            className={cn(
+              'mt-5 flex gap-4 overflow-x-auto overscroll-x-contain pb-1 snap-x snap-mandatory scroll-smooth touch-pan-x',
+              '[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+              'max-lg:-mx-1 max-lg:px-1',
+              'lg:grid lg:grid-cols-5 lg:overflow-visible lg:snap-none lg:pb-0 lg:mx-0 lg:px-0'
+            )}
+          >
+            {visible.map((item) => (
+              <UpcomingTeaserCard key={item.id} series={item} />
+            ))}
+          </div>
         </div>
       </div>
     </RevealSection>

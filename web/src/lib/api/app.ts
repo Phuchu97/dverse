@@ -20,6 +20,7 @@ import type {
   SeriesCard,
   SeriesDetail,
   ServiceLinkItem,
+  UpsertProgressResponse,
   UserSettings,
 } from './types'
 
@@ -138,8 +139,12 @@ export const appApi = {
     seriesId: string
     chapterId: string
     pageNumber?: number
-    percent?: number
-  }) => apiClient.post<ReadingProgress>('/app/reading-progress', data).then((r) => r.data),
+    /** vị trí trong chương (0-100) — bắt buộc, server dùng để xét ngưỡng đã đọc */
+    percent: number
+  }) =>
+    apiClient
+      .post<UpsertProgressResponse>('/app/reading-progress', data)
+      .then((r) => r.data),
 
   listLibrary: fetchLibrary,
 
