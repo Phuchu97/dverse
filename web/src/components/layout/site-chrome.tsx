@@ -419,7 +419,9 @@ export function SiteHeader() {
     setSearchOpen(false)
   }
 
-  if (isAuthRoute(pathname)) return null
+  // Reader tự có top bar riêng (ReaderTopBar) — render cả header site nữa là
+  // hai thanh chồng lên nhau.
+  if (isAuthRoute(pathname) || isReaderRoute(pathname)) return null
 
   const isReader = isReaderRoute(pathname)
   const isSearchPage = pathname.startsWith('/tim-kiem')

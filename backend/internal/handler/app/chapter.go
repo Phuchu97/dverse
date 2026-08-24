@@ -21,18 +21,9 @@ func (h *Handler) GetChapter(c *gin.Context) {
 		return
 	}
 
-	seriesTitle := ""
-	seriesSlug := ""
-	if series, err := h.repo.GetSeries(ctx, ch.SeriesID); err == nil {
-		seriesTitle = series.TitleVN
-		seriesSlug = series.Slug
-	}
-
-	c.JSON(http.StatusOK, gin.H{
+	resp := gin.H{
 		"id":            ch.ID,
 		"seriesId":      ch.SeriesID,
-		"seriesSlug":    seriesSlug,
-		"seriesTitle":   seriesTitle,
 		"chapterNumber": ch.ChapterNumber,
 		"titleVn":       ch.TitleVN,
 		"titleEn":       ch.TitleEN,
@@ -41,7 +32,70 @@ func (h *Handler) GetChapter(c *gin.Context) {
 		"coinPrice":     ch.CoinPrice,
 		"publishedAt":   ch.PublishedAt,
 		"thumbnailUrl":  ch.ThumbnailURL,
-	})
+	}
+
+	// Everything the reader chrome needs, so it no longer has to download the
+	// whole series just to find neighbours and a title (413 KB on a
+	// 1989-chapter series).
+	if series, err := h.repo.GetSeries(ctx, ch.SeriesID); err == nil {
+		resp["seriesSlug"] = series.Slug
+		resp["seriesTitle"] = series.TitleVN
+
+		seriesInfo := gin.H{
+			"id":           series.ID,
+			"slug":         series.Slug,
+			"titleVn":      series.TitleVN,
+			"thumbnailUrl": series.ThumbnailURL,
+			"format":       series.Format,
+		}
+		ids := []string{series.ID}
+		if views, err := h.repo.BatchCountSeriesViews(ctx, ids); err == nil {
+			seriesInfo["viewCount"] = views[series.ID]
+		}
+		if favs, err := h.repo.BatchCountSeriesFavorites(ctx, ids); err == nil {
+			seriesInfo["favoriteCount"] = favs[series.ID]
+		}
+		if follows, err := h.repo.BatchCountSeriesFollows(ctx, ids); err == nil {
+			seriesInfo["followCount"] = follows[series.ID]
+		}
+		resp["series"] = seriesInfo
+	}
+
+	if prevID, nextID, err := h.repo.GetAdjacentPublishedChapterIDs(ctx, ch.SeriesID, ch.ChapterNumber); err == nil {
+		if prevID != "" {
+			resp["prevChapterId"] = prevID
+		}
+		if nextID != "" {
+			resp["nextChapterId"] = nextID
+		}
+	}
+	if total, err := h.repo.CountPublishedChaptersBySeries(ctx, ch.SeriesID); err == nil {
+		resp["totalChapters"] = total
+	}
+	if pos, err := h.repo.GetPublishedChapterPosition(ctx, ch.SeriesID, ch.ChapterNumber); err == nil {
+		resp["chapterIndex"] = pos
+	}
+
+	// Reader quick actions (theo dõi / yêu thích / đánh giá) need this to render
+	// their state without a second series fetch.
+	if userID := middleware.GetAppUserID(c); userID != "" {
+		state := gin.H{}
+		if followed, err := h.repo.IsSeriesFollowed(ctx, userID, ch.SeriesID); err == nil {
+			state["isFollowed"] = followed
+		}
+		if fav, err := h.repo.IsSeriesFavorited(ctx, userID, ch.SeriesID); err == nil {
+			state["isFavorited"] = fav
+		}
+		if sr, err := h.repo.GetSeriesRating(ctx, userID, ch.SeriesID); err == nil {
+			state["userRating"] = sr.Rating
+		}
+		if read, err := h.repo.ListReadChapterIDs(ctx, userID, ch.SeriesID); err == nil {
+			state["isRead"] = read[ch.ID]
+		}
+		resp["userState"] = state
+	}
+
+	c.JSON(http.StatusOK, resp)
 }
 
 func (h *Handler) ReadChapter(c *gin.Context) {

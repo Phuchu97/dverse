@@ -141,7 +141,8 @@ export function NovelReader({
     if (!el) return
 
     let lastSent = -1
-    let timer: ReturnType<typeof setTimeout> | null = null
+    // window.setTimeout trả number (DOM), không phải NodeJS.Timeout
+    let timer: number | null = null
 
     const emit = (force = false) => {
       const pct = computeScrollPercent(el)

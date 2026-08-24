@@ -6,6 +6,7 @@ import type {
   AppUser,
   AuthResponse,
   ChapterMeta,
+  ChapterRef,
   ChapterReadResponse,
   Comment,
   HomeResponse,
@@ -125,6 +126,14 @@ export const appApi = {
 
   getSeries: (slug: string) =>
     apiClient.get<SeriesDetail>(`/app/series/${slug}`).then((r) => r.data),
+
+  /** Danh sách chương gọn, phân trang — cho lưới chọn chương của reader. */
+  listSeriesChapters: (slug: string, page = 1, limit = 60) =>
+    apiClient
+      .get<PaginatedResponse<ChapterRef>>(`/app/series/${slug}/chapters`, {
+        params: { page, limit },
+      })
+      .then((r) => r.data),
 
   getChapter: (id: string) =>
     apiClient.get<ChapterMeta>(`/app/chapters/${id}`).then((r) => r.data),

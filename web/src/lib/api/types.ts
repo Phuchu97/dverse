@@ -125,6 +125,26 @@ export type ChapterSummary = {
   isRead?: boolean
 }
 
+/** Thông tin bộ truyện kèm trong chapter meta — đủ cho chrome của reader. */
+export type ReaderSeriesInfo = {
+  id: string
+  slug: string
+  titleVn: string
+  thumbnailUrl?: string
+  format?: string
+  viewCount?: number
+  favoriteCount?: number
+  followCount?: number
+}
+
+/** Trạng thái của user với bộ truyện — cho các nút tác vụ nhanh trong reader. */
+export type ReaderUserState = {
+  isFollowed?: boolean
+  isFavorited?: boolean
+  userRating?: number
+  isRead?: boolean
+}
+
 export type ChapterMeta = {
   id: string
   seriesId: string
@@ -138,6 +158,23 @@ export type ChapterMeta = {
   coinPrice?: number
   publishedAt?: string
   thumbnailUrl?: string
+  /** Điều hướng — reader không phải tải cả bộ truyện để biết chương kề */
+  prevChapterId?: string
+  nextChapterId?: string
+  /** Vị trí 1-based trong danh sách chương đã xuất bản */
+  chapterIndex?: number
+  totalChapters?: number
+  series?: ReaderSeriesInfo
+  userState?: ReaderUserState
+}
+
+/** Bản gọn của chương — chỉ đủ cho lưới chọn chương trong reader. */
+export type ChapterRef = {
+  id: string
+  chapterNumber: number
+  titleVn?: string
+  unlockType: string
+  isRead?: boolean
 }
 
 export type ChapterPage = {

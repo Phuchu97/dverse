@@ -321,6 +321,7 @@ func Setup(cfg *config.Config, db *gorm.DB, redisCache *cache.RedisCache, minioS
 		app.GET("/genres", appHandler.ListGenres)
 		app.GET("/series", appHandler.ListSeries)
 		app.GET("/series/:slug", appHandler.GetSeries)
+		app.GET("/series/:slug/chapters", appHandler.ListSeriesChapters)
 		app.GET("/comments/series/:seriesId", appHandler.ListSeriesComments)
 		app.GET("/chapters/:id", appHandler.GetChapter)
 		app.GET("/chapters/:id/read", appHandler.ReadChapter)

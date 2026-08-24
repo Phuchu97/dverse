@@ -1,46 +1,57 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
-import { MessageSquare } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Bookmark, Flag, List, MessageCircle, Settings2 } from 'lucide-react'
 import { appApi } from '@/lib/api/app'
-import {
-  useChapterKeyboardNav,
-  useReaderPrefs,
-  readerSurfaceStyle,
-} from '@/lib/reader'
+import { useChapterKeyboardNav, useReaderPrefs, readerSurfaceStyle } from '@/lib/reader'
 import { pagePercent } from '@/lib/progress'
 import { useProgressSync } from '@/lib/hooks/use-progress-sync'
+import { useScrollHide } from '@/lib/hooks/use-scroll-hide'
 import { btnPrimarySm } from '@/lib/button-styles'
 import { ChapterPages, NovelReader } from '@/components/reader/chapter-pages'
-import { ChapterBottomBar } from '@/components/reader/chapter-bottom-bar'
-import { ReaderProgressBar } from '@/components/reader/reader-progress-bar'
-import { ReaderSettingsPanel } from '@/components/reader/reader-settings-panel'
+import { ChapterPickerSheet } from '@/components/reader/chapter-picker-sheet'
 import { EndChapterCta } from '@/components/reader/end-chapter-cta'
+import { ReaderActionRail } from '@/components/reader/reader-action-rail'
+import { ReaderBottomBar } from '@/components/reader/reader-bottom-bar'
+import { ReaderScrollTopFab } from '@/components/reader/reader-scroll-top-fab'
+import { ReaderSettingsPanel } from '@/components/reader/reader-settings-panel'
+import { ReaderTopBar } from '@/components/reader/reader-top-bar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/error-state'
+import { toast } from '@/components/ui/toast'
 import { CommentPanel } from '@/components/social/comments'
+import { ReportDialog } from '@/components/social/report-dialog'
+import { useGuestGate, GuestGateDialog } from '@/components/auth/guest-gate'
 import { useAuthStore, useIsAuthenticated } from '@/stores/auth-store'
 
 export function ChapterReaderView({ chapterId }: { chapterId: string }) {
+  const router = useRouter()
+  const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
   const isAuth = useIsAuthenticated()
   const { prefs, update } = useReaderPrefs()
+  const { open: gateOpen, setOpen: setGateOpen, requireAuth } = useGuestGate()
+
   const [showSettings, setShowSettings] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
+  const [chaptersOpen, setChaptersOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const [novelPercent, setNovelPercent] = useState(0)
 
+  const chromeHidden = useScrollHide()
+
+  /**
+   * Một request duy nhất lo cả chrome: tên truyện, vị trí chương, chương
+   * trước/sau, trạng thái theo dõi. Trước đây reader phải tải cả series detail
+   * (413 KB với bộ 1989 chương) chỉ để biết mấy thứ này.
+   */
   const metaQuery = useQuery({
     queryKey: ['chapter', chapterId],
     queryFn: () => appApi.getChapter(chapterId),
-  })
-
-  const seriesQuery = useQuery({
-    queryKey: ['series-for-chapter', metaQuery.data?.seriesSlug],
-    queryFn: () => appApi.getSeries(metaQuery.data!.seriesSlug!),
-    enabled: !!metaQuery.data?.seriesSlug,
   })
 
   const readQuery = useQuery({
@@ -59,31 +70,27 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
     enabled: !!metaQuery.data,
   })
 
-  const chapters = seriesQuery.data?.chapters ?? []
-  const idx = chapters.findIndex((c) => c.id === chapterId)
-  const prevId = idx > 0 ? chapters[idx - 1]?.id : undefined
-  const nextId = idx >= 0 && idx < chapters.length - 1 ? chapters[idx + 1]?.id : undefined
-  // Phải nằm trên các early return bên dưới để hook dùng được.
+  const meta = metaQuery.data
+  const prevId = meta?.prevChapterId
+  const nextId = meta?.nextChapterId
   const totalPages = readQuery.data?.pages?.length ?? 0
 
   useChapterKeyboardNav(prevId, nextId)
 
   const { report } = useProgressSync({
-    seriesId: metaQuery.data?.seriesId,
-    seriesSlug: metaQuery.data?.seriesSlug,
+    seriesId: meta?.seriesId,
+    seriesSlug: meta?.seriesSlug,
     chapterId,
     enabled: isAuth && !!user,
-    alreadyRead: chapters.find((c) => c.id === chapterId)?.isRead ?? false,
+    alreadyRead: meta?.userState?.isRead ?? false,
   })
 
   const handlePageProgress = useCallback(
     (pageNumber: number) => {
       setCurrentPage(pageNumber)
-      // Manga trước đây chỉ gửi pageNumber → server nhận percent = 0 nên mọi
-      // truyện tranh luôn hiện 0%. Quy đổi ra % ngay tại đây.
       report({ pageNumber, percent: pagePercent(pageNumber, totalPages) })
     },
-    [report, totalPages]
+    [report, totalPages],
   )
 
   const handleNovelProgress = useCallback(
@@ -91,135 +98,206 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
       setNovelPercent(percent)
       report({ percent })
     },
-    [report]
+    [report],
+  )
+
+  const followMutation = useMutation({
+    mutationFn: (follow: boolean) =>
+      follow ? appApi.followSeries(meta!.seriesId) : appApi.unfollowSeries(meta!.seriesId),
+    onSuccess: (_res, follow) => {
+      queryClient.invalidateQueries({ queryKey: ['chapter', chapterId] })
+      queryClient.invalidateQueries({ queryKey: ['following'] })
+      toast.success(follow ? 'Đang theo dõi truyện' : 'Đã bỏ theo dõi')
+    },
+    onError: () => toast.error('Không cập nhật được theo dõi. Thử lại sau.'),
+  })
+
+  const goToChapter = useCallback(
+    (id: string) => {
+      if (id !== chapterId) router.push(`/chuong/${id}`)
+    },
+    [chapterId, router],
+  )
+
+  const isFollowed = meta?.userState?.isFollowed ?? false
+
+  const railActions = useMemo(
+    () => [
+      {
+        icon: Bookmark,
+        label: 'Theo dõi',
+        active: isFollowed,
+        onClick: () => requireAuth(() => followMutation.mutate(!isFollowed)),
+      },
+      {
+        icon: MessageCircle,
+        label: 'Bình luận',
+        onClick: () => setCommentsOpen(true),
+      },
+      { icon: List, label: 'Chương', onClick: () => setChaptersOpen(true) },
+      {
+        icon: Settings2,
+        label: 'Cài đặt',
+        onClick: () => setShowSettings((s) => !s),
+      },
+      {
+        icon: Flag,
+        label: 'Báo lỗi',
+        onClick: () => requireAuth(() => setReportOpen(true)),
+      },
+    ],
+    [followMutation, isFollowed, requireAuth],
   )
 
   if (metaQuery.isLoading) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 py-8">
-        <Skeleton className="mx-auto h-6 w-64 max-w-full" />
-        <Skeleton className="mt-6 h-[60vh] w-full" />
-        <Skeleton className="h-[40vh] w-full" />
+      <div className='min-h-dvh bg-background'>
+        <div className='h-[var(--header-height)] border-b border-border/40' />
+        <div className='mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-6'>
+          <Skeleton className='mx-auto h-5 w-64 max-w-full rounded' />
+          <Skeleton className='mt-4 aspect-[2/3] w-full rounded-lg' />
+          <Skeleton className='aspect-[2/3] w-full rounded-lg' />
+        </div>
       </div>
     )
   }
 
-  if (metaQuery.isError || !metaQuery.data) {
+  if (metaQuery.isError || !meta) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-4">
+      <div className='flex min-h-[60vh] flex-col items-center justify-center gap-4 p-4'>
         <ErrorState
-          title="Không tìm thấy chương này"
-          description="Chương có thể đã bị gỡ hoặc đường dẫn không đúng."
+          title='Không tìm thấy chương này'
+          description='Chương có thể đã bị gỡ hoặc đường dẫn không đúng.'
           onRetry={() => metaQuery.refetch()}
           retrying={metaQuery.isRefetching}
         />
-        <Link href="/" className="text-sm text-accent hover:underline">
+        <Link href='/' className='text-sm text-accent hover:underline'>
           Về trang chủ
         </Link>
       </div>
     )
   }
 
-  const chapter = metaQuery.data
-  const isPreview = metaQuery.data.unlockType !== 'free'
-  const format = chapter.format
-  const isNovel =
-    format === 'light_novel' || format === 'text' || format === 'novel'
+  const isPreview = meta.unlockType !== 'free'
+  const isNovel = meta.format === 'light_novel' || meta.format === 'text' || meta.format === 'novel'
   const hasNovelContent = Boolean(readQuery.data?.textContent)
-  const nextChapter = chapters[idx + 1]
   const surfaceStyle = readerSurfaceStyle(prefs.theme)
 
+  // Một con số tiến độ cho cả hai định dạng — hairline trên top bar dùng nó.
+  const chapterPercent = hasNovelContent ? novelPercent : pagePercent(currentPage, totalPages)
+
   return (
-    <div className="min-h-dvh bg-background" style={surfaceStyle}>
-      {totalPages > 0 && (
-        <ReaderProgressBar currentPage={currentPage} totalPages={totalPages} />
-      )}
-
-      {hasNovelContent && (
-        <ReaderProgressBar mode="percent" percent={novelPercent} />
-      )}
-
-      {isPreview && (
-        <div className="bg-accent-muted px-4 py-2 text-center text-sm text-accent">
-          Bản xem trước —{' '}
-          <Link href="/dang-nhap" className="underline">
-            Đăng nhập
-          </Link>{' '}
-          để mở khóa đầy đủ
-        </div>
-      )}
-
-      {readQuery.isLoading && (
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 p-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-[60vh] w-full" />
-          ))}
-        </div>
-      )}
-
-      {readQuery.isError && (
-        <div className="mx-auto max-w-md px-4 py-16">
-          <ErrorState
-            title="Không tải được nội dung chương"
-            onRetry={() => readQuery.refetch()}
-            retrying={readQuery.isRefetching}
-          />
-        </div>
-      )}
-
-      {readQuery.data?.pages && readQuery.data.pages.length > 0 && (
-        <ChapterPages
-          pages={readQuery.data.pages}
-          maxWidth={prefs.maxWidth}
-          onPageVisible={handlePageProgress}
-        />
-      )}
-
-      {readQuery.data?.textContent && (
-        <NovelReader
-          content={readQuery.data.textContent}
-          fontSize={prefs.fontSize}
-          lineHeight={prefs.lineHeight}
-          onScrollProgress={handleNovelProgress}
-        />
-      )}
-
-      {readQuery.data?.file && (
-        <div className="flex justify-center p-8">
-          <a
-            href={readQuery.data.file.fileUrl}
-            className={btnPrimarySm}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Tải / xem file
-          </a>
-        </div>
-      )}
-
-      <EndChapterCta
-        nextId={nextId}
-        nextNumber={nextChapter?.chapterNumber}
-        nextTitle={nextChapter?.titleVn}
+    <div className='min-h-dvh bg-background'>
+      <ReaderTopBar
+        seriesTitle={meta.series?.titleVn ?? meta.seriesTitle}
+        seriesSlug={meta.seriesSlug}
+        chapterNumber={meta.chapterNumber}
+        chapterTitle={meta.titleVn}
+        percent={chapterPercent}
+        hidden={chromeHidden}
       />
 
-      <div className="h-24" />
+      {/* Chừa chỗ cho top bar cố định */}
+      <div className='h-[var(--header-height)]' aria-hidden />
 
-      <ChapterBottomBar
-        chapters={chapters}
-        currentId={chapterId}
-        seriesSlug={chapter.seriesSlug}
+      {/*
+        Theme đọc (sáng / tối / sepia) chỉ tô vùng NỘI DUNG, không tô cả reader.
+        Trước đây style này nằm ở thẻ ngoài cùng nên mọi overlay (popup chọn
+        chương, cài đặt, bình luận) thừa hưởng luôn màu chữ của theme đọc —
+        chọn theme sáng là tiêu đề popup thành chữ tối trên nền tối, mất hút.
+      */}
+      <div style={surfaceStyle}>
+        {isPreview && (
+          <div className='bg-accent-muted px-4 py-2 text-center text-sm text-accent'>
+            Bản xem trước —{' '}
+            <Link href='/dang-nhap' className='underline'>
+              Đăng nhập
+            </Link>{' '}
+            để mở khóa đầy đủ
+          </div>
+        )}
+
+        {readQuery.isLoading && (
+          <div className='mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-4'>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className='aspect-[2/3] w-full rounded-lg' />
+            ))}
+          </div>
+        )}
+
+        {readQuery.isError && (
+          <div className='mx-auto max-w-md px-4 py-16'>
+            <ErrorState
+              title='Không tải được nội dung chương'
+              onRetry={() => readQuery.refetch()}
+              retrying={readQuery.isRefetching}
+            />
+          </div>
+        )}
+
+        {readQuery.data?.pages && readQuery.data.pages.length > 0 && (
+          <ChapterPages
+            pages={readQuery.data.pages}
+            maxWidth={prefs.maxWidth}
+            onPageVisible={handlePageProgress}
+          />
+        )}
+
+        {readQuery.data?.textContent && (
+          <NovelReader
+            content={readQuery.data.textContent}
+            fontSize={prefs.fontSize}
+            lineHeight={prefs.lineHeight}
+            onScrollProgress={handleNovelProgress}
+          />
+        )}
+
+        {readQuery.data?.file && (
+          <div className='flex justify-center p-8'>
+            <a
+              href={readQuery.data.file.fileUrl}
+              className={btnPrimarySm}
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              Tải / xem file
+            </a>
+          </div>
+        )}
+
+        <EndChapterCta nextId={nextId} nextNumber={meta.chapterNumber + 1} />
+
+        {/* Chừa chỗ cho bottom bar cố định */}
+        <div className='h-20' aria-hidden />
+      </div>
+
+      <ReaderActionRail actions={railActions} hidden={chaptersOpen || commentsOpen} />
+
+      <ReaderScrollTopFab hidden={chaptersOpen || commentsOpen} />
+
+      <ReaderBottomBar
+        chapterNumber={meta.chapterNumber}
+        chapterIndex={meta.chapterIndex}
+        totalChapters={meta.totalChapters}
         prevId={prevId}
         nextId={nextId}
-        onToggleSettings={() => setShowSettings((s) => !s)}
-        extraActions={[
-          {
-            icon: MessageSquare,
-            label: 'Bình luận',
-            onClick: () => setCommentsOpen(true),
-          },
-        ]}
+        onNavigate={goToChapter}
+        onOpenChapters={() => setChaptersOpen(true)}
+        hidden={chromeHidden}
       />
+
+      {meta.seriesSlug && (
+        <ChapterPickerSheet
+          open={chaptersOpen}
+          onClose={() => setChaptersOpen(false)}
+          seriesSlug={meta.seriesSlug}
+          series={meta.series}
+          currentChapterId={chapterId}
+          currentIndex={meta.chapterIndex}
+          totalChapters={meta.totalChapters ?? 0}
+          onSelect={goToChapter}
+        />
+      )}
 
       <ReaderSettingsPanel
         open={showSettings}
@@ -234,6 +312,15 @@ export function ChapterReaderView({ chapterId }: { chapterId: string }) {
         open={commentsOpen}
         onClose={() => setCommentsOpen(false)}
       />
+
+      <ReportDialog
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        entityType='chapter'
+        entityId={chapterId}
+      />
+
+      <GuestGateDialog open={gateOpen} onClose={() => setGateOpen(false)} />
     </div>
   )
 }
